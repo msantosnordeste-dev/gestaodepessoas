@@ -684,7 +684,7 @@ async function tudo(t,ordem){
 }
 
 /* ---- gravação: compara com o que já está no banco e envia só o que mudou ---- */
-const PUB=["nome","nomeSocial","cargo","lojaId","admissao","aso","banco","he","afastado","desligado","ferias","avaliacoes","efetivado","gestorId","coGestor","setor","orgGrupo"];
+const PUB=["nome","nomeSocial","cargo","lojaId","admissao","aso","banco","he","afastado","desligado","ferias","avaliacoes","efetivado","gestorId","coGestor","setor","orgGrupo","ordem"];
 const PK={lojas:"id",colaboradores:"id",colaboradores_privado:"id",escalas:"chave",admissoes:"id",rh_estado:"id",prestadores:"id",org_unidades:"loja_id",org_lideres:"lider_id"};
 const ORDEM=["lojas","colaboradores","colaboradores_privado","escalas","admissoes","rh_estado","prestadores","org_unidades","org_lideres"];
 function setSync(s){SYNC=s;const el=document.getElementById("sync");if(el){el.textContent=s==="saving"?"Salvando…":s==="error"?"Erro ao salvar":"Tudo salvo";el.className="sync "+s}}
@@ -4539,7 +4539,7 @@ function orgArvore(lojaId){
     if(gid){const ge=emp(gid);if(ge&&coParceiro(ge))gid=coPrim(ge).id} // chefe numa dupla -> usa o primário
     if(gid&&ids.has(gid)&&gid!==e.id&&!criaCiclo(e.id,gid)){(filhos[gid]=filhos[gid]||[]).push({e,auto:r.auto})}
     else if(gid&&!ids.has(gid)){(externos[gid]=externos[gid]||[]).push({e,auto:r.auto})}else raizes.push(e)});
-  const ord=(a,b)=>orgNivel(a.e?a.e.cargo:a.cargo)-orgNivel(b.e?b.e.cargo:b.cargo)||(a.e||a).cargo.localeCompare((b.e||b).cargo)||(a.e||a).nome.localeCompare((b.e||b).nome);
+  const ord=(a,b)=>(((a.e||a).ordem??999)-((b.e||b).ordem??999))||orgNivel(a.e?a.e.cargo:a.cargo)-orgNivel(b.e?b.e.cargo:b.cargo)||(a.e||a).cargo.localeCompare((b.e||b).cargo)||(a.e||a).nome.localeCompare((b.e||b).nome);
   Object.values(filhos).forEach(l=>l.sort(ord));raizes.sort(ord);
   return {pessoas,filhos,raizes,externos};
 }
