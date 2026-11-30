@@ -10102,6 +10102,50 @@ document.addEventListener("click",ev=>{const d=document.getElementById("rs-pop")
   init();
 })();
 
+/* Organograma: arrastar para organizar (reposicionar irmãos ou mudar o chefe) — desktop/mouse */
+(function(){
+  let dragId=null;
+  const card=el=>(el&&el.closest)?el.closest(".org-p[data-ficha]"):null;
+  function clearHi(){document.querySelectorAll(".org-p[data-orgdnd]").forEach(c=>{c.style.outline="";c.style.outlineOffset="";c.removeAttribute("data-orgdnd");});}
+  function onStart(e){const c=card(e.target);if(!c)return;dragId=c.getAttribute("data-ficha");try{e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",dragId);}catch(_){}c.style.opacity=".5";}
+  function onEnd(e){const c=card(e.target);if(c)c.style.opacity="";clearHi();}
+  function onOver(e){const c=card(e.target);if(!c||!dragId)return;const tid=c.getAttribute("data-ficha");if(!tid||tid===dragId)return;e.preventDefault();try{e.dataTransfer.dropEffect="move";}catch(_){}if(!c.getAttribute("data-orgdnd")){c.setAttribute("data-orgdnd","1");c.style.outline="2px dashed var(--brand,#0B7F4A)";c.style.outlineOffset="2px";}}
+  function onLeave(e){const c=card(e.target);if(c&&c.getAttribute("data-orgdnd")){c.style.outline="";c.style.outlineOffset="";c.removeAttribute("data-orgdnd");}}
+  function onDrop(e){
+    const c=card(e.target);const did=dragId;dragId=null;clearHi();
+    if(!c||!did)return;e.preventDefault();
+    const tid=c.getAttribute("data-ficha");if(!tid||tid===did)return;
+    if(typeof emp!=="function")return;
+    const A=emp(did),B=emp(tid);if(!A||!B)return;
+    if(typeof criaCiclo==="function"&&criaCiclo(A.id,B.id)){if(typeof toast==="function")toast("Não dá: isso criaria um ciclo no organograma.");return;}
+    const mesmoChefe=!!B.gestorId&&(A.gestorId||"")===(B.gestorId||"");
+    if(mesmoChefe){
+      let irmaos=(typeof subordinadosDiretos==="function"?subordinadosDiretos(B.gestorId):[]).slice();
+      irmaos.sort((x,y)=>(((x.ordem==null?999:x.ordem)-(y.ordem==null?999:y.ordem))||String(x.nome).localeCompare(String(y.nome))));
+      irmaos=irmaos.filter(x=>x.id!==A.id);
+      const pos=irmaos.findIndex(x=>x.id===B.id);
+      irmaos.splice(pos<0?irmaos.length:pos+1,0,A);
+      irmaos.forEach((x,i)=>{x.ordem=i+1;});
+    }else{
+      A.gestorId=B.id;delete A.ordem;
+    }
+    if(typeof commit==="function")commit("Organograma atualizado");
+    if(typeof render==="function")render();
+  }
+  function ensure(){const l=document.querySelectorAll('.org-p[data-ficha]:not([draggable])');for(const c of l)c.setAttribute("draggable","true");}
+  function init(){
+    if(!document.body){setTimeout(init,200);return;}
+    document.addEventListener("dragstart",onStart);
+    document.addEventListener("dragend",onEnd);
+    document.addEventListener("dragover",onOver);
+    document.addEventListener("dragleave",onLeave);
+    document.addEventListener("drop",onDrop);
+    try{new MutationObserver(ensure).observe(document.body,{childList:true,subtree:true});}catch(_){}
+    ensure();
+  }
+  init();
+})();
+
 /* ============ Material de divulgação da vaga (Feed 1:1 + Stories 9:16) ============
    Gera a arte "temos vagas" (paleta Areia) a partir dos dados reais da vaga aprovada
    e baixa como PNG. Usa html2canvas sobre o mesmo layout aprovado por Marcos. */
