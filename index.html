@@ -684,7 +684,7 @@ async function tudo(t,ordem){
 }
 
 /* ---- gravação: compara com o que já está no banco e envia só o que mudou ---- */
-const PUB=["nome","nomeSocial","cargo","lojaId","admissao","aso","banco","he","afastado","desligado","ferias","avaliacoes","efetivado","gestorId","coGestor","setor"];
+const PUB=["nome","nomeSocial","cargo","lojaId","admissao","aso","banco","he","afastado","desligado","ferias","avaliacoes","efetivado","gestorId","coGestor","setor","orgGrupo"];
 const PK={lojas:"id",colaboradores:"id",colaboradores_privado:"id",escalas:"chave",admissoes:"id",rh_estado:"id",prestadores:"id",org_unidades:"loja_id",org_lideres:"lider_id"};
 const ORDEM=["lojas","colaboradores","colaboradores_privado","escalas","admissoes","rh_estado","prestadores","org_unidades","org_lideres"];
 function setSync(s){SYNC=s;const el=document.getElementById("sync");if(el){el.textContent=s==="saving"?"Salvando…":s==="error"?"Erro ao salvar":"Tudo salvo";el.className="sync "+s}}
@@ -4511,6 +4511,7 @@ function gestorModal(eid){
       ${mesma.length?`<optgroup label="${esc(store(e.lojaId).nome)}">${mesma.map(op).join("")}</optgroup>`:""}${outras.length?`<optgroup label="Lideranças de outras unidades">${outras.map(op).join("")}</optgroup>`:""}${prest.length?`<optgroup label="Prestadores de serviço">${prest.map(op).join("")}</optgroup>`:""}</select></div>
     <div class="field"><label for="gt-co">Co-gestão com (opcional)</label><select class="input" id="gt-co"><option value="">— sem co-gestão —</option>${mesma.filter(x=>x.lojaId===e.lojaId&&!x.pj).map(x=>`<option value="${x.id}" ${x.id===e.coGestor?"selected":""}>${esc(x.nome)} · ${esc(x.cargo)}</option>`).join("")}</select><span class="small muted">Dois líderes gerenciam a mesma equipe juntos: aparecem num card único e todos abaixo respondem aos dois.</span></div>
     <div class="field"><label for="gt-setor">Setor (opcional)</label><input class="input" id="gt-setor" value="${esc(e.setor||"")}" placeholder="Ex.: Cozinha, Salão / Balcão" maxlength="28"><span class="small muted">Quando preenchido, aparece uma faixa de setor acima deste ramo no organograma.</span></div>
+    <div class="field"><label for="gt-grupo">Agrupar no organograma como (opcional)</label><input class="input" id="gt-grupo" value="${esc(e.orgGrupo||"")}" placeholder="Ex.: Cozinheiro (A)" maxlength="40"><span class="small muted">Mantém o cargo real da pessoa, mas no organograma ela entra e conta junto com esse grupo.</span></div>
     <p class="small" id="gt-err" style="color:var(--bad)" hidden></p>`,
     `<button class="btn" data-close>Cancelar</button><button class="btn btn-primary" data-gtsalvar="1">Salvar</button>`);
 }
@@ -4523,6 +4524,7 @@ function gestorSalvar(){
   if(e.coGestor&&emp(e.coGestor)&&emp(e.coGestor).coGestor===e.id&&e.coGestor!==vco)delete emp(e.coGestor).coGestor;
   if(vco&&vco!==e.id){e.coGestor=vco;const pc=emp(vco);if(pc){if(pc.coGestor&&pc.coGestor!==e.id&&emp(pc.coGestor))delete emp(pc.coGestor).coGestor;pc.coGestor=e.id}}else delete e.coGestor;
   const vset=$("#gt-setor")?$("#gt-setor").value.trim():"";if(vset)e.setor=vset.slice(0,28);else delete e.setor;
+  const vgr=$("#gt-grupo")?$("#gt-grupo").value.trim():"";if(vgr)e.orgGrupo=vgr.slice(0,40);else delete e.orgGrupo;
   logEvento("Gestor imediato alterado",e.nome+" → "+(v?emp(v).nome:"automático pelo cargo")+(ant&&emp(ant)?" (antes: "+emp(ant).nome+")":""));GT_ED=null;closeModal();commit("Gestor imediato salvo");fichaModal(e.id);
 }
 document.addEventListener("click",ev=>{const t=ev.target.closest("[data-gestor],[data-gtsalvar]");if(!t)return;if(t.dataset.gestor){closeModal();gestorModal(t.dataset.gestor);return}if(t.dataset.gtsalvar)gestorSalvar()});
@@ -4545,7 +4547,7 @@ function orgNo(e,T,auto,prof){
   const fs=T.filhos[e.id]||[];const folhas=fs.filter(x=>!(T.filhos[x.e.id]||[]).length);const ramos=fs.filter(x=>(T.filhos[x.e.id]||[]).length);
   let sub="";
   if(ramos.length)sub+=`<div class="org-ramos">${ramos.map(x=>`<div class="org-ramo">${x.e.setor?`<div title="Setor" style="background:${setorCor(x.e.setor)||'var(--brand,#0B7F4A)'};color:#fff;font-weight:700;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;padding:4px 14px;border-radius:999px;margin-bottom:10px;white-space:nowrap">${esc(x.e.setor)}</div>`:""}${orgNo(x.e,T,x.auto,prof+1)}</div>`).join("")}</div>`;
-  if(folhas.length){const g={};folhas.forEach(x=>{(g[x.e.cargo]=g[x.e.cargo]||[]).push(x)});
+  if(folhas.length){const g={};folhas.forEach(x=>{const gk=x.e.orgGrupo||x.e.cargo;(g[gk]=g[gk]||[]).push(x)});
     sub+=`<div class="org-grupos">${Object.entries(g).sort((a,b)=>b[1].length-a[1].length).map(([c,l])=>`<div class="org-grupo"><div class="org-gh"><b>${esc(c)}</b><span class="chip c-mute">${l.length}</span></div>${l.map(x=>orgCard(x.e,true)).join("")}</div>`).join("")}</div>`}
   return `<div class="org-no">${orgCard(e).replace('class="org-p','class="org-p'+(auto?" auto":""))}${fs.length?`<div class="org-con"></div>${sub}`:""}</div>`;
 }
