@@ -4551,7 +4551,8 @@ function orgNo(e,T,auto,prof){
   const folCom=folhas.filter(x=>x.e.setor);const folSem=folhas.filter(x=>!x.e.setor);
   const cols=ramos.map(x=>`<div class="org-ramo">${x.e.setor?_pill(x.e.setor):""}${orgNo(x.e,T,x.auto,prof+1)}</div>`);
   if(folCom.length){const bySet={};folCom.forEach(x=>{(bySet[x.e.setor]=bySet[x.e.setor]||[]).push(x)});Object.entries(bySet).forEach(([s,l])=>cols.push(`<div class="org-ramo">${_pill(s)}${_grupos(l)}</div>`))}
-  if(cols.length)sub+=`<div class="org-ramos">${cols.join("")}</div>`;
+  const _temSetor=ramos.some(x=>x.e.setor)||folCom.length;
+  if(cols.length)sub+=`<div class="org-ramos"${_temSetor?' style="flex-wrap:nowrap"':''}>${cols.join("")}</div>`;
   if(folSem.length)sub+=_grupos(folSem);
   return `<div class="org-no">${orgCard(e).replace('class="org-p','class="org-p'+(auto?" auto":""))}${fs.length?`<div class="org-con"></div>${sub}`:""}</div>`;
 }
