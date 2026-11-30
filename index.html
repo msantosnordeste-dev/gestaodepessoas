@@ -11526,7 +11526,7 @@ new MutationObserver(()=>{
 /* --- captura no login --- */
 let GEO_FEITO=false;
 function geoGravar(lat,lng,prec,origem){
-  try{SB.rpc("registrar_geo",{p_lat:lat,p_lng:lng,p_prec:prec==null?null:Math.round(prec),p_origem:origem})}catch(e){}
+  try{SB.rpc("registrar_geo",{p_lat:lat,p_lng:lng,p_prec:prec==null?null:Math.round(prec),p_origem:origem}).then(()=>{},()=>{})}catch(e){}
 }
 const GEO_DEV="cgp-geo-dev"; // marca, neste aparelho, que já pedimos a localização uma vez
 function geoJaPerguntou(){try{return localStorage.getItem(GEO_DEV)==="1"}catch(e){return false}}
