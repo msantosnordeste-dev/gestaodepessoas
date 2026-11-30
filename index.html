@@ -684,7 +684,7 @@ async function tudo(t,ordem){
 }
 
 /* ---- gravação: compara com o que já está no banco e envia só o que mudou ---- */
-const PUB=["nome","nomeSocial","cargo","lojaId","admissao","aso","banco","he","afastado","desligado","ferias","avaliacoes","efetivado","gestorId","coGestor","setor","orgGrupo","ordem"];
+const PUB=["nome","nomeSocial","cargo","lojaId","admissao","aso","banco","he","afastado","desligado","ferias","avaliacoes","efetivado","gestorId","coGestor","setor","orgGrupo","ordem","noProprio"];
 const PK={lojas:"id",colaboradores:"id",colaboradores_privado:"id",escalas:"chave",admissoes:"id",rh_estado:"id",prestadores:"id",org_unidades:"loja_id",org_lideres:"lider_id"};
 const ORDEM=["lojas","colaboradores","colaboradores_privado","escalas","admissoes","rh_estado","prestadores","org_unidades","org_lideres"];
 function setSync(s){SYNC=s;const el=document.getElementById("sync");if(el){el.textContent=s==="saving"?"Salvando…":s==="error"?"Erro ao salvar":"Tudo salvo";el.className="sync "+s}}
@@ -4544,7 +4544,7 @@ function orgArvore(lojaId){
   return {pessoas,filhos,raizes,externos};
 }
 function orgNo(e,T,auto,prof){
-  const fs=T.filhos[e.id]||[];const folhas=fs.filter(x=>!(T.filhos[x.e.id]||[]).length);const ramos=fs.filter(x=>(T.filhos[x.e.id]||[]).length);
+  const fs=T.filhos[e.id]||[];const temEq=x=>(T.filhos[x.e.id]||[]).length||x.e.noProprio;const folhas=fs.filter(x=>!temEq(x));const ramos=fs.filter(temEq);
   let sub="";
   if(ramos.length)sub+=`<div class="org-ramos">${ramos.map(x=>`<div class="org-ramo">${x.e.setor?`<div title="Setor" style="background:${setorCor(x.e.setor)||'var(--brand,#0B7F4A)'};color:#fff;font-weight:700;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;padding:4px 14px;border-radius:999px;margin-bottom:10px;white-space:nowrap">${esc(x.e.setor)}</div>`:""}${orgNo(x.e,T,x.auto,prof+1)}</div>`).join("")}</div>`;
   if(folhas.length){const g={};folhas.forEach(x=>{const gk=x.e.orgGrupo||x.e.cargo;(g[gk]=g[gk]||[]).push(x)});
