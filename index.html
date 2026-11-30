@@ -4548,7 +4548,9 @@ function orgNo(e,T,auto,prof){
   let sub="";
   if(ramos.length)sub+=`<div class="org-ramos">${ramos.map(x=>`<div class="org-ramo">${x.e.setor?`<div title="Setor" style="background:${setorCor(x.e.setor)||'var(--brand,#0B7F4A)'};color:#fff;font-weight:700;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;padding:4px 14px;border-radius:999px;margin-bottom:10px;white-space:nowrap">${esc(x.e.setor)}</div>`:""}${orgNo(x.e,T,x.auto,prof+1)}</div>`).join("")}</div>`;
   if(folhas.length){const g={};folhas.forEach(x=>{const gk=x.e.orgGrupo||x.e.cargo;(g[gk]=g[gk]||[]).push(x)});
-    sub+=`<div class="org-grupos">${Object.entries(g).sort((a,b)=>b[1].length-a[1].length).map(([c,l])=>`<div class="org-grupo"><div class="org-gh"><b>${esc(c)}</b><span class="chip c-mute">${l.length}</span></div>${l.map(x=>orgCard(x.e,true)).join("")}</div>`).join("")}</div>`}
+    const _set=[...new Set(folhas.map(x=>x.e.setor).filter(Boolean))];
+    const _band=_set.length===1?`<div title="Setor" style="background:${setorCor(_set[0])||'var(--brand,#0B7F4A)'};color:#fff;font-weight:700;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;padding:4px 14px;border-radius:999px;margin-bottom:10px;white-space:nowrap">${esc(_set[0])}</div>`:"";
+    sub+=`${_band}<div class="org-grupos">${Object.entries(g).sort((a,b)=>b[1].length-a[1].length).map(([c,l])=>`<div class="org-grupo"><div class="org-gh"><b>${esc(c)}</b><span class="chip c-mute">${l.length}</span></div>${l.map(x=>orgCard(x.e,true)).join("")}</div>`).join("")}</div>`}
   return `<div class="org-no">${orgCard(e).replace('class="org-p','class="org-p'+(auto?" auto":""))}${fs.length?`<div class="org-con"></div>${sub}`:""}</div>`;
 }
 const ORG_PAGINA_NIVEIS=orgPagina;
