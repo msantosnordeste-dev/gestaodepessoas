@@ -11575,15 +11575,15 @@ async function geoCarregar(){
 }
 function geoLista(){
   if(GEOV===null)return `<p class="muted">Carregando…</p>`;
-  if(!GEOV.length)return `<div class="empty"><p>Nenhum acesso registrado nos últimos 10 dias.</p></div>`;
-  const linha=r=>{const o=GEO_ORIG[r.origem]||["—","c-mute"];
-    const temGps=r.origem==="gps"&&r.lat!=null&&r.lng!=null;
-    const mapa=temGps?`<a class="btn btn-sm btn-ghost" href="https://www.google.com/maps?q=${r.lat},${r.lng}" target="_blank" rel="noopener">Ver no mapa</a>`:"";
-    const prec=temGps&&r.precisao!=null?`± ${r.precisao} m`:"";
+  const rows=GEOV.filter(r=>r.origem==="gps"&&r.lat!=null&&r.lng!=null); // só acessos com localização captada
+  if(!rows.length)return `<div class="empty"><p>Nenhum acesso com localização captada nos últimos 10 dias.</p></div>`;
+  const linha=r=>{
+    const mapa=`<a class="btn btn-sm btn-ghost" href="https://www.google.com/maps?q=${r.lat},${r.lng}" target="_blank" rel="noopener">Ver no mapa</a>`;
+    const prec=r.precisao!=null?`± ${r.precisao} m`:"";
     return `<tr><td>${geoQuando(r.em)}</td><td><b>${esc(r.nome||"—")}</b><br><span class="small muted">${esc(PERFIS[r.perfil]||r.perfil||"")}</span></td>
-      <td><span class="chip ${o[1]}">${o[0]}</span></td><td class="small muted">${prec}</td><td style="text-align:right">${mapa}</td></tr>`};
+      <td><span class="chip c-ok">Confirmada</span></td><td class="small muted">${prec}</td><td style="text-align:right">${mapa}</td></tr>`};
   return `<div class="tbl-wrap"><table class="tbl geo-tbl"><thead><tr><th>Data e hora</th><th>Pessoa</th><th>Localização</th><th>Precisão</th><th></th></tr></thead>
-    <tbody>${GEOV.map(linha).join("")}</tbody></table></div>`;
+    <tbody>${rows.map(linha).join("")}</tbody></table></div>`;
 }
 function geoAdminHTML(tabs){
   GEOV=null;setTimeout(geoCarregar,0);
