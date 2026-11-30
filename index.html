@@ -684,7 +684,7 @@ async function tudo(t,ordem){
 }
 
 /* ---- gravação: compara com o que já está no banco e envia só o que mudou ---- */
-const PUB=["nome","nomeSocial","cargo","lojaId","admissao","aso","banco","he","afastado","desligado","ferias","avaliacoes","efetivado","gestorId"];
+const PUB=["nome","nomeSocial","cargo","lojaId","admissao","aso","banco","he","afastado","desligado","ferias","avaliacoes","efetivado","gestorId","coGestor"];
 const PK={lojas:"id",colaboradores:"id",colaboradores_privado:"id",escalas:"chave",admissoes:"id",rh_estado:"id",prestadores:"id",org_unidades:"loja_id",org_lideres:"lider_id"};
 const ORDEM=["lojas","colaboradores","colaboradores_privado","escalas","admissoes","rh_estado","prestadores","org_unidades","org_lideres"];
 function setSync(s){SYNC=s;const el=document.getElementById("sync");if(el){el.textContent=s==="saving"?"Salvando…":s==="error"?"Erro ao salvar":"Tudo salvo";el.className="sync "+s}}
@@ -4407,7 +4407,12 @@ function orgDados(lojaId){
   return {pessoas,niv,grupos,vagas,adm};
 }
 function orgCard(e,peq){const s=status(e);const tempo=monthsBetween(e.admissao,TODAY);
-  return `<div class="org-p ${peq?"peq":""}" data-ficha="${e.id}" title="${esc(e.nome)} · ${esc(e.cargo)}"><div class="avatar">${esc(initials(e.nome))}</div><div style="min-width:0"><b>${esc(e.nome.split(" ").slice(0,2).join(" "))}</b><span>${peq?"":esc(e.cargo)+" · "}${tempo>=12?Math.floor(tempo/12)+"a "+(tempo%12)+"m":tempo+"m"} de casa</span>${s.k!=="ativo"?`<span class="chip ${s.c}" style="margin-top:3px;width:max-content">${s.t}</span>`:""}</div></div>`}
+  const tdc=t=>t>=12?Math.floor(t/12)+"a "+(t%12)+"m":t+"m";
+  const co=(!peq&&coParceiro(e)&&coEhPrim(e))?coParceiro(e):null;
+  if(co){const t2=monthsBetween(co.admissao,TODAY);
+    const linha=(x,tt)=>`<div data-ficha="${x.id}" style="display:flex;gap:8px;align-items:center;padding:3px 0;cursor:pointer"><div class="avatar">${esc(initials(x.nome))}</div><div style="min-width:0"><b>${esc(x.nome.split(" ").slice(0,2).join(" "))}</b><span>${esc(x.cargo)} · ${tdc(tt)} de casa</span></div></div>`;
+    return `<div class="org-p co" title="Co-gestão: ${esc(e.nome)} + ${esc(co.nome)}" style="flex-direction:column;align-items:stretch;gap:0"><span class="chip c-info" style="width:max-content;margin-bottom:2px">co-gestão</span>${linha(e,tempo)}<div style="height:1px;background:rgba(127,127,127,.25);margin:1px 0"></div>${linha(co,t2)}</div>`}
+  return `<div class="org-p ${peq?"peq":""}" data-ficha="${e.id}" title="${esc(e.nome)} · ${esc(e.cargo)}"><div class="avatar">${esc(initials(e.nome))}</div><div style="min-width:0"><b>${esc(e.nome.split(" ").slice(0,2).join(" "))}</b><span>${peq?"":esc(e.cargo)+" · "}${tdc(tempo)} de casa</span>${s.k!=="ativo"?`<span class="chip ${s.c}" style="margin-top:3px;width:max-content">${s.t}</span>`:""}</div></div>`}
 function orgPagina(){
   const lojaId=orgUnidadePadrao();const s=store(lojaId);if(!lojaId)return header(G()?"Minha loja":"Visão geral","Headcount")+orgAbas()+`<div class="card empty">Nenhuma unidade com equipe.</div>`;
   const d=orgDados(lojaId);const vagasPorCargo={};d.vagas.forEach(v=>{vagasPorCargo[v.cargo]=(vagasPorCargo[v.cargo]||0)+v.qtd});
@@ -4475,6 +4480,10 @@ function gestorAuto(e){
 }
 function reportaA(e){if(e.pj)return null;if(e.gestorId){const g=emp(e.gestorId);if(g&&!g.desligado&&!g.foraOrg)return {g,auto:false}}const a=gestorAuto(e);return a?{g:a,auto:true}:null}
 const subordinadosDiretos=id=>ativos().filter(x=>x.gestorId===id);
+/* ---- co-gestão: dois líderes que gerenciam a mesma equipe juntos (dupla) ---- */
+function coParceiro(e){if(!e||!e.coGestor)return null;const p=emp(e.coGestor);if(p&&!p.desligado&&!p.foraOrg&&p.lojaId===e.lojaId&&p.coGestor===e.id)return p;return null}
+function coPrim(e){const p=coParceiro(e);if(!p)return e;return String(e.id)<String(p.id)?e:p}
+function coEhPrim(e){const p=coParceiro(e);return !p||coPrim(e).id===e.id}
 function criaCiclo(eid,gid){let cur=emp(gid);const vis=new Set();while(cur&&!vis.has(cur.id)){if(cur.id===eid)return true;vis.add(cur.id);const g=reportaA(cur);cur=g?g.g:null}return false}
 function gestorSecao(e){
   if(G())return "";const r=reportaA(e);const subs=ativos().filter(x=>{const g=reportaA(x);return g&&g.g.id===e.id});
@@ -4493,6 +4502,7 @@ function gestorModal(eid){
     <div class="field"><label for="gt-busca">Buscar</label><input class="input" id="gt-busca" placeholder="Digite parte do nome, cargo ou unidade" autocomplete="off"></div>
     <div class="field"><label for="gt-sel">Reporta a</label><select class="input" id="gt-sel" size="10" style="height:auto"><option value="" ${!e.gestorId?"selected":""}>Automático pelo cargo${a?" ("+esc(a.nome)+")":" (topo da unidade)"}</option>
       ${mesma.length?`<optgroup label="${esc(store(e.lojaId).nome)}">${mesma.map(op).join("")}</optgroup>`:""}${outras.length?`<optgroup label="Lideranças de outras unidades">${outras.map(op).join("")}</optgroup>`:""}${prest.length?`<optgroup label="Prestadores de serviço">${prest.map(op).join("")}</optgroup>`:""}</select></div>
+    <div class="field"><label for="gt-co">Co-gestão com (opcional)</label><select class="input" id="gt-co"><option value="">— sem co-gestão —</option>${mesma.filter(x=>x.lojaId===e.lojaId&&!x.pj).map(x=>`<option value="${x.id}" ${x.id===e.coGestor?"selected":""}>${esc(x.nome)} · ${esc(x.cargo)}</option>`).join("")}</select><span class="small muted">Dois líderes gerenciam a mesma equipe juntos: aparecem num card único e todos abaixo respondem aos dois.</span></div>
     <p class="small" id="gt-err" style="color:var(--bad)" hidden></p>`,
     `<button class="btn" data-close>Cancelar</button><button class="btn btn-primary" data-gtsalvar="1">Salvar</button>`);
 }
@@ -4501,6 +4511,9 @@ function gestorSalvar(){
   if(v&&v===e.id)return err("A pessoa não pode reportar a si mesma.");
   if(v&&criaCiclo(e.id,v))return err("Isso criaria um ciclo: o gestor escolhido já reporta, direta ou indiretamente, a "+primeiro(e.nome)+".");
   const ant=e.gestorId;if(v)e.gestorId=v;else delete e.gestorId;
+  const vco=$("#gt-co")?$("#gt-co").value:"";
+  if(e.coGestor&&emp(e.coGestor)&&emp(e.coGestor).coGestor===e.id&&e.coGestor!==vco)delete emp(e.coGestor).coGestor;
+  if(vco&&vco!==e.id){e.coGestor=vco;const pc=emp(vco);if(pc){if(pc.coGestor&&pc.coGestor!==e.id&&emp(pc.coGestor))delete emp(pc.coGestor).coGestor;pc.coGestor=e.id}}else delete e.coGestor;
   logEvento("Gestor imediato alterado",e.nome+" → "+(v?emp(v).nome:"automático pelo cargo")+(ant&&emp(ant)?" (antes: "+emp(ant).nome+")":""));GT_ED=null;closeModal();commit("Gestor imediato salvo");fichaModal(e.id);
 }
 document.addEventListener("click",ev=>{const t=ev.target.closest("[data-gestor],[data-gtsalvar]");if(!t)return;if(t.dataset.gestor){closeModal();gestorModal(t.dataset.gestor);return}if(t.dataset.gtsalvar)gestorSalvar()});
@@ -4509,8 +4522,12 @@ document.addEventListener("input",ev=>{if(ev.target.id!=="gt-busca")return;const
 function orgArvore(lojaId){
   const pessoas=ativos().filter(e=>e.lojaId===lojaId&&ccOk(e));const ids=new Set(pessoas.map(e=>e.id));
   const filhos={},raizes=[],externos={};
-  pessoas.forEach(e=>{const r=reportaA(e);if(r&&ids.has(r.g.id)&&!criaCiclo(e.id,r.g.id)){(filhos[r.g.id]=filhos[r.g.id]||[]).push({e,auto:r.auto})}
-    else if(r&&!ids.has(r.g.id)){(externos[r.g.id]=externos[r.g.id]||[]).push({e,auto:r.auto})}else raizes.push(e)});
+  pessoas.forEach(e=>{
+    if(coParceiro(e)&&!coEhPrim(e))return; // membro secundário da dupla: aparece no card do primário
+    const r=reportaA(e);let gid=r?r.g.id:null;
+    if(gid){const ge=emp(gid);if(ge&&coParceiro(ge))gid=coPrim(ge).id} // chefe numa dupla -> usa o primário
+    if(gid&&ids.has(gid)&&gid!==e.id&&!criaCiclo(e.id,gid)){(filhos[gid]=filhos[gid]||[]).push({e,auto:r.auto})}
+    else if(gid&&!ids.has(gid)){(externos[gid]=externos[gid]||[]).push({e,auto:r.auto})}else raizes.push(e)});
   const ord=(a,b)=>orgNivel(a.e?a.e.cargo:a.cargo)-orgNivel(b.e?b.e.cargo:b.cargo)||(a.e||a).cargo.localeCompare((b.e||b).cargo)||(a.e||a).nome.localeCompare((b.e||b).nome);
   Object.values(filhos).forEach(l=>l.sort(ord));raizes.sort(ord);
   return {pessoas,filhos,raizes,externos};
