@@ -4548,11 +4548,20 @@ function orgNo(e,T,auto,prof){
   let sub="";
   const _pill=s=>`<div title="Setor" style="background:${setorCor(s)||'var(--brand,#0B7F4A)'};color:#fff;font-weight:700;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;padding:4px 14px;border-radius:999px;margin-bottom:10px;white-space:nowrap">${esc(s)}</div>`;
   const _grupos=l=>{const g={};l.forEach(x=>{const gk=x.e.orgGrupo||x.e.cargo;(g[gk]=g[gk]||[]).push(x)});return `<div class="org-grupos">${Object.entries(g).sort((a,b)=>b[1].length-a[1].length).map(([c,ll])=>`<div class="org-grupo"><div class="org-gh"><b>${esc(c)}</b><span class="chip c-mute">${ll.length}</span></div>${ll.map(x=>orgCard(x.e,true)).join("")}</div>`).join("")}</div>`};
-  const folCom=folhas.filter(x=>x.e.setor);const folSem=folhas.filter(x=>!x.e.setor);
-  const cols=ramos.map(x=>`<div class="org-ramo">${x.e.setor?_pill(x.e.setor):""}${orgNo(x.e,T,x.auto,prof+1)}</div>`);
-  if(folCom.length){const bySet={};folCom.forEach(x=>{(bySet[x.e.setor]=bySet[x.e.setor]||[]).push(x)});Object.entries(bySet).forEach(([s,l])=>cols.push(`<div class="org-ramo">${_pill(s)}${_grupos(l)}</div>`))}
-  const _temSetor=ramos.some(x=>x.e.setor)||folCom.length;
-  if(cols.length)sub+=`<div class="org-ramos"${_temSetor?' style="flex-wrap:nowrap"':''}>${cols.join("")}</div>`;
+  const ramosCom=ramos.filter(x=>x.e.setor),ramosSem=ramos.filter(x=>!x.e.setor);
+  const folCom=folhas.filter(x=>x.e.setor),folSem=folhas.filter(x=>!x.e.setor);
+  const _ord=x=>(x.e.ordem==null?999:x.e.ordem);
+  const cols=ramosSem.map(x=>({ord:_ord(x),html:`<div class="org-ramo">${orgNo(x.e,T,x.auto,prof+1)}</div>`}));
+  if(ramosCom.length||folCom.length){
+    [...new Set([...ramosCom,...folCom].map(x=>x.e.setor))].forEach(s=>{
+      const rs=ramosCom.filter(x=>x.e.setor===s),ls=folCom.filter(x=>x.e.setor===s);
+      const ord=Math.min(...[...rs,...ls].map(_ord));
+      const inner=(rs.length?`<div class="org-ramos" style="flex-wrap:nowrap;border-top:0;padding-top:0">${rs.slice().sort((a,b)=>_ord(a)-_ord(b)).map(x=>`<div class="org-ramo">${orgNo(x.e,T,x.auto,prof+1)}</div>`).join("")}</div>`:"")+(ls.length?_grupos(ls):"");
+      cols.push({ord,html:`<div class="org-ramo">${_pill(s)}${inner}</div>`});
+    });
+  }
+  cols.sort((a,b)=>a.ord-b.ord);
+  if(cols.length)sub+=`<div class="org-ramos" style="flex-wrap:nowrap">${cols.map(c=>c.html).join("")}</div>`;
   if(folSem.length)sub+=_grupos(folSem);
   return `<div class="org-no">${orgCard(e).replace('class="org-p','class="org-p'+(auto?" auto":""))}${fs.length?`<div class="org-con"></div>${sub}`:""}</div>`;
 }
