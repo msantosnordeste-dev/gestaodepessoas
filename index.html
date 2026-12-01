@@ -6251,6 +6251,7 @@ function chNovoFormForno(){
   if(!C.servs.length){ toast("Nenhum serviço configurado ainda. Peça ao RH para cadastrar em Configurações."); return; }
   var depOpts='<option value="">Escolha…</option>'+C.deps.map(function(d){return '<option value="'+d.id+'">'+esc(d.nome)+'</option>';}).join("");
   modal("Abrir chamado",'<form class="form-grid" id="form-chf">'+
+    (ROLE==="rh"?'<div class="field full"><label for="chf-pessoa">Abrir em nome de</label><select class="input" id="chf-pessoa"><option value="">Escolha a pessoa…</option>'+(typeof ativos==="function"?ativos():[]).slice().sort(function(a,b){return String(a.nome).localeCompare(String(b.nome));}).map(function(e){return '<option value="'+esc(e.id)+'">'+esc(e.nome)+(e.cargo?' — '+esc(e.cargo):'')+'</option>';}).join("")+'</select><p class="small muted" style="margin:4px 0 0">O chamado ficará registrado em nome dessa pessoa; ela acompanha pelo portal.</p></div>':'')+
     '<div class="field full"><label for="chf-dep">Departamento</label><select class="input" id="chf-dep" onchange="chfCat()">'+depOpts+'</select></div>'+
     '<div class="field full"><label for="chf-cat">Categoria</label><select class="input" id="chf-cat" onchange="chfServ()" disabled><option value="">—</option></select></div>'+
     '<div class="field full"><label for="chf-srv">Serviço</label><select class="input" id="chf-srv" onchange="chfCampos()" disabled><option value="">—</option></select></div>'+
@@ -6311,12 +6312,14 @@ async function chAbrirForno(){
   var err=function(m){var el=$("#chf-err"); if(el){el.hidden=false; el.textContent=m;}};
   var s=chServById($("#chf-srv").value);
   if(!s) return err("Escolha o serviço.");
+  var colabId = (ROLE==="rh") ? ((($("#chf-pessoa")||{}).value)||"") : ((window.chMe&&chMe()&&chMe().id)||(window.MEU&&MEU.id)||null);
+  if(ROLE==="rh" && !colabId) return err("Escolha a pessoa (abrir em nome de).");
   var col=chCamposColeta();
   if(col.erro) return err(col.erro);
   var dep=chCatM().deps.find(function(d){ var cat=chCatM().cats.find(function(c){return c.id===s.cat;}); return cat&&d.id===cat.dep; });
   var b=$("#chf-ok"); b.disabled=true; b.textContent="Enviando…";
   var slaH=(s.sla!=null?s.sla:48);
-  var ins={ colaborador_id:(window.chMe&&chMe()?(chMe().id||null):((window.MEU&&MEU.id)||null)), categoria:(chCatM().cats.find(function(c){return c.id===s.cat;})||{}).nome||"", assunto:s.nome.slice(0,160), departamento:dep?dep.nome:null, prioridade:s.pri||"normal", prazo:new Date(Date.now()+slaH*3600000).toISOString(), responsavel_nome:(s.resp||null), checklist:(s.checklist||[]).map(function(x){return {texto:x,feito:false};}), etiquetas:(s.etqs||[]), campos:col.campos };
+  var ins={ colaborador_id:(colabId||null), categoria:(chCatM().cats.find(function(c){return c.id===s.cat;})||{}).nome||"", assunto:s.nome.slice(0,160), departamento:dep?dep.nome:null, prioridade:s.pri||"normal", prazo:new Date(Date.now()+slaH*3600000).toISOString(), responsavel_nome:(s.resp||null), checklist:(s.checklist||[]).map(function(x){return {texto:x,feito:false};}), etiquetas:(s.etqs||[]), campos:col.campos };
   var r=await SB.from("chamados").insert(ins).select().single();
   if(r.error||!r.data){ b.disabled=false; b.textContent="Abrir chamado"; console.error(r.error); return err("Não foi possível abrir o chamado. Verifique a conexão."); }
   var resumo=col.campos.filter(function(c){return c.tipo!=="informativo"&&c.valor;}).map(function(c){return "• "+c.nome+": "+c.valor;}).join("\n")||s.nome;
@@ -6371,10 +6374,11 @@ function chgCpTipo(){ var t=$("#chg-cptipo").value; var w=$("#chg-cpops-wrap"); 
 window.chgCpTipo=chgCpTipo;
 
 document.addEventListener("click", function(ev){
-  var t=ev.target.closest&&ev.target.closest("[data-chfabrir],[data-chgdep],[data-chgdepdel],[data-chgcat],[data-chgcatdel],[data-chgsrv],[data-chgsrvdel],[data-chgcampos],[data-chgcpadd],[data-chgcpdel]");
+  var t=ev.target.closest&&ev.target.closest("[data-chfabrir],[data-chnovo],[data-chgdep],[data-chgdepdel],[data-chgcat],[data-chgcatdel],[data-chgsrv],[data-chgsrvdel],[data-chgcampos],[data-chgcpadd],[data-chgcpdel]");
   if(!t) return; var d=t.dataset;
   if(d.chfabrir){ chAbrirForno(); return; }
   if(ROLE!=="rh") return;
+  if(d.chnovo){ if(window.chForno&&chForno()) chNovoFormForno(); return; }
   var C=chCatM();
   if(d.chgdep){ var v=($("#chg-dep").value||"").trim(); if(!v)return; C.deps.push({id:"d"+uid(), nome:v}); commit("Departamento de chamado incluído"); return; }
   if(d.chgdepdel){ if(t.dataset.confirm!=="1"){t.dataset.confirm="1";t.textContent="Confirmar";return;} var id=d.chgdepdel; C.deps=C.deps.filter(function(x){return x.id!==id;}); var cids=C.cats.filter(function(c){return c.dep===id;}).map(function(c){return c.id;}); C.cats=C.cats.filter(function(c){return c.dep!==id;}); C.servs=C.servs.filter(function(s){return cids.indexOf(s.cat)<0;}); commit("Departamento removido"); return; }
@@ -6521,7 +6525,7 @@ function chListaFornoView(){
     '<div class="card kpi"><span class="lbl">Atrasados</span><span class="val num'+(atr?' c-bad-text':'')+'" '+(atr?'style="color:var(--bad)"':'')+'>'+atr+'</span><span class="sub">passaram do prazo (SLA)</span></div>'+
     '<div class="card kpi"><span class="lbl">Nota do atendimento</span><span class="val num">'+(media?media.toLocaleString("pt-BR",{maximumFractionDigits:1})+" ★":"—")+'</span><span class="sub">'+notas.length+' avaliac'+(notas.length===1?"ao":"oes")+'</span></div></div>';
   var rows=L.map(function(c){return '<tr class="click" data-chrh="'+c.id+'"><td class="num">'+c.numero+'</td><td>'+quem(c)+'</td><td style="white-space:normal;min-width:200px"><b>'+esc(c.assunto)+'</b><span class="small muted" style="display:block">'+esc(c.categoria)+'</span></td><td>'+chStChip(c.status)+'</td><td>'+(chPrazoBadge(c)||'<span class="small muted">—</span>')+'</td><td>'+(c.prioridade==="urgente"?'<span class="chip c-bad">Urgente</span>':c.prioridade==="alta"?'<span class="chip c-warn">Alta</span>':esc(CH_PRI[c.prioridade]))+'</td><td>'+esc(c.responsavel_nome||"—")+'</td><td class="num">'+(c.ultimo_por==="colaborador"&&CH_ABERTOS.indexOf(c.status)>=0?'<span class="chip c-warn">colaborador</span> ':"")+chHa(c.atualizado_em)+'</td><td><button class="btn btn-sm" data-chrh="'+c.id+'">Abrir</button></td></tr>';}).join("")||'<tr><td colspan="9" class="empty">'+(CHAMADOS.length?"Nenhum chamado com esses filtros.":"Nenhum chamado ainda. Os colaboradores abrem pelo Meu espaco.")+'</td></tr>';
-  return header("Visao geral","Chamados")+chViewToggle()+kpis+
+  return header("Visao geral","Chamados",'<button class="btn btn-primary" data-chnovo="1">+ Abrir chamado</button>')+chViewToggle()+kpis+
     '<div class="card">'+chFornoFiltros(true)+'<div class="toolbar" style="padding-top:0"><span class="muted small">'+L.length+' chamado'+(L.length===1?"":"s")+'</span></div>'+
     '<div class="table-wrap"><table><thead><tr><th>#</th><th>Colaborador</th><th>Assunto</th><th>Situacao</th><th>Prazo</th><th>Prioridade</th><th>Responsavel</th><th>Ultima interacao</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
 }
@@ -6563,7 +6567,7 @@ function chKanbanForno(){
 var _Rch_orig=R.chamados;
 R.chamados=function(){
   if(!(window.chForno&&chForno())) return _Rch_orig();
-  if(UI.chView==="kanban") return header("Visao geral","Chamados")+chViewToggle()+'<div class="card">'+chFornoFiltros(false)+'</div>'+chKanbanForno();
+  if(UI.chView==="kanban") return header("Visao geral","Chamados",'<button class="btn btn-primary" data-chnovo="1">+ Abrir chamado</button>')+chViewToggle()+'<div class="card">'+chFornoFiltros(false)+'</div>'+chKanbanForno();
   return chListaFornoView();
 };
 
@@ -6678,7 +6682,7 @@ function chRelatorioForno(){
   var sit={}; all.forEach(function(c){sit[c.status]=(sit[c.status]||0)+1;});
   var sitRows=Object.keys(CH_ST).filter(function(k){return sit[k];}).map(function(k){return '<tr><td>'+chStChip(k)+'</td><td class="num">'+sit[k]+'</td></tr>';}).join("")||'<tr><td colspan="2" class="empty">Sem dados.</td></tr>';
   var perSel='<select class="input" id="f-chrepper" style="width:auto"><option value="30"'+(per===30?" selected":"")+'>Ultimos 30 dias</option><option value="90"'+(per===90?" selected":"")+'>Ultimos 90 dias</option><option value="365"'+(per===365?" selected":"")+'>Ultimo ano</option><option value="0"'+(per===0?" selected":"")+'>Tudo</option></select>';
-  return header("Relatórios","Chamados")+chViewToggle()+
+  return header("Relatórios","Chamados",'<button class="btn btn-primary" data-chnovo="1">+ Abrir chamado</button>')+chViewToggle()+
     '<div class="card"><div class="toolbar" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div class="toolbar" style="gap:8px;margin:0">'+perSel+'<span class="muted small">'+all.length+' chamado'+(all.length===1?"":"s")+' no periodo</span></div><button class="btn" data-chexport="1">Exportar CSV</button></div></div>'+
     '<div class="grid kpis">'+
       '<div class="card kpi hero"><span class="lbl">Abertos</span><span class="val num">'+ab.length+'</span><span class="sub">'+(atrasados.length?atrasados.length+" atrasados":"nenhum atrasado")+'</span></div>'+
