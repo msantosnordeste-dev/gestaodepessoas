@@ -6315,7 +6315,7 @@ async function chAbrirForno(){
   var dep=chCatM().deps.find(function(d){ var cat=chCatM().cats.find(function(c){return c.id===s.cat;}); return cat&&d.id===cat.dep; });
   var b=$("#chf-ok"); b.disabled=true; b.textContent="Enviando…";
   var slaH=(s.sla!=null?s.sla:48);
-  var ins={ colaborador_id:(window.MEU&&MEU.id)||null, categoria:(chCatM().cats.find(function(c){return c.id===s.cat;})||{}).nome||"", assunto:s.nome.slice(0,160), departamento:dep?dep.nome:null, prioridade:s.pri||"normal", prazo:new Date(Date.now()+slaH*3600000).toISOString(), campos:col.campos };
+  var ins={ colaborador_id:(window.MEU&&MEU.id)||null, categoria:(chCatM().cats.find(function(c){return c.id===s.cat;})||{}).nome||"", assunto:s.nome.slice(0,160), departamento:dep?dep.nome:null, prioridade:s.pri||"normal", prazo:new Date(Date.now()+slaH*3600000).toISOString(), responsavel_nome:(s.resp||null), checklist:(s.checklist||[]).map(function(x){return {texto:x,feito:false};}), etiquetas:(s.etqs||[]), campos:col.campos };
   var r=await SB.from("chamados").insert(ins).select().single();
   if(r.error||!r.data){ b.disabled=false; b.textContent="Abrir chamado"; console.error(r.error); return err("Não foi possível abrir o chamado. Verifique a conexão."); }
   var resumo=col.campos.filter(function(c){return c.tipo!=="informativo"&&c.valor;}).map(function(c){return "• "+c.nome+": "+c.valor;}).join("\n")||s.nome;
@@ -6340,7 +6340,7 @@ function chConfigForno(){
       html+='<div style="margin:6px 0 10px;padding-left:10px;border-left:3px solid var(--line)"><div class="toolbar" style="justify-content:space-between"><span class="small"><b>'+esc(c.nome)+'</b></span><button class="btn btn-sm btn-ghost" data-chgcatdel="'+c.id+'">remover</button></div>';
       html+='<div class="toolbar"><input class="input" id="chg-srv-'+c.id+'" placeholder="Novo serviço" maxlength="80" style="flex:1;min-width:180px"><button class="btn btn-sm" data-chgsrv="'+c.id+'">+ Serviço</button></div>';
       C.servs.filter(function(s){return s.cat===c.id;}).forEach(function(s){
-        html+='<div class="toolbar" style="justify-content:space-between;padding:4px 0;flex-wrap:wrap;gap:6px"><span class="small">'+esc(s.nome)+' <span class="chip c-mute" style="margin-left:6px">'+(s.campos||[]).length+' campos</span> <span class="chip c-info" style="margin-left:4px" title="Prazo para resolver (SLA)">SLA '+chSlaNome(s.sla)+'</span></span><span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><label class="small" style="display:inline-flex;align-items:center;gap:4px">Prazo <select class="input" style="width:auto;display:inline-block;padding:3px 6px;height:auto;min-height:0" onchange="chSlaSet(\''+s.id+'\',this.value)">'+chSlaOpts(s.sla)+'</select></label><button class="btn btn-sm" data-chgcampos="'+s.id+'">Editar campos</button> <button class="btn btn-sm btn-ghost" data-chgsrvdel="'+s.id+'">remover</button></span></div>';
+        html+='<div class="toolbar" style="justify-content:space-between;padding:4px 0;flex-wrap:wrap;gap:6px"><span class="small">'+esc(s.nome)+' <span class="chip c-mute" style="margin-left:6px">'+(s.campos||[]).length+' campos</span> <span class="chip c-info" style="margin-left:4px" title="Prazo para resolver (SLA)">SLA '+chSlaNome(s.sla)+'</span></span><span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><label class="small" style="display:inline-flex;align-items:center;gap:4px">Prazo <select class="input" style="width:auto;display:inline-block;padding:3px 6px;height:auto;min-height:0" onchange="chSlaSet(\''+s.id+'\',this.value)">'+chSlaOpts(s.sla)+'</select></label><button class="btn btn-sm" data-chgfluxo="'+s.id+'">Fluxo</button> <button class="btn btn-sm" data-chgcampos="'+s.id+'">Editar campos</button> <button class="btn btn-sm btn-ghost" data-chgsrvdel="'+s.id+'">remover</button></span></div>';
       });
       html+='</div>';
     });
@@ -6548,6 +6548,8 @@ function chKanbanForno(){
         '<div class="kb-assunto"><b>'+esc(c.assunto)+'</b></div>'+
         '<div class="small muted">'+esc(c.categoria)+'</div>'+
         '<div class="kb-foot"><span class="small">'+(e?esc(e.nome.split(" ")[0]):'<span class="muted">—</span>')+'</span>'+chPrazoBadge(c)+'</div>'+
+        (window.chEtqChips?chEtqChips(c):"")+
+        (window.chChkMini?chChkMini(c):"")+
         (c.ultimo_por==="colaborador"&&CH_ABERTOS.indexOf(c.status)>=0?'<div style="margin-top:6px"><span class="chip c-warn">colaborador respondeu</span></div>':'')+
       '</div>';
     }).join("")||'<div class="kb-empty small muted">—</div>';
@@ -6568,6 +6570,175 @@ R.chamados=function(){
 document.addEventListener("click",function(ev){
   var t=ev.target.closest&&ev.target.closest("[data-chview]"); if(!t)return;
   UI.chView=t.dataset.chview; render();
+});
+
+
+/* ============ Chamados v2.1 · Forno — checklist, etiquetas, auto-atribuicao, relatorios ============ */
+document.head.insertAdjacentHTML("beforeend",'<style>'+
+'.chk-bar{height:6px;border-radius:999px;background:var(--line);overflow:hidden;margin:6px 0}'+
+'.chk-bar i{display:block;height:100%;background:var(--ok,#2E8B57);transition:width .2s ease}'+
+'.chk-list{display:flex;flex-direction:column;gap:1px}'+
+'.chk-item{display:flex;align-items:center;gap:8px;padding:5px 2px;border-bottom:1px solid var(--line);cursor:pointer}'+
+'.chk-item:last-child{border-bottom:0}'+
+'.chk-item>span{flex:1}'+
+'.chk-item.done>span{text-decoration:line-through;color:var(--muted)}'+
+'.chk-item .chk-del{opacity:.45;padding:0 4px}'+
+'.chk-item:hover .chk-del{opacity:1}'+
+'.chip.etq{background:var(--brand-soft,var(--surface-2))}'+
+'</style>');
+
+function chRHUsers(){ try{ return [...new Set((USUARIOS||[]).filter(function(u){return u.perfil==="rh"&&u.ativo;}).map(function(u){return u.nome;}))]; }catch(e){ return []; } }
+function chEtqCat(){ var C=chCatM(); C.etiquetas=C.etiquetas||[]; return C.etiquetas; }
+
+/* ---- chips para lista/kanban ---- */
+function chEtqChips(c){ var e=c.etiquetas||[]; if(!e.length)return ""; return '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">'+e.slice(0,4).map(function(t){return '<span class="chip c-brand" style="font-size:.72rem">'+esc(t)+'</span>';}).join("")+'</div>'; }
+window.chEtqChips=chEtqChips;
+function chChkMini(c){ var it=c.checklist||[]; if(!it.length)return ""; var dn=it.filter(function(x){return x.feito;}).length; if(CH_ABERTOS.indexOf(c.status)<0&&dn===it.length)return ""; return '<div style="margin-top:6px"><span class="chip '+(dn===it.length?"c-ok":"c-mute")+'" title="Checklist de resolucao">✓ '+dn+'/'+it.length+'</span></div>'; }
+window.chChkMini=chChkMini;
+
+/* ---- painel checklist (dentro do detalhe do RH) ---- */
+function chChecklistHTML(c){
+  var items=c.checklist||[];
+  var done=items.filter(function(x){return x.feito;}).length;
+  var rows=items.map(function(it,i){
+    return '<label class="chk-item'+(it.feito?' done':'')+'"><input type="checkbox" data-chk="'+i+'"'+(it.feito?' checked':'')+'><span>'+esc(it.texto)+'</span><button type="button" class="btn btn-sm btn-ghost chk-del" data-chkdel="'+i+'" title="Remover">✕</button></label>';
+  }).join("")||'<p class="small muted" style="margin:4px 0">Sem itens. Adicione abaixo, ou defina um checklist padrao no servico (Configuracoes › Fluxo).</p>';
+  var pct=items.length?Math.round(done/items.length*100):0;
+  return '<div class="card" style="margin:10px 0;background:var(--surface-2)"><div class="toolbar" style="justify-content:space-between;align-items:center"><b class="small">Checklist de resolucao</b><span class="chip '+(items.length&&done===items.length?"c-ok":"c-mute")+'">'+done+'/'+items.length+'</span></div>'+
+    (items.length?'<div class="chk-bar"><i style="width:'+pct+'%"></i></div>':'')+
+    '<div class="chk-list">'+rows+'</div>'+
+    '<div class="toolbar" style="margin-top:6px"><input class="input" id="chk-novo" placeholder="Novo item do checklist" maxlength="120" style="flex:1;min-width:160px"><button type="button" class="btn btn-sm" data-chkadd="1">+ Item</button></div></div>';
+}
+function chEtiquetasHTML(c){
+  var cat=chEtqCat(); var cur=c.etiquetas||[];
+  var chips=cur.map(function(t){return '<span class="chip etq" style="gap:6px">'+esc(t)+' <button type="button" class="btn btn-sm btn-ghost" data-chetqdel="'+esc(t)+'" style="padding:0 4px">✕</button></span>';}).join("")||'<span class="small muted">Sem etiquetas</span>';
+  var disp=cat.filter(function(t){return cur.indexOf(t)<0;});
+  var sel=disp.length?'<select class="input" data-chetqadd="1" style="width:auto"><option value="">+ Etiqueta…</option>'+disp.map(function(t){return '<option>'+esc(t)+'</option>';}).join("")+'</select>':'<span class="small muted">(cadastre em Configuracoes)</span>';
+  return '<div class="card" style="margin:10px 0;background:var(--surface-2)"><div class="toolbar" style="justify-content:space-between;align-items:center"><b class="small">Etiquetas</b>'+sel+'</div><div class="tabs-inline" style="flex-wrap:wrap;gap:6px;margin-top:6px">'+chips+'</div></div>';
+}
+
+/* injeta checklist + etiquetas no detalhe do RH (so Forno) */
+var _chAbrirRH_v21=chAbrirRH;
+chAbrirRH=function(id){
+  _chAbrirRH_v21(id);
+  if(!(window.chForno&&chForno()))return;
+  var c=chDe(id); if(!c)return;
+  var anchor=document.querySelector('#modal-root [data-chcampo]');
+  var grid=anchor?anchor.closest('.form-grid'):null;
+  if(!grid)return;
+  grid.insertAdjacentHTML('afterend', chChecklistHTML(c)+chEtiquetasHTML(c));
+};
+
+/* ---- Fluxo por servico (config): responsavel padrao + checklist padrao ---- */
+function chServFluxoModal(sid){
+  var s=chServById(sid); if(!s)return; s.checklist=s.checklist||[];
+  var rhs=chRHUsers();
+  var respOpts='<option value="">— Sem auto-atribuicao —</option>'+rhs.map(function(n){return '<option'+(s.resp===n?' selected':'')+'>'+esc(n)+'</option>';}).join("");
+  var items=s.checklist.map(function(x,i){return '<li style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)"><span class="small">'+(i+1)+'. '+esc(x)+'</span><button type="button" class="btn btn-sm btn-ghost" data-chktpldel="'+sid+'|'+i+'">✕</button></li>';}).join("")||'<li class="small muted" style="padding:4px 0">Nenhum item ainda.</li>';
+  modal("Fluxo · "+s.nome,
+    '<div class="field"><label>Responsavel padrao (auto-atribuicao ao abrir)</label><select class="input" data-chrespset="'+sid+'">'+respOpts+'</select><p class="small muted" style="margin:4px 0 0">Quem for escolhido ja entra como responsavel assim que o colaborador abre este tipo de chamado.</p></div>'+
+    '<div class="card" style="margin-top:12px;background:var(--surface-2)"><b class="small">Checklist padrao</b><p class="small muted" style="margin:2px 0 6px">Estes itens sao copiados para cada novo chamado deste servico.</p><ul style="list-style:none;margin:0;padding:0">'+items+'</ul>'+
+    '<div class="toolbar" style="margin-top:6px"><input class="input" id="chktpl-novo" placeholder="Novo item (ex.: Verificar no local)" maxlength="120" style="flex:1;min-width:180px"><button type="button" class="btn btn-sm" data-chktpladd="'+sid+'">+ Item</button></div></div>',
+    '<button class="btn btn-primary" data-close>Concluir</button>');
+}
+
+/* card de etiquetas na pagina de Configuracoes (anexado ao configurador Forno) */
+function chEtiquetasCard(){
+  if(ROLE!=="rh")return ""; var l=chEtqCat();
+  return '<div class="card"><div class="card-head"><div><h2>Etiquetas dos chamados</h2><p>Marcadores que o RH usa para organizar (ex.: Reincidencia, Garantia, Urgente-loja).</p></div></div>'+
+    '<div class="toolbar"><input class="input" id="chetq-novo" placeholder="Nova etiqueta" maxlength="40" style="flex:1;min-width:200px"><button class="btn btn-primary" data-chetqnova="1">+ Incluir</button></div>'+
+    '<div class="tabs-inline" style="flex-wrap:wrap;gap:8px">'+(l.map(function(t){return '<span class="chip c-mute" style="gap:6px">'+esc(t)+' <button class="btn btn-sm btn-ghost" data-chetqcatdel="'+esc(t)+'" style="padding:0 6px">✕</button></span>';}).join("")||'<span class="small muted">Nenhuma etiqueta ainda.</span>')+'</div></div>';
+}
+var _chConfigForno_v21=chConfigForno;
+chConfigForno=function(){ return _chConfigForno_v21()+chEtiquetasCard(); };
+
+/* ---- Relatorios ---- */
+function chViewToggle(){
+  var v=(UI.chView==="kanban"||UI.chView==="relatorios")?UI.chView:"lista";
+  var mk=function(k,lbl){return '<button class="'+(v===k?"on":"")+'" data-chview="'+k+'">'+lbl+'</button>';};
+  return '<div class="toolbar" style="margin-bottom:12px"><div class="seg" role="tablist" aria-label="Modo de visualizacao">'+mk("lista","Lista")+mk("kanban","Kanban")+mk("relatorios","Relatórios")+'</div></div>';
+}
+function chRelatorioForno(){
+  var per=(UI.chRepPer!=null?UI.chRepPer:90);
+  var since=per?Date.now()-per*864e5:0;
+  var inPer=function(c){ if(!per)return true; var d=new Date(c.criado_em).getTime(); return isNaN(d)?true:d>=since; };
+  var all=CHAMADOS.filter(inPer);
+  var ab=all.filter(function(c){return CH_ABERTOS.indexOf(c.status)>=0;});
+  var resolvidos=all.filter(function(c){return c.status==="resolvido"||c.status==="fechado";});
+  var atrasados=ab.filter(function(c){return c.prazo&&new Date(c.prazo).getTime()<Date.now();});
+  var comPrazo=resolvidos.filter(function(c){return c.prazo&&(c.resolvido_em||c.fechado_em);});
+  var noPrazo=comPrazo.filter(function(c){return new Date(c.resolvido_em||c.fechado_em).getTime()<=new Date(c.prazo).getTime();});
+  var slaPct=comPrazo.length?Math.round(noPrazo.length/comPrazo.length*100):null;
+  var temposH=resolvidos.map(function(c){var f=c.resolvido_em||c.fechado_em; if(!f)return null; return (new Date(f)-new Date(c.criado_em))/36e5;}).filter(function(x){return x!=null&&x>=0;});
+  var medH=temposH.length?temposH.reduce(function(a,b){return a+b;},0)/temposH.length:null;
+  var notas=all.filter(function(c){return c.nota;}); var media=notas.length?notas.reduce(function(t,c){return t+c.nota;},0)/notas.length:0;
+  var deps={}; all.forEach(function(c){var k=c.departamento||"—"; deps[k]=deps[k]||{total:0,ab:0,atr:0,res:0}; deps[k].total++; if(CH_ABERTOS.indexOf(c.status)>=0)deps[k].ab++; if(c.prazo&&CH_ABERTOS.indexOf(c.status)>=0&&new Date(c.prazo)<Date.now())deps[k].atr++; if(c.status==="resolvido"||c.status==="fechado")deps[k].res++;});
+  var depRows=Object.keys(deps).sort(function(a,b){return deps[b].total-deps[a].total;}).map(function(k){var x=deps[k]; return '<tr><td>'+esc(k)+'</td><td class="num">'+x.total+'</td><td class="num">'+x.ab+'</td><td class="num">'+(x.atr?'<span class="chip c-bad">'+x.atr+'</span>':'0')+'</td><td class="num">'+x.res+'</td></tr>';}).join("")||'<tr><td colspan="5" class="empty">Sem dados no periodo.</td></tr>';
+  var sit={}; all.forEach(function(c){sit[c.status]=(sit[c.status]||0)+1;});
+  var sitRows=Object.keys(CH_ST).filter(function(k){return sit[k];}).map(function(k){return '<tr><td>'+chStChip(k)+'</td><td class="num">'+sit[k]+'</td></tr>';}).join("")||'<tr><td colspan="2" class="empty">Sem dados.</td></tr>';
+  var perSel='<select class="input" id="f-chrepper" style="width:auto"><option value="30"'+(per===30?" selected":"")+'>Ultimos 30 dias</option><option value="90"'+(per===90?" selected":"")+'>Ultimos 90 dias</option><option value="365"'+(per===365?" selected":"")+'>Ultimo ano</option><option value="0"'+(per===0?" selected":"")+'>Tudo</option></select>';
+  return header("Relatórios","Chamados")+chViewToggle()+
+    '<div class="card"><div class="toolbar" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div class="toolbar" style="gap:8px;margin:0">'+perSel+'<span class="muted small">'+all.length+' chamado'+(all.length===1?"":"s")+' no periodo</span></div><button class="btn" data-chexport="1">Exportar CSV</button></div></div>'+
+    '<div class="grid kpis">'+
+      '<div class="card kpi hero"><span class="lbl">Abertos</span><span class="val num">'+ab.length+'</span><span class="sub">'+(atrasados.length?atrasados.length+" atrasados":"nenhum atrasado")+'</span></div>'+
+      '<div class="card kpi"><span class="lbl">SLA cumprido</span><span class="val num">'+(slaPct==null?"—":slaPct+"%")+'</span><span class="sub">resolvidos dentro do prazo</span></div>'+
+      '<div class="card kpi"><span class="lbl">Tempo medio</span><span class="val num">'+(medH==null?"—":(medH<24?Math.round(medH)+" h":Math.round(medH/24)+" d"))+'</span><span class="sub">da abertura a resolucao</span></div>'+
+      '<div class="card kpi"><span class="lbl">Nota media</span><span class="val num">'+(media?media.toLocaleString("pt-BR",{maximumFractionDigits:1})+" ★":"—")+'</span><span class="sub">'+notas.length+' avaliac'+(notas.length===1?"ao":"oes")+'</span></div></div>'+
+    '<div class="grid" style="grid-template-columns:2fr 1fr;gap:16px;align-items:start">'+
+      '<div class="card"><div class="card-head"><div><h2>Por departamento</h2></div></div><div class="table-wrap"><table><thead><tr><th>Departamento</th><th class="num">Total</th><th class="num">Abertos</th><th class="num">Atrasados</th><th class="num">Resolvidos</th></tr></thead><tbody>'+depRows+'</tbody></table></div></div>'+
+      '<div class="card"><div class="card-head"><div><h2>Por situacao</h2></div></div><div class="table-wrap"><table><thead><tr><th>Situacao</th><th class="num">Qtd</th></tr></thead><tbody>'+sitRows+'</tbody></table></div></div>'+
+    '</div>';
+}
+function chExportCSV(){
+  var per=(UI.chRepPer!=null?UI.chRepPer:90);
+  var since=per?Date.now()-per*864e5:0;
+  var rows=CHAMADOS.filter(function(c){ if(!per)return true; var d=new Date(c.criado_em).getTime(); return isNaN(d)?true:d>=since; });
+  var hdr=["Numero","Departamento","Categoria","Assunto","Situacao","Prioridade","Responsavel","Etiquetas","Aberto_em","Prazo","Resolvido_em","Atrasado"];
+  var q=function(v){ v=(v==null?"":""+v); if(/[";\n]/.test(v)) v='"'+v.replace(/"/g,'""')+'"'; return v; };
+  var fmt=function(x){ return x?new Date(x).toLocaleString("pt-BR"):""; };
+  var lines=[hdr.join(";")];
+  rows.forEach(function(c){
+    var atr=(c.prazo&&CH_ABERTOS.indexOf(c.status)>=0&&new Date(c.prazo)<Date.now())?"Sim":"Nao";
+    lines.push([c.numero,c.departamento||"",c.categoria||"",c.assunto||"",(CH_ST[c.status]?CH_ST[c.status][0]:c.status),(CH_PRI[c.prioridade]||c.prioridade),c.responsavel_nome||"",(c.etiquetas||[]).join(", "),fmt(c.criado_em),fmt(c.prazo),fmt(c.resolvido_em||c.fechado_em),atr].map(q).join(";"));
+  });
+  var csv="﻿"+lines.join("\n");
+  try{
+    var blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+    var url=URL.createObjectURL(blob); var a=document.createElement("a");
+    a.href=url; a.download="chamados-forno-"+new Date().toISOString().slice(0,10)+".csv"; document.body.appendChild(a); a.click();
+    setTimeout(function(){URL.revokeObjectURL(url); a.remove();},120);
+    toast("CSV exportado ("+rows.length+" chamados).");
+  }catch(e){ console.error(e); toast("Nao foi possivel exportar o CSV."); }
+}
+
+/* reencaminha R.chamados para Relatorios (lista/kanban continuam no wrapper da Fase 2) */
+var _Rch_v2=R.chamados;
+R.chamados=function(){ if(window.chForno&&chForno()&&UI.chView==="relatorios") return chRelatorioForno(); return _Rch_v2(); };
+
+/* ---- eventos (cliques) ---- */
+document.addEventListener("click", async function(ev){
+  var t=ev.target.closest&&ev.target.closest("[data-chkdel],[data-chkadd],[data-chetqdel],[data-chgfluxo],[data-chktpladd],[data-chktpldel],[data-chexport],[data-chetqnova],[data-chetqcatdel]");
+  if(!t)return; if(!(window.chForno&&chForno()))return; var d=t.dataset;
+  if(d.chexport){ chExportCSV(); return; }
+  if(d.chgfluxo){ if(ROLE!=="rh")return; chServFluxoModal(d.chgfluxo); return; }
+  if(t.hasAttribute("data-chktpladd")){ if(ROLE!=="rh")return; var sid=t.getAttribute("data-chktpladd"); var s=chServById(sid); if(!s)return; var el=$("#chktpl-novo"); var v=(el&&el.value||"").trim(); if(!v){if(el)el.focus();return;} s.checklist=s.checklist||[]; s.checklist.push(v); commit("Item de checklist padrao incluido"); setTimeout(function(){chServFluxoModal(sid);},30); return; }
+  if(t.hasAttribute("data-chktpldel")){ if(ROLE!=="rh")return; var p=t.getAttribute("data-chktpldel").split("|"); var s2=chServById(p[0]); if(!s2)return; var idx=+p[1]; s2.checklist=(s2.checklist||[]).filter(function(_,i){return i!==idx;}); commit("Item removido"); setTimeout(function(){chServFluxoModal(p[0]);},30); return; }
+  if(d.chetqnova){ if(ROLE!=="rh")return; var el2=$("#chetq-novo"); var v2=(el2&&el2.value||"").trim(); if(!v2){if(el2)el2.focus();return;} var L=chEtqCat(); if(L.some(function(x){return semAcento(x)===semAcento(v2);})){toast("Essa etiqueta ja existe.");return;} L.push(v2); commit("Etiqueta incluida"); return; }
+  if(t.hasAttribute("data-chetqcatdel")){ if(ROLE!=="rh")return; if(t.dataset.confirm!=="1"){t.dataset.confirm="1";t.textContent="?";return;} var tag=t.getAttribute("data-chetqcatdel"); var L2=chEtqCat(); var k=L2.indexOf(tag); if(k>=0)L2.splice(k,1); commit("Etiqueta removida"); return; }
+  // instancia (detalhe do chamado)
+  var c=chDe(UI.chRH); if(!c)return;
+  if(d.chkadd){ var eln=$("#chk-novo"); var vn=(eln&&eln.value||"").trim(); if(!vn){if(eln)eln.focus();return;} c.checklist=c.checklist||[]; c.checklist.push({texto:vn,feito:false}); if(await chAtualizar(c,{checklist:c.checklist},null)){ render(); chAbrirRH(c.id);} return; }
+  if(t.hasAttribute("data-chkdel")){ var i=+t.getAttribute("data-chkdel"); c.checklist=(c.checklist||[]).filter(function(_,k2){return k2!==i;}); if(await chAtualizar(c,{checklist:c.checklist},null)){ render(); chAbrirRH(c.id);} return; }
+  if(t.hasAttribute("data-chetqdel")){ var tg=t.getAttribute("data-chetqdel"); c.etiquetas=(c.etiquetas||[]).filter(function(x){return x!==tg;}); if(await chAtualizar(c,{etiquetas:c.etiquetas},null)){ render(); chAbrirRH(c.id);} return; }
+});
+
+/* ---- eventos (change: checkbox do checklist, etiqueta, periodo, responsavel padrao) ---- */
+document.addEventListener("change", async function(ev){
+  var t=ev.target; if(!(window.chForno&&chForno()))return;
+  if(t.id==="f-chrepper"){ UI.chRepPer=+t.value; render(); return; }
+  if(t.matches&&t.matches('#modal-root [data-chk]')){ var c=chDe(UI.chRH); if(!c)return; var i=+t.getAttribute("data-chk"); c.checklist=c.checklist||[]; if(c.checklist[i]){ c.checklist[i].feito=!!t.checked; if(await chAtualizar(c,{checklist:c.checklist},null)){ render(); chAbrirRH(c.id);} } return; }
+  if(t.matches&&t.matches('[data-chetqadd]')){ var v=t.value; if(!v)return; var c2=chDe(UI.chRH); if(!c2)return; c2.etiquetas=c2.etiquetas||[]; if(c2.etiquetas.indexOf(v)<0)c2.etiquetas.push(v); if(await chAtualizar(c2,{etiquetas:c2.etiquetas},null)){ render(); chAbrirRH(c2.id);} return; }
+  if(t.matches&&t.matches('[data-chrespset]')){ if(ROLE!=="rh")return; var s=chServById(t.getAttribute("data-chrespset")); if(s){ s.resp=t.value||null; commit("Responsavel padrao do servico atualizado"); } return; }
 });
 
 async function chAtualizar(c,dados,msg){
