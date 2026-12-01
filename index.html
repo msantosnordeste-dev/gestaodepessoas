@@ -6124,7 +6124,7 @@ async function chEnviarArquivos(ch,files){
   const out=[];
   for(const f of files||[]){
     if(f.size>10*1024*1024){toast(f.name+": o limite é 10 MB.");continue}
-    if(!/^(application\/pdf|image\/(jpeg|png|webp|heic))$/.test(f.type)){toast(f.name+": envie PDF ou imagem.");continue}
+    if(!(/^application\/pdf$/.test(f.type)||/^image\//.test(f.type)||/\.(pdf|jpe?g|png|webp|gif|heic|heif|bmp)$/i.test(f.name))){toast(f.name+": envie PDF ou imagem.");continue}
     const caminho=ch.colaborador_id+"/"+ch.id+"/"+Date.now()+"-"+f.name.replace(/[^\w.\-]+/g,"_").slice(-80);
     const up=await SB.storage.from("chamados").upload(caminho,f,{contentType:f.type});
     if(up.error){console.error(up.error);toast("Não foi possível enviar "+f.name+".");continue}
@@ -6223,6 +6223,7 @@ function chServById(id){ return chCatM().servs.find(function(s){return s.id===id
 
 /* ---- Abrir chamado (Forno): Departamento -> Categoria -> Serviço -> Formulário ---- */
 function chNovoFormForno(){
+  if(window.chCarregarCpfGestor)chCarregarCpfGestor();
   var C=chCatM();
   if(!C.servs.length){ toast("Nenhum serviço configurado ainda. Peça ao RH para cadastrar em Configurações."); return; }
   var umDep=(C.deps.length===1);
@@ -6269,6 +6270,7 @@ function chNomeColabSync(sel){
     var o=sel.options[sel.selectedIndex];
     var cargo=o?(o.getAttribute("data-cargo")||""):"";
     var cpf=o?(o.getAttribute("data-cpf")||""):"";
+    if(!cpf && o){ var _id=o.getAttribute("data-id")||""; if(_id && window.__CH_CPF && window.__CH_CPF[_id]) cpf=window.__CH_CPF[_id]; }
     var form=(sel.closest&&sel.closest("form"))||document;
     var f=form.querySelector("[data-chfuncolab]");
     if(f) f.value=cargo;
@@ -6276,6 +6278,16 @@ function chNomeColabSync(sel){
   }catch(e){}
 }
 window.chNomeColabSync=chNomeColabSync;
+window.__CH_CPF=window.__CH_CPF||{};
+async function chCarregarCpfGestor(){
+  try{
+    if(ROLE!=="gerente"&&ROLE!=="supervisor"&&ROLE!=="comercial")return;
+    if(typeof SB==="undefined"||!SB)return;
+    var r=await SB.rpc("chamado_colabs_cpf");
+    if(r&&!r.error&&Array.isArray(r.data)){ var m={}; r.data.forEach(function(x){ if(x&&x.cpf) m[x.id]=x.cpf; }); window.__CH_CPF=m; }
+  }catch(e){}
+}
+window.chCarregarCpfGestor=chCarregarCpfGestor;
 function chCampoInput(cp){
   var id="chfc-"+cp.id, req=cp.obrig?" required":"";
   if(cp.tipo==="informativo") return '<p class="note" style="margin:0">'+esc(cp.nome)+'</p>';
@@ -6285,7 +6297,7 @@ function chCampoInput(cp){
   var _gestor=(ROLE==="gerente"||ROLE==="rh");
   if(_ehNome && _gestor){
     var _lst=(typeof ativos==="function"?ativos():[]).slice().sort(function(a,b){return String(a.nome).localeCompare(String(b.nome));});
-    var _ops=_lst.map(function(e){return '<option value="'+esc(e.nome)+'" data-cargo="'+esc(e.cargo||"")+'" data-cpf="'+esc(e.cpf||"")+'">'+esc(e.nome)+(e.cargo?' — '+esc(e.cargo):'')+'</option>';}).join("");
+    var _ops=_lst.map(function(e){return '<option value="'+esc(e.nome)+'" data-id="'+esc(e.id)+'" data-cargo="'+esc(e.cargo||"")+'" data-cpf="'+esc(e.cpf||"")+'">'+esc(e.nome)+(e.cargo?' — '+esc(e.cargo):'')+'</option>';}).join("");
     return '<div class="field full" data-cp="'+cp.id+'" data-tipo="texto" data-obrig="'+(cp.obrig?1:0)+'" data-nome="'+esc(cp.nome)+'">'+lab+'<select class="input" id="'+id+'" data-chnomecolab="1" onchange="if(window.chNomeColabSync)chNomeColabSync(this)"><option value="">Escolha o colaborador…</option>'+_ops+'</select></div>';
   }
   if(_ehFunc && _gestor){
