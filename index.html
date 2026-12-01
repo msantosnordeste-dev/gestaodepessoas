@@ -6200,7 +6200,8 @@ function chServById(id){ return chCatM().servs.find(function(s){return s.id===id
 function chNovoFormForno(){
   var C=chCatM();
   if(!C.servs.length){ toast("Nenhum serviço configurado ainda. Peça ao RH para cadastrar em Configurações."); return; }
-  var depOpts='<option value="">Escolha…</option>'+C.deps.map(function(d){return '<option value="'+d.id+'">'+esc(d.nome)+'</option>';}).join("");
+  var umDep=(C.deps.length===1);
+  var depOpts=(umDep?'':'<option value="">Escolha…</option>')+C.deps.map(function(d){return '<option value="'+d.id+'"'+(umDep?' selected':'')+'>'+esc(d.nome)+'</option>';}).join("");
   modal("Abrir chamado",'<form class="form-grid" id="form-chf">'+
     (ROLE==="rh"?'<div class="field full"><label for="chf-pessoa">Abrir em nome de</label><select class="input" id="chf-pessoa" onchange="if(window.chfCampos)chfCampos()"><option value="">Escolha a pessoa…</option>'+(typeof ativos==="function"?ativos():[]).slice().sort(function(a,b){return String(a.nome).localeCompare(String(b.nome));}).map(function(e){return '<option value="'+esc(e.id)+'">'+esc(e.nome)+(e.cargo?' — '+esc(e.cargo):'')+'</option>';}).join("")+'</select><p class="small muted" style="margin:4px 0 0">O chamado ficará registrado em nome dessa pessoa; ela acompanha pelo portal.</p></div>':'')+
     '<div class="field full"><label for="chf-dep">Departamento</label><select class="input" id="chf-dep" onchange="chfCat()">'+depOpts+'</select></div>'+
@@ -6210,6 +6211,7 @@ function chNovoFormForno(){
     '<div class="field full"><label for="chf-arq">Anexos (PDF ou imagem)</label><input type="file" id="chf-arq" multiple accept="application/pdf,image/*"></div>'+
     '</form><p class="small muted" id="chf-srvdesc"></p><p class="small" id="chf-err" style="color:var(--bad)" hidden></p>',
     '<button class="btn" data-close>Cancelar</button><button class="btn btn-primary" data-chfabrir="1" id="chf-ok">Abrir chamado</button>');
+  if(umDep){ var ds=document.getElementById("chf-dep"); if(ds){ ds.value=C.deps[0].id; var f=ds.closest(".field"); if(f)f.style.display="none"; chfCat(); } }
 }
 function chfCat(){
   var C=chCatM(), dep=$("#chf-dep").value, sel=$("#chf-cat");
