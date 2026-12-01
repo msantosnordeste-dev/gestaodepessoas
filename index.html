@@ -6174,6 +6174,217 @@ R.meuschamados=()=>{
     <p class="small muted" style="margin:0 0 12px">Dúvidas e pedidos para o RH: folha, férias, ponto, benefícios, documentos. Você acompanha a resposta por aqui.</p>
     <div class="ch-lista">${l.map(c=>`<div class="ch-item" data-chver="${c.id}">${chNovidade(c)?`<span class="ch-dot" title="Resposta nova"></span>`:""}<div style="flex:1;min-width:0"><b>#${c.numero} · ${esc(c.assunto)}</b><span class="small muted" style="display:block">${esc(c.categoria)} · atualizado ${chHa(c.atualizado_em)}</span></div>${chStChip(c.status,true)}</div>`).join("")||`<p class="empty" style="padding:20px 8px"><b>Você ainda não abriu nenhum chamado.</b><br>Use + Abrir chamado.</p>`}</div></div>`;
 };
+
+/* ================= Chamados v2 — ambiente Forno ================= */
+function chForno(){ try{ return !!(window.marcaAtual && window.marcaAtual()==="mariposa"); }catch(e){ return false; } }
+function chMarca(){ try{ return (window.marcaAtual && window.marcaAtual())||"default"; }catch(e){ return "default"; } }
+var CH_TIPOS=[["informativo","Texto informativo (sem resposta)"],["texto","Texto curto"],["textao","Texto longo"],["numero","Número inteiro"],["moeda","Valor (R$)"],["data","Data"],["lista","Lista suspensa"],["opcao","Opções (escolha uma)"],["unidade","Unidade / loja"]];
+function chTipoNome(t){ var x=CH_TIPOS.find(function(a){return a[0]===t;}); return x?x[1]:t; }
+
+function chSeedForno(){
+  return { deps:[
+    {id:"dep-op", nome:"Operação"},
+    {id:"dep-man", nome:"Manutenção"},
+    {id:"dep-sup", nome:"Suprimentos / Compras"},
+    {id:"dep-gp", nome:"Gestão de Pessoas"},
+    {id:"dep-fin", nome:"Financeiro"},
+    {id:"dep-ti", nome:"TI / Sistemas"}
+  ], cats:[
+    {id:"cat-op-sal", dep:"dep-op", nome:"Salão / Atendimento"},
+    {id:"cat-op-coz", dep:"dep-op", nome:"Cozinha"},
+    {id:"cat-man-eq", dep:"dep-man", nome:"Equipamentos"},
+    {id:"cat-man-pre", dep:"dep-man", nome:"Predial / Estrutura"},
+    {id:"cat-sup-ins", dep:"dep-sup", nome:"Insumos"},
+    {id:"cat-gp-folha", dep:"dep-gp", nome:"Folha e Benefícios"},
+    {id:"cat-gp-doc", dep:"dep-gp", nome:"Documentos"},
+    {id:"cat-fin-pag", dep:"dep-fin", nome:"Pagamentos"},
+    {id:"cat-ti-acc", dep:"dep-ti", nome:"Acessos e Sistemas"}
+  ], servs:[
+    {id:"srv-eq-quebra", cat:"cat-man-eq", nome:"Equipamento com defeito", desc:"Forno, fritadeira, geladeira, etc.", pri:"alta", campos:[
+      {id:"c1", nome:"Equipamento", tipo:"lista", obrig:true, ops:["Forno","Fritadeira","Geladeira / Câmara fria","Chapa","Fogão","Outro"]},
+      {id:"c2", nome:"Descreva o problema", tipo:"textao", obrig:true, ops:[]},
+      {id:"c3", nome:"Parou totalmente?", tipo:"opcao", obrig:true, ops:["Sim, parado","Funciona parcialmente"]}
+    ]},
+    {id:"srv-pre-reparo", cat:"cat-man-pre", nome:"Reparo predial", desc:"Elétrica, hidráulica, mobiliário.", pri:"normal", campos:[
+      {id:"c1", nome:"Local", tipo:"texto", obrig:true, ops:[]},
+      {id:"c2", nome:"O que precisa de reparo?", tipo:"textao", obrig:true, ops:[]}
+    ]},
+    {id:"srv-ins-falta", cat:"cat-sup-ins", nome:"Falta de insumo", desc:"Reposição de ingredientes/materiais.", pri:"alta", campos:[
+      {id:"c1", nome:"Item em falta", tipo:"texto", obrig:true, ops:[]},
+      {id:"c2", nome:"Quantidade necessária", tipo:"numero", obrig:true, ops:[]},
+      {id:"c3", nome:"Para quando?", tipo:"data", obrig:false, ops:[]}
+    ]},
+    {id:"srv-gp-folha", cat:"cat-gp-folha", nome:"Dúvida de folha / holerite", desc:"Descontos, horas, benefícios.", pri:"normal", campos:[
+      {id:"c1", nome:"Competência (mês)", tipo:"texto", obrig:true, ops:[]},
+      {id:"c2", nome:"Descreva a dúvida", tipo:"textao", obrig:true, ops:[]}
+    ]},
+    {id:"srv-gp-doc", cat:"cat-gp-doc", nome:"Solicitar documento", desc:"Declarações, comprovantes.", pri:"normal", campos:[
+      {id:"c1", nome:"Documento", tipo:"lista", obrig:true, ops:["Declaração de vínculo","Comprovante de rendimentos","Outro"]},
+      {id:"c2", nome:"Finalidade", tipo:"texto", obrig:false, ops:[]}
+    ]},
+    {id:"srv-ti-acesso", cat:"cat-ti-acc", nome:"Acesso a sistema", desc:"Criação/bloqueio/senha.", pri:"normal", campos:[
+      {id:"c1", nome:"Sistema", tipo:"texto", obrig:true, ops:[]},
+      {id:"c2", nome:"O que precisa?", tipo:"opcao", obrig:true, ops:["Criar acesso","Resetar senha","Bloquear acesso"]}
+    ]},
+    {id:"srv-fin-pag", cat:"cat-fin-pag", nome:"Pagamento a fornecedor", desc:"Solicitar/consultar pagamento.", pri:"normal", campos:[
+      {id:"c1", nome:"Fornecedor", tipo:"texto", obrig:true, ops:[]},
+      {id:"c2", nome:"Valor", tipo:"moeda", obrig:true, ops:[]},
+      {id:"c3", nome:"Vencimento", tipo:"data", obrig:true, ops:[]}
+    ]}
+  ] };
+}
+function chCatM(){
+  if(!ST.cfg) ST.cfg={};
+  if(!ST.cfg.chamadosCat) ST.cfg.chamadosCat={};
+  var m=chMarca();
+  if(!ST.cfg.chamadosCat[m]) ST.cfg.chamadosCat[m]= (m==="mariposa"? chSeedForno() : {deps:[],cats:[],servs:[]});
+  var c=ST.cfg.chamadosCat[m];
+  c.deps=c.deps||[]; c.cats=c.cats||[]; c.servs=c.servs||[];
+  return c;
+}
+function chServById(id){ return chCatM().servs.find(function(s){return s.id===id;}); }
+
+/* ---- Abrir chamado (Forno): Departamento -> Categoria -> Serviço -> Formulário ---- */
+function chNovoFormForno(){
+  var C=chCatM();
+  if(!C.servs.length){ toast("Nenhum serviço configurado ainda. Peça ao RH para cadastrar em Configurações."); return; }
+  var depOpts='<option value="">Escolha…</option>'+C.deps.map(function(d){return '<option value="'+d.id+'">'+esc(d.nome)+'</option>';}).join("");
+  modal("Abrir chamado",'<form class="form-grid" id="form-chf">'+
+    '<div class="field full"><label for="chf-dep">Departamento</label><select class="input" id="chf-dep" onchange="chfCat()">'+depOpts+'</select></div>'+
+    '<div class="field full"><label for="chf-cat">Categoria</label><select class="input" id="chf-cat" onchange="chfServ()" disabled><option value="">—</option></select></div>'+
+    '<div class="field full"><label for="chf-srv">Serviço</label><select class="input" id="chf-srv" onchange="chfCampos()" disabled><option value="">—</option></select></div>'+
+    '<div class="full" id="chf-campos"></div>'+
+    '<div class="field full"><label for="chf-arq">Anexos (PDF ou imagem)</label><input type="file" id="chf-arq" multiple accept="application/pdf,image/*"></div>'+
+    '</form><p class="small muted" id="chf-srvdesc"></p><p class="small" id="chf-err" style="color:var(--bad)" hidden></p>',
+    '<button class="btn" data-close>Cancelar</button><button class="btn btn-primary" data-chfabrir="1" id="chf-ok">Abrir chamado</button>');
+}
+function chfCat(){
+  var C=chCatM(), dep=$("#chf-dep").value, sel=$("#chf-cat");
+  var cats=C.cats.filter(function(c){return c.dep===dep;});
+  sel.innerHTML='<option value="">Escolha…</option>'+cats.map(function(c){return '<option value="'+c.id+'">'+esc(c.nome)+'</option>';}).join("");
+  sel.disabled=!dep; var s=$("#chf-srv"); s.innerHTML='<option value="">—</option>'; s.disabled=true; $("#chf-campos").innerHTML=""; $("#chf-srvdesc").textContent="";
+}
+function chfServ(){
+  var C=chCatM(), cat=$("#chf-cat").value, sel=$("#chf-srv");
+  var servs=C.servs.filter(function(s){return s.cat===cat;});
+  sel.innerHTML='<option value="">Escolha…</option>'+servs.map(function(s){return '<option value="'+s.id+'">'+esc(s.nome)+'</option>';}).join("");
+  sel.disabled=!cat; $("#chf-campos").innerHTML=""; $("#chf-srvdesc").textContent="";
+}
+function chfCampos(){
+  var s=chServById($("#chf-srv").value);
+  $("#chf-srvdesc").textContent=s&&s.desc?s.desc:"";
+  $("#chf-campos").innerHTML=s?chCamposHTML(s):"";
+}
+function chCampoInput(cp){
+  var id="chfc-"+cp.id, req=cp.obrig?" required":"";
+  if(cp.tipo==="informativo") return '<p class="note" style="margin:0">'+esc(cp.nome)+'</p>';
+  var lab='<label for="'+id+'">'+esc(cp.nome)+(cp.obrig?' <span style="color:var(--bad)">*</span>':'')+'</label>';
+  var inp="";
+  if(cp.tipo==="texto") inp='<input class="input" id="'+id+'" maxlength="200">';
+  else if(cp.tipo==="textao") inp='<textarea class="input" id="'+id+'" rows="3" maxlength="2000"></textarea>';
+  else if(cp.tipo==="numero") inp='<input class="input" id="'+id+'" type="number" step="1">';
+  else if(cp.tipo==="moeda") inp='<input class="input" id="'+id+'" type="number" step="0.01" placeholder="0,00">';
+  else if(cp.tipo==="data") inp='<input class="input" id="'+id+'" type="date">';
+  else if(cp.tipo==="lista") inp='<select class="input" id="'+id+'"><option value="">Escolha…</option>'+(cp.ops||[]).map(function(o){return '<option>'+esc(o)+'</option>';}).join("")+'</select>';
+  else if(cp.tipo==="opcao") inp='<div class="radios" style="display:flex;flex-direction:column;gap:6px">'+(cp.ops||[]).map(function(o,i){return '<label class="check"><input type="radio" name="'+id+'" value="'+esc(o)+'"> '+esc(o)+'</label>';}).join("")+'</div>';
+  else if(cp.tipo==="unidade") inp='<select class="input" id="'+id+'">'+(typeof lojaOpts==="function"?lojaOpts(""):"")+'</select>';
+  else inp='<input class="input" id="'+id+'">';
+  return '<div class="field full" data-cp="'+cp.id+'" data-tipo="'+cp.tipo+'" data-obrig="'+(cp.obrig?1:0)+'" data-nome="'+esc(cp.nome)+'">'+lab+inp+'</div>';
+}
+function chCamposHTML(s){ return (s.campos||[]).slice().sort(function(a,b){return (a.ordem||0)-(b.ordem||0);}).map(chCampoInput).join(""); }
+function chCamposColeta(){
+  var out=[], erro=null;
+  var wraps=document.querySelectorAll('#chf-campos [data-cp]');
+  [].forEach.call(wraps,function(w){
+    var tipo=w.getAttribute("data-tipo"), nome=w.getAttribute("data-nome"), obrig=w.getAttribute("data-obrig")==="1", cpid=w.getAttribute("data-cp");
+    if(tipo==="informativo") return;
+    var val="";
+    if(tipo==="opcao"){ var r=w.querySelector('input[type=radio]:checked'); val=r?r.value:""; }
+    else { var el=w.querySelector("input,select,textarea"); val=el?(""+el.value).trim():""; }
+    if(obrig && !val && !erro) erro="Preencha: "+nome;
+    out.push({id:cpid, nome:nome, tipo:tipo, valor:val});
+  });
+  return {erro:erro, campos:out};
+}
+async function chAbrirForno(){
+  var err=function(m){var el=$("#chf-err"); if(el){el.hidden=false; el.textContent=m;}};
+  var s=chServById($("#chf-srv").value);
+  if(!s) return err("Escolha o serviço.");
+  var col=chCamposColeta();
+  if(col.erro) return err(col.erro);
+  var dep=chCatM().deps.find(function(d){ var cat=chCatM().cats.find(function(c){return c.id===s.cat;}); return cat&&d.id===cat.dep; });
+  var b=$("#chf-ok"); b.disabled=true; b.textContent="Enviando…";
+  var ins={ colaborador_id:(window.MEU&&MEU.id)||null, categoria:(chCatM().cats.find(function(c){return c.id===s.cat;})||{}).nome||"", assunto:s.nome.slice(0,160), departamento:dep?dep.nome:null, prioridade:s.pri||"normal", campos:col.campos };
+  var r=await SB.from("chamados").insert(ins).select().single();
+  if(r.error||!r.data){ b.disabled=false; b.textContent="Abrir chamado"; console.error(r.error); return err("Não foi possível abrir o chamado. Verifique a conexão."); }
+  var resumo=col.campos.filter(function(c){return c.tipo!=="informativo"&&c.valor;}).map(function(c){return "• "+c.nome+": "+c.valor;}).join("\n")||s.nome;
+  try{ var files=[...$("#chf-arq").files]; await chMensagem(r.data, resumo, files); }catch(e){ try{ await chMensagem(r.data, resumo, []); }catch(e2){} }
+  try{ logEvento("Chamado aberto","#"+r.data.numero+" · "+s.nome); }catch(e){}
+  await carregarChamados(); closeModal();
+  UI.chAberto=r.data.id; location.hash = (ROLE==="colaborador"?"meuschamados":"chamados"); render();
+  toast("Chamado #"+r.data.numero+" aberto.");
+}
+window.chfCat=chfCat; window.chfServ=chfServ; window.chfCampos=chfCampos;
+
+/* ---- Configurador (RH, Forno): Departamentos / Categorias / Serviços / Campos ---- */
+function chConfigForno(){
+  if(ROLE!=="rh") return "";
+  var C=chCatM();
+  var html='<div class="card"><div class="card-head"><div><h2>Serviços de chamados · Forno</h2><p>Cadastre departamentos, categorias e serviços. Cada serviço tem seu formulário (campos obrigatórios).</p></div></div>';
+  html+='<div class="toolbar"><input class="input" id="chg-dep" placeholder="Novo departamento (ex.: Manutenção)" maxlength="60" style="flex:1;min-width:200px"><button class="btn btn-primary" data-chgdep="1">+ Departamento</button></div>';
+  C.deps.forEach(function(d){
+    html+='<div class="card" style="margin-top:10px;background:var(--surface-2)"><div class="toolbar" style="justify-content:space-between"><b>'+esc(d.nome)+'</b><button class="btn btn-sm btn-ghost" data-chgdepdel="'+d.id+'">Remover departamento</button></div>';
+    html+='<div class="toolbar"><input class="input" id="chg-cat-'+d.id+'" placeholder="Nova categoria" maxlength="60" style="flex:1;min-width:180px"><button class="btn btn-sm" data-chgcat="'+d.id+'">+ Categoria</button></div>';
+    C.cats.filter(function(c){return c.dep===d.id;}).forEach(function(c){
+      html+='<div style="margin:6px 0 10px;padding-left:10px;border-left:3px solid var(--line)"><div class="toolbar" style="justify-content:space-between"><span class="small"><b>'+esc(c.nome)+'</b></span><button class="btn btn-sm btn-ghost" data-chgcatdel="'+c.id+'">remover</button></div>';
+      html+='<div class="toolbar"><input class="input" id="chg-srv-'+c.id+'" placeholder="Novo serviço" maxlength="80" style="flex:1;min-width:180px"><button class="btn btn-sm" data-chgsrv="'+c.id+'">+ Serviço</button></div>';
+      C.servs.filter(function(s){return s.cat===c.id;}).forEach(function(s){
+        html+='<div class="toolbar" style="justify-content:space-between;padding:4px 0"><span class="small">'+esc(s.nome)+' <span class="chip c-mute" style="margin-left:6px">'+(s.campos||[]).length+' campos</span></span><span><button class="btn btn-sm" data-chgcampos="'+s.id+'">Editar campos</button> <button class="btn btn-sm btn-ghost" data-chgsrvdel="'+s.id+'">remover</button></span></div>';
+      });
+      html+='</div>';
+    });
+    html+='</div>';
+  });
+  html+='</div>';
+  return html;
+}
+function chCamposModal(sid){
+  var s=chServById(sid); if(!s) return; s.campos=s.campos||[];
+  var rows=s.campos.slice().sort(function(a,b){return (a.ordem||0)-(b.ordem||0);}).map(function(cp,i){
+    return '<tr><td>'+(i+1)+'</td><td>'+esc(cp.nome)+'</td><td>'+chTipoNome(cp.tipo)+'</td><td>'+(cp.obrig?'<span class="chip c-warn">Obrigatório</span>':'Opcional')+'</td><td><button class="btn btn-sm btn-ghost" data-chgcpdel="'+sid+'|'+cp.id+'">✕</button></td></tr>';
+  }).join("")||'<tr><td colspan="5" class="small muted">Nenhum campo ainda.</td></tr>';
+  var tipoOpts=CH_TIPOS.map(function(t){return '<option value="'+t[0]+'">'+t[1]+'</option>';}).join("");
+  modal("Formulário · "+s.nome,
+    '<div class="table-wrap"><table><thead><tr><th>#</th><th>Campo</th><th>Tipo</th><th>Obrigatório</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<div class="card" style="margin-top:10px;background:var(--surface-2)"><b class="small">Novo campo</b>'+
+    '<div class="form-grid" style="grid-template-columns:2fr 1fr auto;align-items:end;gap:8px;margin-top:6px">'+
+    '<div class="field"><label>Nome do campo</label><input class="input" id="chg-cpnome" maxlength="120"></div>'+
+    '<div class="field"><label>Tipo</label><select class="input" id="chg-cptipo" onchange="chgCpTipo()">'+tipoOpts+'</select></div>'+
+    '<div class="field"><label class="check"><input type="checkbox" id="chg-cpobrig"> Obrigatório</label></div>'+
+    '</div><div class="field full" id="chg-cpops-wrap" hidden><label>Opções (uma por linha)</label><textarea class="input" id="chg-cpops" rows="3" placeholder="Opção 1&#10;Opção 2"></textarea></div>'+
+    '<button class="btn btn-primary" data-chgcpadd="'+sid+'">+ Incluir campo</button></div>',
+    '<button class="btn btn-primary" data-close>Concluir</button>');
+}
+function chgCpTipo(){ var t=$("#chg-cptipo").value; var w=$("#chg-cpops-wrap"); if(w) w.hidden=!(t==="lista"||t==="opcao"); }
+window.chgCpTipo=chgCpTipo;
+
+document.addEventListener("click", function(ev){
+  var t=ev.target.closest&&ev.target.closest("[data-chfabrir],[data-chgdep],[data-chgdepdel],[data-chgcat],[data-chgcatdel],[data-chgsrv],[data-chgsrvdel],[data-chgcampos],[data-chgcpadd],[data-chgcpdel]");
+  if(!t) return; var d=t.dataset;
+  if(d.chfabrir){ chAbrirForno(); return; }
+  if(ROLE!=="rh") return;
+  var C=chCatM();
+  if(d.chgdep){ var v=($("#chg-dep").value||"").trim(); if(!v)return; C.deps.push({id:"d"+uid(), nome:v}); commit("Departamento de chamado incluído"); return; }
+  if(d.chgdepdel){ if(t.dataset.confirm!=="1"){t.dataset.confirm="1";t.textContent="Confirmar";return;} var id=d.chgdepdel; C.deps=C.deps.filter(function(x){return x.id!==id;}); var cids=C.cats.filter(function(c){return c.dep===id;}).map(function(c){return c.id;}); C.cats=C.cats.filter(function(c){return c.dep!==id;}); C.servs=C.servs.filter(function(s){return cids.indexOf(s.cat)<0;}); commit("Departamento removido"); return; }
+  if(d.chgcat){ var el=$("#chg-cat-"+d.chgcat); var v=(el.value||"").trim(); if(!v)return; C.cats.push({id:"c"+uid(), dep:d.chgcat, nome:v}); commit("Categoria incluída"); return; }
+  if(d.chgcatdel){ if(t.dataset.confirm!=="1"){t.dataset.confirm="1";t.textContent="?";return;} var id=d.chgcatdel; C.cats=C.cats.filter(function(x){return x.id!==id;}); C.servs=C.servs.filter(function(s){return s.cat!==id;}); commit("Categoria removida"); return; }
+  if(d.chgsrv){ var el2=$("#chg-srv-"+d.chgsrv); var v2=(el2.value||"").trim(); if(!v2)return; C.servs.push({id:"s"+uid(), cat:d.chgsrv, nome:v2, desc:"", pri:"normal", campos:[]}); commit("Serviço incluído"); return; }
+  if(d.chgsrvdel){ if(t.dataset.confirm!=="1"){t.dataset.confirm="1";t.textContent="?";return;} var id=d.chgsrvdel; C.servs=C.servs.filter(function(x){return x.id!==id;}); commit("Serviço removido"); return; }
+  if(d.chgcampos){ chCamposModal(d.chgcampos); return; }
+  if(d.chgcpadd){ var s=chServById(d.chgcpadd); if(!s)return; var nome=($("#chg-cpnome").value||"").trim(); if(!nome){$("#chg-cpnome").focus();return;} var tipo=$("#chg-cptipo").value; var obrig=$("#chg-cpobrig").checked; var ops=[]; if(tipo==="lista"||tipo==="opcao"){ ops=($("#chg-cpops").value||"").split("\n").map(function(x){return x.trim();}).filter(Boolean); } s.campos=s.campos||[]; s.campos.push({id:"f"+uid(), nome:nome, tipo:tipo, obrig:obrig, ops:ops, ordem:s.campos.length+1}); commit("Campo incluído"); setTimeout(function(){ chCamposModal(d.chgcpadd); },30); return; }
+  if(d.chgcpdel){ var p=d.chgcpdel.split("|"); var s2=chServById(p[0]); if(!s2)return; s2.campos=(s2.campos||[]).filter(function(x){return x.id!==p[1];}); commit("Campo removido"); setTimeout(function(){ chCamposModal(p[0]); },30); return; }
+});
+
 function chNovoForm(){
   modal("Abrir chamado para o RH",`<form class="form-grid" id="form-ch">
     <div class="field full"><label for="chn-cat">Assunto</label><select class="input" id="chn-cat"><option value="">Escolha…</option>${chCats().map(c=>`<option>${esc(c)}</option>`).join("")}</select></div>
@@ -6254,7 +6465,7 @@ function chCatsCard(){
     <div class="toolbar"><input class="input" id="chc-novo" placeholder="Novo assunto (ex.: Rescisão)" maxlength="80" style="flex:1;min-width:220px"><button class="btn btn-primary" data-chcadd="1">+ Incluir</button></div>
     <div class="tabs-inline" style="flex-wrap:wrap;gap:8px">${l.map(c=>`<span class="chip c-mute" style="gap:6px">${esc(c)} <button class="btn btn-sm btn-ghost" data-chcdel="${esc(c)}" aria-label="Remover ${esc(c)}" style="padding:0 6px">✕</button></span>`).join("")}</div></div>`;
 }
-const R_CONFIG_CH=R.config;R.config=()=>R_CONFIG_CH()+chCatsCard();
+const R_CONFIG_CH=R.config;R.config=()=>R_CONFIG_CH()+((window.chForno&&chForno())?chConfigForno():chCatsCard());
 
 /* ---- alertas do RH ---- */
 const alertasBaseCH=alertas;
@@ -6267,7 +6478,7 @@ document.addEventListener("click",async ev=>{
   const d=t.dataset;
   if(d.chanexo){chAbrirAnexo(d.chanexo);return}
   if(ROLE==="colaborador"){
-    if(d.chnovo){if(ROLE==="colaborador"){toast("Chamados em implantação. Em breve você poderá abrir por aqui.");return}chNovoForm();return}
+    if(d.chnovo){if(ROLE==="colaborador"){toast("Chamados em implantação. Em breve você poderá abrir por aqui.");return}(window.chForno&&chForno()?chNovoFormForno():chNovoForm());return}
     if(d.chabrir){chAbrir();return}
     if(d.chver){UI.chAberto=d.chver;UI.chNota=0;render();window.scrollTo(0,0);return}
     if(d.chvoltar){UI.chAberto=null;render();return}
