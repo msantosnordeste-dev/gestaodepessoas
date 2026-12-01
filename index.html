@@ -729,6 +729,32 @@ function persist(){
 window.addEventListener("beforeunload",ev=>{if(SALVANDO){ev.preventDefault();ev.returnValue=""}});
 
 /* ---- carregamento ---- */
+
+/* ===== Escopo por ambiente: dominio Mariposa mostra so as unidades da marca Mariposa ===== */
+function ambienteMariposa(){try{return !!(window.marcaDominio&&window.marcaDominio()==="mariposa");}catch(e){return false;}}
+function lojasMariposaSet(){var s=new Set();var M=(window.__MARCAS||{});try{((ST&&ST.stores)||[]).forEach(function(st){if(M[st.id]==="mariposa"||st.marca==="mariposa"||(st.dados&&st.dados.marca==="mariposa"))s.add(st.id);});}catch(e){}return s;}
+function escoparMariposaST(){try{
+  if(!ambienteMariposa()||!ST||!ST.stores)return;
+  var permit=lojasMariposaSet(); if(!permit.size)return;
+  var has=function(id){return permit.has(id);};
+  ST.stores=ST.stores.filter(function(s){return permit.has(s.id);});
+  ST.emps=(ST.emps||[]).filter(function(e){return permit.has(e.lojaId);});
+  ST.pjs=(ST.pjs||[]).filter(function(p){return permit.has(p.lojaId)||(p.loja&&permit.has(p.loja))||(Array.isArray(p.lojas)&&p.lojas.some(has));});
+  if(Array.isArray(ST.admissoes))ST.admissoes=ST.admissoes.filter(function(a){return permit.has(a.lojaId);});
+  if(Array.isArray(ST.vagas))ST.vagas=ST.vagas.filter(function(v){return permit.has(v.lojaId)||(v.loja&&permit.has(v.loja));});
+  if(Array.isArray(ST.supervisores))ST.supervisores=ST.supervisores.filter(function(s){return Array.isArray(s.lojas)&&s.lojas.some(has);});
+  var empOk=new Set(ST.emps.map(function(e){return e.id;}));
+  var empNomes=new Set(ST.emps.map(function(e){return e.nome;}));
+  ["desligProg","recargas"].forEach(function(k){if(Array.isArray(ST[k]))ST[k]=ST[k].filter(function(x){var eid=x&&(x.eid||x.empId||x.colaborador_id||x.id);return eid==null||empOk.has(eid);});});
+  if(Array.isArray(ST.eventos))ST.eventos=ST.eventos.filter(function(x){return !x||!x.ref||empNomes.has(x.ref);});
+}catch(e){}}
+function escoparMariposaFilas(){try{
+  if(!ambienteMariposa())return; var permit=lojasMariposaSet(); if(!permit.size)return;
+  var f=function(arr){return (arr||[]).filter(function(m){return !m||!m.loja||permit.has(m.loja);});};
+  try{SOLIC=f(SOLIC);}catch(e){} try{SOLIC_ALL=f(SOLIC_ALL);}catch(e){} try{MOVS=f(MOVS);}catch(e){}
+}catch(e){}}
+window.escoparMariposaST=escoparMariposaST; window.escoparMariposaFilas=escoparMariposaFilas;
+
 async function carregarRH(){
   const [lj,co,pr,es,ad,est,pj]=await Promise.all(["lojas","colaboradores","colaboradores_privado","escalas","admissoes","rh_estado","prestadores"].map(t=>tudo(t)));
   if(!est.length&&!lj.length)return false;
@@ -741,8 +767,10 @@ async function carregarRH(){
     admissoes:ad.map(r=>({...r.dados,id:r.id,lojaId:r.loja_id})),
     pjs:pj.map(r=>({...r.dados,id:r.id})),
     cfg:d.cfg||clone(DEFAULT_CFG)});
+  escoparMariposaST();
   primeLast();resumoBase();await orgPublicadaSync();
   await Promise.all([carregarSolicitacoes(),carregarUsuarios(),carregarMensagens(),carregarAnexosRH(),carregarCandidatos()]);
+  escoparMariposaFilas();
   limpezaAnexos().catch(()=>{});
   return true;
 }
@@ -11789,7 +11817,7 @@ document.addEventListener("click",ev=>{
       try{patchLoginMrp();}catch(e){}
     }catch(e){}
   }
-  window.aplicarMarca=aplicarMarca; window.marcaAtual=marcaAtual;
+  window.aplicarMarca=aplicarMarca; window.marcaAtual=marcaAtual; window.marcaDominio=marcaDominio; window.__MARCAS=MARCAS;
   if(typeof render==="function"){ var _r=render; render=function(){ var x=_r.apply(this,arguments); try{aplicarMarca();}catch(e){} return x; }; }
   if(typeof mostrarTela==="function"){ var _m=mostrarTela; mostrarTela=function(){ var x=_m.apply(this,arguments); try{aplicarMarca();}catch(e){} return x; }; }
   try{document.addEventListener("DOMContentLoaded",function(){ setTimeout(aplicarMarca,300); });}catch(e){}
