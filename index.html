@@ -741,12 +741,13 @@ function escoparMariposaST(){try{
   ST.emps=(ST.emps||[]).filter(function(e){return permit.has(e.lojaId);});
   ST.pjs=(ST.pjs||[]).filter(function(p){return permit.has(p.lojaId)||(p.loja&&permit.has(p.loja))||(Array.isArray(p.lojas)&&p.lojas.some(has));});
   if(Array.isArray(ST.admissoes))ST.admissoes=ST.admissoes.filter(function(a){return permit.has(a.lojaId);});
-  if(Array.isArray(ST.vagas))ST.vagas=ST.vagas.filter(function(v){return permit.has(v.lojaId)||(v.loja&&permit.has(v.loja));});
-  if(Array.isArray(ST.supervisores))ST.supervisores=ST.supervisores.filter(function(s){return Array.isArray(s.lojas)&&s.lojas.some(has);});
-  var empOk=new Set(ST.emps.map(function(e){return e.id;}));
-  var empNomes=new Set(ST.emps.map(function(e){return e.nome;}));
-  ["desligProg","recargas"].forEach(function(k){if(Array.isArray(ST[k]))ST[k]=ST[k].filter(function(x){var eid=x&&(x.eid||x.empId||x.colaborador_id||x.id);return eid==null||empOk.has(eid);});});
-  if(Array.isArray(ST.eventos))ST.eventos=ST.eventos.filter(function(x){return !x||!x.ref||empNomes.has(x.ref);});
+  /* IMPORTANTE: NAO podar arrays guardados na linha unica rh_estado
+     (vagas, supervisores, desligProg, recargas, eventos, etc.). rh_estado e UMA linha
+     e o persist() reescreve a linha inteira; podar aqui faria um commit do RH no ambiente
+     Forno sobrescrever/apagar esses dados da Brasileirissima. Só as TABELAS separadas
+     (lojas, colaboradores, prestadores, admissoes) sao escopadas acima — nelas o persist
+     usa del por chave e o LAST foi capturado ja escopado, entao linhas de fora nao sao tocadas.
+     O escopo visual desses arrays, se necessario, fica no render (nao mutando ST). */
 }catch(e){}}
 function escoparMariposaFilas(){try{
   if(!ambienteMariposa())return; var permit=lojasMariposaSet(); if(!permit.size)return;
