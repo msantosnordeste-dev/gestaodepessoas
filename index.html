@@ -6137,6 +6137,29 @@ async function chAbrirAnexo(caminho){
   if(error||!data){if(w)w.close();toast("Não foi possível abrir o arquivo.");return}
   if(w)w.location=data.signedUrl;else location.href=data.signedUrl;
 }
+function chAnexoTipo(nome,mime){
+  mime=String(mime||"");var ext=String(nome||"").split(".").pop().toLowerCase();
+  return {img:/^image\//.test(mime)||/^(png|jpe?g|webp|gif|heic|heif|bmp)$/.test(ext), pdf:/pdf/.test(mime)||ext==="pdf"};
+}
+async function chVerAnexo(caminho,nome,mime){
+  nome=nome||caminho.split("/").pop();
+  const t=chAnexoTipo(nome,mime);
+  const {data,error}=await SB.storage.from("chamados").createSignedUrl(caminho,300);
+  if(error||!data){toast("Não foi possível abrir o arquivo.");return}
+  const url=data.signedUrl;
+  const corpo = t.img ? `<img src="${url}" alt="${esc(nome)}" style="max-width:100%;max-height:68vh;display:block;margin:0 auto;border-radius:8px">`
+    : t.pdf ? `<iframe src="${url}" title="${esc(nome)}" style="width:100%;height:68vh;border:0;border-radius:8px;background:#fff"></iframe>`
+    : `<p class="small muted" style="padding:20px 4px">Não é possível pré-visualizar este tipo de arquivo aqui. Use <b>Baixar</b> ou <b>Abrir em nova aba</b>.</p>`;
+  const foot=`<button class="btn btn-sm" data-chbaixar="${esc(caminho)}" data-nome="${esc(nome)}">⬇ Baixar</button><a class="btn btn-sm" href="${url}" target="_blank" rel="noopener">Abrir em nova aba</a>`;
+  modal("Anexo — "+nome, corpo, foot);
+}
+async function chBaixarAnexo(caminho,nome){
+  const {data,error}=await SB.storage.from("chamados").download(caminho);
+  if(error||!data){toast("Não foi possível baixar o arquivo.");return}
+  const url=URL.createObjectURL(data);const a=document.createElement("a");
+  a.href=url;a.download=nome||caminho.split("/").pop();document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
 async function chMensagem(ch,texto,files,tipo){
   const anexos=await chEnviarArquivos(ch,files);
   if(!texto&&!anexos.length)return false;
@@ -6144,14 +6167,14 @@ async function chMensagem(ch,texto,files,tipo){
   if(error){console.error(error);toast("Não foi possível enviar. Verifique a conexão.");return false}
   return true;
 }
-const CH_CSS=`<style>.ch-thread{display:flex;flex-direction:column;gap:10px;margin:12px 0}.ch-msg{max-width:88%;padding:10px 12px;border-radius:14px;background:var(--surface-2);font-size:.9rem;white-space:pre-wrap;word-break:break-word}.ch-msg.eu{align-self:flex-end;background:var(--brand-tint)}.ch-msg.interna{background:#fef3c7;border:1px dashed #d97706}.ch-msg small{display:block;color:var(--muted);font-size:.72rem;margin-bottom:4px;white-space:normal}.ch-evento{align-self:center;font-size:.75rem;color:var(--muted);text-align:center}.ch-anx{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ch-anx button{font-size:.78rem}.ch-estrelas{display:flex;gap:6px}.ch-estrelas button{font-size:1.6rem;line-height:1;background:none;border:0;cursor:pointer;color:#d1d5db;padding:2px}.ch-estrelas button.on{color:#f59e0b}.ch-lista{display:flex;flex-direction:column;gap:10px}.ch-item{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;background:var(--surface)}.ch-item:hover{border-color:var(--brand)}.ch-item .ch-dot{width:9px;height:9px;border-radius:50%;background:var(--brand);flex:0 0 auto}</style>`;
+const CH_CSS=`<style>.ch-thread{display:flex;flex-direction:column;gap:10px;margin:12px 0}.ch-msg{max-width:88%;padding:10px 12px;border-radius:14px;background:var(--surface-2);font-size:.9rem;white-space:pre-wrap;word-break:break-word}.ch-msg.eu{align-self:flex-end;background:var(--brand-tint)}.ch-msg.interna{background:#fef3c7;border:1px dashed #d97706}.ch-msg small{display:block;color:var(--muted);font-size:.72rem;margin-bottom:4px;white-space:normal}.ch-evento{align-self:center;font-size:.75rem;color:var(--muted);text-align:center}.ch-anx{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ch-anx button{font-size:.78rem}.ch-anxitem{display:inline-flex;align-items:center;gap:3px}.ch-estrelas{display:flex;gap:6px}.ch-estrelas button{font-size:1.6rem;line-height:1;background:none;border:0;cursor:pointer;color:#d1d5db;padding:2px}.ch-estrelas button.on{color:#f59e0b}.ch-lista{display:flex;flex-direction:column;gap:10px}.ch-item{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;background:var(--surface)}.ch-item:hover{border-color:var(--brand)}.ch-item .ch-dot{width:9px;height:9px;border-radius:50%;background:var(--brand);flex:0 0 auto}</style>`;
 function chThreadHTML(c,colab){
   const eu=colab?"colaborador":"rh";
   return `<div class="ch-thread">${chMsgs(c.id).map(m=>{
     if(m.tipo==="status")return `<div class="ch-evento">${chQuando(m.em)} · ${esc(m.autor_nome||"")} mudou para <b>${esc((CH_ST[m.texto]||[m.texto])[0])}</b></div>`;
     if(m.tipo==="avaliacao"){const [n,t]=String(m.texto).split("|");return `<div class="ch-evento">${chQuando(m.em)} · avaliação ${"★".repeat(+n||0)}${"☆".repeat(5-(+n||0))}${t?" · “"+esc(t)+"”":""}</div>`}
     const mine=(m.perfil==="colaborador")===(eu==="colaborador");
-    return `<div class="ch-msg ${mine?"eu":""} ${m.tipo==="interna"?"interna":""}"><small>${esc(m.autor_nome||"")}${m.perfil==="colaborador"?"":" · RH"} · ${chQuando(m.em)}${m.tipo==="interna"?" · nota interna (o colaborador não vê)":""}</small>${esc(m.texto||"")}${(m.anexos||[]).length?`<div class="ch-anx">${m.anexos.map(a=>`<button class="btn btn-sm" data-chanexo="${esc(a.caminho)}">📎 ${esc(a.nome)}</button>`).join("")}</div>`:""}</div>`;
+    return `<div class="ch-msg ${mine?"eu":""} ${m.tipo==="interna"?"interna":""}"><small>${esc(m.autor_nome||"")}${m.perfil==="colaborador"?"":" · RH"} · ${chQuando(m.em)}${m.tipo==="interna"?" · nota interna (o colaborador não vê)":""}</small>${esc(m.texto||"")}${(m.anexos||[]).length?`<div class="ch-anx">${m.anexos.map(a=>`<span class="ch-anxitem"><button class="btn btn-sm" data-chanexo="${esc(a.caminho)}" data-nome="${esc(a.nome||"")}" data-mime="${esc(a.mime||"")}">📎 ${esc(a.nome)}</button><button class="btn btn-sm btn-ghost" data-chbaixar="${esc(a.caminho)}" data-nome="${esc(a.nome||"")}" title="Baixar" aria-label="Baixar ${esc(a.nome||"anexo")}">⬇</button></span>`).join("")}</div>`:""}</div>`;
   }).join("")||`<p class="small muted">Sem mensagens.</p>`}</div>`;
 }
 
@@ -6893,9 +6916,10 @@ alertas=function(){const a=alertasBaseCH();if(ROLE==="rh"){const v=CHAMADOS.filt
 
 /* ---- eventos ---- */
 document.addEventListener("click",async ev=>{
-  const t=ev.target.closest("[data-chnovo],[data-chabrir],[data-chver],[data-chvoltar],[data-chresponder],[data-chcancelar],[data-chnota],[data-chconfirmar],[data-chreabrir],[data-chanexo],[data-chfiltro],[data-chrh],[data-chenviar],[data-chcadd],[data-chcdel]");if(!t)return;
+  const t=ev.target.closest("[data-chnovo],[data-chabrir],[data-chver],[data-chvoltar],[data-chresponder],[data-chcancelar],[data-chnota],[data-chconfirmar],[data-chreabrir],[data-chanexo],[data-chbaixar],[data-chfiltro],[data-chrh],[data-chenviar],[data-chcadd],[data-chcdel]");if(!t)return;
   const d=t.dataset;
-  if(d.chanexo){chAbrirAnexo(d.chanexo);return}
+  if(d.chbaixar){chBaixarAnexo(d.chbaixar,d.nome);return}
+  if(d.chanexo){chVerAnexo(d.chanexo,d.nome,d.mime);return}
   if(ROLE==="colaborador"){
     if(d.chnovo){if(ROLE==="colaborador"&&!(window.chForno&&chForno())){toast("Chamados em implantação. Em breve você poderá abrir por aqui.");return}(window.chForno&&chForno()?chNovoFormForno():chNovoForm());return}
     if(d.chabrir){chAbrir();return}
