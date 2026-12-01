@@ -6241,12 +6241,33 @@ function chSolicitante(){
   }catch(e){ return null; }
 }
 window.chSolicitante=chSolicitante;
+function chNomeColabSync(sel){
+  try{
+    var o=sel.options[sel.selectedIndex];
+    var cargo=o?(o.getAttribute("data-cargo")||""):"";
+    var form=(sel.closest&&sel.closest("form"))||document;
+    var f=form.querySelector("[data-chfuncolab]");
+    if(f) f.value=cargo;
+  }catch(e){}
+}
+window.chNomeColabSync=chNomeColabSync;
 function chCampoInput(cp){
   var id="chfc-"+cp.id, req=cp.obrig?" required":"";
   if(cp.tipo==="informativo") return '<p class="note" style="margin:0">'+esc(cp.nome)+'</p>';
   var lab='<label for="'+id+'">'+esc(cp.nome)+(cp.obrig?' <span style="color:var(--bad)">*</span>':'')+'</label>';
-  var _sol=(window.chSolicitante&&chSolicitante())||null, _nn=(cp.nome||"").toLowerCase(), _auto=null;
-  if(_sol){ if(/nome completo/.test(_nn)) _auto=_sol.nome; else if(/^\s*(fun[cç][aã]o|cargo)\b/.test(_nn)) _auto=_sol.cargo; }
+  var _nn=(cp.nome||"").toLowerCase();
+  var _ehNome=/nome completo/.test(_nn), _ehFunc=/^\s*(fun[cç][aã]o|cargo)\b/.test(_nn);
+  var _gestor=(ROLE==="gerente"||ROLE==="rh");
+  if(_ehNome && _gestor){
+    var _lst=(typeof ativos==="function"?ativos():[]).slice().sort(function(a,b){return String(a.nome).localeCompare(String(b.nome));});
+    var _ops=_lst.map(function(e){return '<option value="'+esc(e.nome)+'" data-cargo="'+esc(e.cargo||"")+'">'+esc(e.nome)+(e.cargo?' — '+esc(e.cargo):'')+'</option>';}).join("");
+    return '<div class="field full" data-cp="'+cp.id+'" data-tipo="texto" data-obrig="'+(cp.obrig?1:0)+'" data-nome="'+esc(cp.nome)+'">'+lab+'<select class="input" id="'+id+'" data-chnomecolab="1" onchange="if(window.chNomeColabSync)chNomeColabSync(this)"><option value="">Escolha o colaborador…</option>'+_ops+'</select></div>';
+  }
+  if(_ehFunc && _gestor){
+    return '<div class="field full" data-cp="'+cp.id+'" data-tipo="texto" data-obrig="'+(cp.obrig?1:0)+'" data-nome="'+esc(cp.nome)+'">'+lab+'<input class="input" id="'+id+'" data-chfuncolab="1" readonly placeholder="Preenche ao escolher o colaborador" style="background:var(--surface-2)"><span class="small muted">do cadastro do colaborador</span></div>';
+  }
+  var _sol=(window.chSolicitante&&chSolicitante())||null, _auto=null;
+  if(_sol){ if(_ehNome) _auto=_sol.nome; else if(_ehFunc) _auto=_sol.cargo; }
   if(_auto){ return '<div class="field full" data-cp="'+cp.id+'" data-tipo="texto" data-obrig="'+(cp.obrig?1:0)+'" data-nome="'+esc(cp.nome)+'">'+lab+'<input class="input" id="'+id+'" value="'+esc(_auto)+'" readonly style="background:var(--surface-2)"><span class="small muted">preenchido do cadastro do colaborador</span></div>'; }
   var inp="";
   if(cp.tipo==="texto") inp='<input class="input" id="'+id+'" maxlength="200">';
