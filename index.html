@@ -1183,7 +1183,7 @@ const PAGES=[
   {id:"config",t:"Configurações"}
 ];
 const pagesBase=()=>ROLE==="colaborador"?PAGES_C.filter(p=>(p.id!=="integracao"||ibLiberada())&&(!p.lid||souLider())&&(p.id!=="meuschamados"||chamadosColabVisivel())):ROLE==="gerente"?(visaoGestora()?PAGES_G.filter(p=>["headcount","td","premiacoes","painel","colaboradores","matriz","recrutamento"].includes(p.id)||(PERFIL.perfil==="supervisor"&&["experiencia","medidas"].includes(p.id))||p.g==="Minha loja"):soConsulta()?PAGES_G.filter(p=>p.id!=="solicitacoes"&&p.g!=="RH"):PAGES_G.filter(p=>["headcount","td","premiacoes","painel","colaboradores","matriz","recrutamento"].concat(["correio","experiencia","medidas","solicitacoes"]).includes(p.id)||p.g==="Minha loja"||p.g==="RH")):acFiltrar(PAGES);
-const pages=()=>{const b=pagesBase();if(ROLE==="rh")return acMeuEspaco(b);if(ROLE!=="gerente")return b;const esp=[{id:"assinar",t:"Documentos para assinar"}];if(window.__IB_LIB)esp.push({id:"meustd",t:"Meus treinamentos"},{id:"integracao",t:"Integração"});return [...b,{g:"Meu espaço"},...esp]};
+const pages=()=>{const b=chGerAjustaPaginas(pagesBase());if(ROLE==="rh")return acMeuEspaco(b);if(ROLE!=="gerente")return b;const esp=[{id:"assinar",t:"Documentos para assinar"}];if(window.__IB_LIB)esp.push({id:"meustd",t:"Meus treinamentos"},{id:"integracao",t:"Integração"});return [...b,{g:"Meu espaço"},...esp]};
 const visaoGestora=()=>!!PERFIL&&(PERFIL.perfil==="supervisor"||PERFIL.perfil==="comercial");
 const G=()=>ROLE==="gerente";
 const primeiro=n=>(n||"").trim().split(/\s+/)[0]||"";
@@ -6316,14 +6316,14 @@ async function chAbrirForno(){
   var dep=chCatM().deps.find(function(d){ var cat=chCatM().cats.find(function(c){return c.id===s.cat;}); return cat&&d.id===cat.dep; });
   var b=$("#chf-ok"); b.disabled=true; b.textContent="Enviando…";
   var slaH=(s.sla!=null?s.sla:48);
-  var ins={ colaborador_id:(window.MEU&&MEU.id)||null, categoria:(chCatM().cats.find(function(c){return c.id===s.cat;})||{}).nome||"", assunto:s.nome.slice(0,160), departamento:dep?dep.nome:null, prioridade:s.pri||"normal", prazo:new Date(Date.now()+slaH*3600000).toISOString(), responsavel_nome:(s.resp||null), checklist:(s.checklist||[]).map(function(x){return {texto:x,feito:false};}), etiquetas:(s.etqs||[]), campos:col.campos };
+  var ins={ colaborador_id:(window.chMe&&chMe()?(chMe().id||null):((window.MEU&&MEU.id)||null)), categoria:(chCatM().cats.find(function(c){return c.id===s.cat;})||{}).nome||"", assunto:s.nome.slice(0,160), departamento:dep?dep.nome:null, prioridade:s.pri||"normal", prazo:new Date(Date.now()+slaH*3600000).toISOString(), responsavel_nome:(s.resp||null), checklist:(s.checklist||[]).map(function(x){return {texto:x,feito:false};}), etiquetas:(s.etqs||[]), campos:col.campos };
   var r=await SB.from("chamados").insert(ins).select().single();
   if(r.error||!r.data){ b.disabled=false; b.textContent="Abrir chamado"; console.error(r.error); return err("Não foi possível abrir o chamado. Verifique a conexão."); }
   var resumo=col.campos.filter(function(c){return c.tipo!=="informativo"&&c.valor;}).map(function(c){return "• "+c.nome+": "+c.valor;}).join("\n")||s.nome;
   try{ var files=[...$("#chf-arq").files]; await chMensagem(r.data, resumo, files); }catch(e){ try{ await chMensagem(r.data, resumo, []); }catch(e2){} }
   try{ logEvento("Chamado aberto","#"+r.data.numero+" · "+s.nome); }catch(e){}
   await carregarChamados(); closeModal();
-  UI.chAberto=r.data.id; location.hash = (ROLE==="colaborador"?"meuschamados":"chamados"); render();
+  UI.chAberto=r.data.id; location.hash = (ROLE==="rh"?"chamados":"meuschamados"); render();
   toast("Chamado #"+r.data.numero+" aberto.");
 }
 window.chfCat=chfCat; window.chfServ=chfServ; window.chfCampos=chfCampos;
@@ -6781,6 +6781,97 @@ document.addEventListener("click", function(ev){
 document.addEventListener("input", function(ev){
   var t=ev.target; if(t.id!=="f-chgate")return;
   UI.chGateBusca=t.value; var pos=t.selectionStart; render(); var n=document.getElementById("f-chgate"); if(n){ n.focus(); try{n.setSelectionRange(pos,pos);}catch(_){ } }
+});
+
+
+/* Rename do menu no Forno: Premiacoes e Incentivos -> Gorjeta e Gincana (so rotulo).
+   Adiado p/ depois do parse completo (marcaDominio e definido mais abaixo no arquivo). */
+setTimeout(function(){ try{
+  var mar = (window.marcaDominio&&window.marcaDominio()==="mariposa") || /(^|\.)mariposapeople\.com\.br$/i.test(location.hostname);
+  if(!mar)return;
+  [typeof PAGES!=="undefined"?PAGES:null, typeof PAGES_G!=="undefined"?PAGES_G:null, typeof PAGES_C!=="undefined"?PAGES_C:null].forEach(function(arr){
+    if(!Array.isArray(arr))return;
+    arr.forEach(function(p){ if(p&&p.id==="premiacoes") p.t="Gorjeta e Gincana"; });
+  });
+  try{ if(typeof renderNav==="function")renderNav(); }catch(e){}
+}catch(e){} },0);
+
+
+/* ============ Chamados para o perfil Gerente (Forno) ============ */
+/* identidade de "quem sou eu" para chamados: colaborador usa MEU; gerente usa o proprio cadastro */
+function chMe(){
+  try{
+    if(typeof ROLE!=="undefined"&&ROLE==="colaborador") return (typeof MEU!=="undefined"?MEU:null);
+    if(typeof ROLE!=="undefined"&&ROLE==="gerente"){
+      var id=(typeof PERFIL!=="undefined"&&PERFIL&&PERFIL.colaborador_id)||null; if(!id)return null;
+      var e=(typeof emp==="function")?emp(id):null;
+      return {id:id, nome:((typeof PERFIL!=="undefined"&&PERFIL&&PERFIL.nome)||(e&&e.nome)||""), loja_id:(e&&e.lojaId)||null, chamadosForno:!!(e&&e.chamadosForno)};
+    }
+    return null;
+  }catch(e){ return null; }
+}
+window.chMe=chMe;
+function gerChamadosVisivel(){
+  if(!(window.chForno&&chForno()))return true; /* fora do Forno PAGES_G nem tem a pagina */
+  try{ var m=chMe(); return !!(m&&m.chamadosForno); }catch(e){ return false; }
+}
+window.gerChamadosVisivel=gerChamadosVisivel;
+
+/* ajusta o nav do gerente: inclui o icone "Chamados" quando tem acesso, remove quando nao tem.
+   Feito aqui porque o ramo do gerente do pagesBase() usa whitelist de ids (nao passaria pelo PAGES_G). */
+function chGerAjustaPaginas(b){
+  try{
+    if(ROLE!=="gerente"||!(window.chForno&&chForno()))return b;
+    var has=b.some(function(p){return p.id==="meuschamados";});
+    if(gerChamadosVisivel()){
+      if(!has){
+        var item={id:"meuschamados",t:"Chamados"};
+        var i=b.findIndex(function(p){return p.id==="solicitacoes"||p.id==="painel";});
+        b = i>=0 ? b.slice(0,i+1).concat([item],b.slice(i+1)) : b.concat([item]);
+      }
+    } else if(has){ b=b.filter(function(p){return p.id!=="meuschamados";}); }
+  }catch(e){}
+  return b;
+}
+window.chGerAjustaPaginas=chGerAjustaPaginas;
+
+/* carrega os chamados do gerente (RLS ja filtra para os dele); base so carregava rh/colaborador */
+if(typeof carregarChamados==="function"){
+  var _carregarChamados_ger=carregarChamados;
+  carregarChamados=async function(){
+    try{
+      if(ROLE==="gerente" && window.chForno && chForno() && chMe() && chMe().chamadosForno && SB && SESSION){
+        var c=await SB.from("chamados").select("*").order("atualizado_em",{ascending:false}).limit(3000);
+        var m=await SB.from("chamados_msgs").select("*").order("em").limit(30000);
+        if(!c.error)CHAMADOS=c.data||[]; if(!m.error)CHMSG=m.data||[];
+        return;
+      }
+    }catch(e){ console.error(e); }
+    return _carregarChamados_ger.apply(this,arguments);
+  };
+}
+
+/* interacoes do gerente na pagina de chamados (espelha o fluxo do colaborador) */
+document.addEventListener("click", async function(ev){
+  if(!(ROLE==="gerente" && window.chForno && chForno()))return;
+  var me=chMe(); if(!me||!me.chamadosForno)return;
+  var t=ev.target.closest&&ev.target.closest("[data-chnovo],[data-chver],[data-chvoltar],[data-chnota],[data-chresponder],[data-chcancelar],[data-chconfirmar],[data-chreabrir]");
+  if(!t)return; var d=t.dataset;
+  if(d.chnovo){ (window.chForno&&chForno()?chNovoFormForno():chNovoForm()); return; }
+  if(d.chver){ UI.chAberto=d.chver; UI.chNota=0; render(); window.scrollTo(0,0); return; }
+  if(d.chvoltar){ UI.chAberto=null; render(); return; }
+  if(d.chnota){ UI.chNota=+d.chnota; document.querySelectorAll("[data-chnota]").forEach(function(b){b.classList.toggle("on",+b.dataset.chnota<=UI.chNota);}); return; }
+  if(d.chresponder){ var c=chDe(d.chresponder); var el=$("#ch-resp"); var tx=(el&&el.value||"").trim(); var fs=[...($("#ch-arq")||{files:[]}).files]; if(!tx&&!fs.length){if(el)el.focus();return;} t.disabled=true; if(await chMensagem(c,tx,fs)){ await carregarChamados(); render(); toast("Mensagem enviada"); } else t.disabled=false; return; }
+  var acao=d.chcancelar?"cancelar":d.chconfirmar?"confirmar":d.chreabrir?"reabrir":"";
+  if(acao){ var id=d.chcancelar||d.chconfirmar||d.chreabrir; var texto=null;
+    if(acao==="cancelar"&&t.dataset.confirm!=="1"){t.dataset.confirm="1";t.textContent="Confirmar cancelamento";return;}
+    if(acao==="confirmar"&&!UI.chNota){toast("Escolha uma nota de 1 a 5 estrelas.");return;}
+    if(acao==="confirmar")texto=(($("#ch-aval")||{}).value)||"";
+    if(acao==="reabrir"){texto=((($("#ch-aval")||{}).value)||"").trim(); if(!texto){toast("Conte no comentário o que ainda falta, e clique em reabrir de novo.");var ea=$("#ch-aval");if(ea)ea.focus();return;}}
+    t.disabled=true; var r=await SB.rpc("chamado_colab",{p_id:id,p_acao:acao,p_nota:acao==="confirmar"?UI.chNota:null,p_texto:texto});
+    if(r.error){t.disabled=false;toast(r.error.message||"Não foi possível concluir.");return;}
+    await carregarChamados(); UI.chNota=0; render(); toast(acao==="confirmar"?"Obrigado pela avaliação!":acao==="reabrir"?"Chamado reaberto":"Chamado cancelado"); return;
+  }
 });
 
 async function chAtualizar(c,dados,msg){
