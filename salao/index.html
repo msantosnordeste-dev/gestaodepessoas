@@ -707,6 +707,8 @@ const podeAdm=k=>!R[k]||!R[k].adm||isAdmin||(R[k].com&&ehComercial());
 const soDiretoria=()=>!demo&&!!(window.PAINEL&&PAINEL.eu&&PAINEL.eu.papel==='diretoria');
 function go(r,extra){if(soDiretoria()&&!['lojanova','operacoes','precos','ajuda'].includes(r))r='lojanova';if((r==='lojanova'||r==='operacoes'||r==='precos')&&!ehDiretoria())r='visao';if(r.startsWith('loja-')){ui.loja=r.slice(5);r='loja'}if(!R[r])r='visao';if(soLista()&&r!=='lista'&&r!=='ajuda')r='lista';
   if(r==='lojanova'&&ui.route!=='lojanova'&&typeof LN!=='undefined')LN.cob=14;
+  // Raio X abre com o mês completo (do dia 1 ao último dia do mês), se o filtro ainda estiver no padrão (mês até hoje)
+  if(r==='raiox'&&ui.route!=='raiox'){const h=hoje(),m=h.slice(0,7);if(ui.f.ini===m+'-01'&&ui.f.fim===h)ui.f.fim=m+'-'+String(diasNoMes(m)).padStart(2,'0')}
   ui.route=r;ui.wiz=null;ui.metaView=null;ui.fbView=null;ui.rkView=null;ui.drawer=false;Object.assign(ui,extra||{});
   const h=r==='loja'&&ui.loja?'loja-'+ui.loja:r;try{if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h)}catch(e){}
   $('#shell').classList.remove('open');render();window.scrollTo(0,0)}
