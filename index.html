@@ -8337,14 +8337,14 @@ const lancAtivos=()=>LANC().filter(lancAtivo);
 const lancSoma=(k,tipo)=>lancAtivos().filter(l=>l.key===k&&l.tipo===tipo).reduce((s,l)=>s+(+l.valor||0),0);
 const lancLiq=(base,c,d)=>Math.max(0,(c>0?c:(+base||0))-d);
 function estadoDB(){LANC();return {v:1,comp:COMP,atualizado:new Date().toISOString(),cfg:CFG_SALVO,perm:PERM,
-  lotes:[...LOTES.map(L=>({id:L.id,lojaId:L.lojaId,status:L.status,eq:!!L.eq,gr:!!L.gr,conf:L.conf||null,correcoes:L.correcoes||[],eventos:L.eventos,congelado:L.congelado||null})),
+  lotes:[...LOTES.map(L=>({id:L.id,comp:COMP,lojaId:L.lojaId,status:L.status,eq:!!L.eq,gr:!!L.gr,conf:L.conf||null,correcoes:L.correcoes||[],eventos:L.eventos,congelado:L.congelado||null})),
     ...((typeof ST!=="undefined"&&ST&&ST.premiacoes&&ST.premiacoes.comp===COMP&&Array.isArray(ST.premiacoes.lotes))?ST.premiacoes.lotes.filter(x=>!LOTES.some(L=>L.id===x.id)):[])]}}
 function gravar(){if(!podeGravar())return;ST.premiacoes=estadoDB();persist()}
 function aplicarDB(d){
   if(!d||d.comp!==COMP)return;
   if(d.cfg){if(!d.cfg.gest)d.cfg.gest=clone(CFG_PADRAO.gest);if(!d.cfg.supv)d.cfg.supv=clone(CFG_PADRAO.supv);if(!d.cfg.regional||Object.values(d.cfg.regional).every(v=>["SP","RJ","BA","PR","ES","PE","AM"].includes(v)))d.cfg.regional=clone(CFG_PADRAO.regional);if(!d.cfg.gerLoja)d.cfg.gerLoja=clone(CFG_PADRAO.gerLoja);if(d.cfg.sup){const cs=(d.cfg.sup.cargos||[]).map(c=>nCargo(c)==="auxiliar de loja"?"Auxiliar de Loja":c);d.cfg.sup.cargos=cs.length?[...new Set(cs)]:CARGOS_SUP.slice();if(!d.cfg.sup.valores||typeof d.cfg.sup.valores!=="object")d.cfg.sup.valores={};d.cfg.sup.cargos.forEach(c=>{if(d.cfg.sup.valores[c]==null)d.cfg.sup.valores[c]=+d.cfg.sup.valor||100})}if(d.cfg.sup&&!Array.isArray(d.cfg.sup.pessoas))d.cfg.sup.pessoas=clone(CFG_PADRAO.sup.pessoas);CFG_SALVO=d.cfg;CFG=clone(d.cfg)}
   if(d.perm)Object.keys(PERM).forEach(k=>{if(d.perm[k])Object.assign(PERM[k],d.perm[k])});PERM.rh.aprovarGer=true;PERM.supervisora.aprovarGer=false;
-  (d.lotes||[]).forEach(x=>{const L=LOTES.find(y=>y.id===x.id);if(!L)return;L.status=x.status;L.eq=!!x.eq;L.gr=!!x.gr;if(Array.isArray(x.eventos))L.eventos=x.eventos;L.conf=x.conf||null;L.correcoes=Array.isArray(x.correcoes)?x.correcoes:[];if(x.congelado)L.congelado=x.congelado;else delete L.congelado});
+  (d.lotes||[]).forEach(x=>{if(x.comp&&x.comp!==COMP)return;const L=LOTES.find(y=>y.id===x.id);if(!L)return;L.status=x.status;L.eq=!!x.eq;L.gr=!!x.gr;if(Array.isArray(x.eventos))L.eventos=x.eventos;L.conf=x.conf||null;L.correcoes=Array.isArray(x.correcoes)?x.correcoes:[];if(x.congelado)L.congelado=x.congelado;else delete L.congelado});
 }
 function carregar(){
   if(CARREGADO)return;CARREGADO=true;
