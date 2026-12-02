@@ -8387,6 +8387,7 @@ const fechaAuto=L=>{if(!L||L.conf!=="aprovado"||!L.confEm||(L.correcoes||[]).som
 const pad2=n=>String(n).padStart(2,"0"),fmtEv=d=>pad2(d.getDate())+"/"+pad2(d.getMonth()+1)+" "+pad2(d.getHours())+":"+pad2(d.getMinutes());
 // lote aprovado pelo RH + aprovado pelo gerente, sem correção aberta: "Importada no Swile" 15 min depois da aprovação do gerente
 function swileAuto(){
+  return; /* Swile automatico DESLIGADO a pedido do RH: a importacao no Swile passa a ser manual, pelo botao Importar no Swile */
   if(periodoEncerrado())return;let mudou=0,prox=Infinity;
   LOTES.forEach(L=>{if(L.status!=="aprovado"||L.conf!=="aprovado"||!L.confEm)return;if((L.correcoes||[]).some(c=>c.status==="aberta"))return;
     const t=new Date(new Date(L.confEm).getTime()+15*60e3);L.swilePrev=t;
