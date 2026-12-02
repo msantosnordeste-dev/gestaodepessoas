@@ -400,7 +400,7 @@ body:has(#pInstalar) #main{padding-bottom:84px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="../config.js"></script>
-<script src="ponte.js?v=17"></script>
+<script src="ponte.js?v=18"></script>
 </head>
 <body>
 
@@ -686,8 +686,8 @@ const R={
   validacao:{t:'Validação',f:['mesMeta','loja1']},
   'fb-gerentes':{t:'Gerentes',g:'fb',f:['lojas']},
   'fb-vendedores':{t:'Vendedores',g:'fb',f:['lojas']},
-  metas:{t:'Metas',g:'cad',f:['lojas'],adm:1},
-  vendedores:{t:'Vendedores',g:'cad',f:['status','lojas'],adm:1},
+  metas:{t:'Metas',g:'cad',f:['lojas'],adm:1,com:1},
+  vendedores:{t:'Vendedores',g:'cad',f:['status','lojas'],adm:1,com:1},
   gerentes:{t:'Gerentes',g:'cad',f:['lojas'],adm:1},
   fotos:{t:'Fotos da equipe',g:'cad',f:['lojas']},
   lojas:{t:'Lojas',g:'cad',f:[],adm:1},
@@ -699,6 +699,8 @@ const R={
 };
 const GRP={rel:{t:'Relatórios',ic:'rel'},fb:{t:'Feedback',ic:'fb'},cad:{t:'Cadastros',ic:'cad'}};
 const ehDiretoria=()=>demo||!!(window.PAINEL&&PAINEL.eu&&PAINEL.eu.diretoria);
+const ehComercial=()=>!demo&&!!(window.PAINEL&&PAINEL.eu&&PAINEL.eu.papel==='comercial'&&!ui.verComo);
+const podeAdm=k=>!R[k]||!R[k].adm||isAdmin||(R[k].com&&ehComercial());
 const soDiretoria=()=>!demo&&!!(window.PAINEL&&PAINEL.eu&&PAINEL.eu.papel==='diretoria');
 function go(r,extra){if(soDiretoria()&&!['lojanova','operacoes','precos','ajuda'].includes(r))r='lojanova';if((r==='lojanova'||r==='operacoes'||r==='precos')&&!ehDiretoria())r='visao';if(r.startsWith('loja-')){ui.loja=r.slice(5);r='loja'}if(!R[r])r='visao';if(soLista()&&r!=='lista'&&r!=='ajuda')r='lista';
   if(r==='lojanova'&&ui.route!=='lojanova'&&typeof LN!=='undefined')LN.cob=14;
@@ -712,7 +714,7 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);const c
 function navHtml(){
   const pend=Object.keys(S.pend).length+cnpjPend();
   const it=(r,ic,t,extra='')=>`<a data-go="${r}" class="${ui.route===r?'on leaf':''}" href="#${r}">${ic?svg(ic):''}<span>${esc(t)}</span>${extra}</a>`;
-  const grp=g=>{const ks=Object.keys(R).filter(k=>R[k].g===g&&(!R[k].adm||isAdmin));if(!ks.length)return'';const on=ks.includes(ui.route);
+  const grp=g=>{const ks=Object.keys(R).filter(k=>R[k].g===g&&podeAdm(k));if(!ks.length)return'';const on=ks.includes(ui.route);
     return`<a data-act="grp" data-v="${g}" class="${on?'on':''}" href="#${ks[0]}" aria-expanded="${!!ui.menu[g]}">${svg(GRP[g].ic)}<span>${GRP[g].t}</span></a>${ui.menu[g]?`<div class="sub">${ks.map(k=>`<a data-go="${k}" class="${ui.route===k?'on':''}" href="#${k}">${esc(R[k].t)}</a>`).join('')}</div>`:''}`};
   if(soDiretoria())return it('lojanova','ticket','Loja nova')+it('operacoes','perf','Composição do Faturamento')+it('precos','rank','Preço e reajuste')+'<div class="sep"></div>'+it('ajuda','ajuda','Ajuda');
   return it('visao','visao','Visão Geral')+(ehDiretoria()?it('lojanova','ticket','Loja nova')+it('operacoes','perf','Composição do Faturamento')+it('precos','rank','Preço e reajuste'):'')+grp('rel')+it('ranking','rank','Ranking')+it('validacao','val','Validação',isAdmin&&pend?`<span class="badge">${pend}</span>`:'')+grp('fb')+grp('cad')
@@ -766,7 +768,7 @@ function editing(){const a=document.activeElement;return a&&a.closest&&a.closest
 function scheduleRender(){if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;if(editing()){deferred=true;return}render()})}
 document.addEventListener('focusout',()=>{if(deferred){deferred=false;setTimeout(scheduleRender,0)}});
 function render(){if(MEU.site){meuRender();return}if(soDiretoria()&&!['lojanova','operacoes','precos','ajuda'].includes(ui.route))ui.route='lojanova';if(typeof tvsBtn==='function')try{tvsBtn()}catch(e){}try{verComoBar()}catch(e){}
-  if(R[ui.route]?.adm&&!isAdmin)ui.route='visao';
+  if(!podeAdm(ui.route))ui.route='visao';
   $('#nav').innerHTML=navHtml();
   const r=R[ui.route];
   $('#ctx').innerHTML=ui.route==='loja'&&S.lojas[ui.loja]?esc(nomeLoja(ui.loja)):'Brasileiríssima'+(demo?'<small>demonstração</small>':'');
@@ -895,7 +897,7 @@ function painelVisao(lojas,lid){
   if(!lid){const ls=lojas.map(l=>{const mt=metaRange([l],ini,h);return[l,mt?stats(ini,h,[l]).valor/mt:NaN]}).sort((a,b)=>(fin(a[1])?a[1]:-1)-(fin(b[1])?b[1]:-1));
     side=`<div class="card"><div class="hd"><h3>${svg('users')}Lojas (${ls.length})</h3></div><div class="side-list">${ls.map(([l,p])=>`<button class="side-item" data-go="loja-${esc(l)}">${av(nomeLoja(l),l,stCor(p),1)}<span><b>${esc(nomeLoja(l))}</b><small>% da meta <span style="color:${stCor(p)}">${pct(p)}</span></small></span></button>`).join('')}</div></div>`}
   else{const vs=participantesMes(lid,m).map(id=>{const mt=metaRange([lid],ini,h,id);return[id,mt?stats(ini,h,[lid],[id]).valor/mt:NaN]}).sort((a,b)=>(fin(a[1])?a[1]:-1)-(fin(b[1])?b[1]:-1));
-    side=`<div class="card"><div class="hd"><h3>${svg('users')}Vendedores (${vs.length})</h3>${isAdmin?`<button class="btn sm pri" data-act="vendNovo" data-v="${esc(lid)}" aria-label="Cadastrar vendedor">+</button>`:''}</div><div class="side-list">${vs.map(([id,p])=>`<div class="side-item" style="cursor:default">${av(nomeV(id),id,stCor(p),1)}<span><b>${esc(nomeV(id))}</b><small>% da meta <span style="color:${stCor(p)}">${pct(p)}</span></small></span></div>`).join('')||'<p class="muted sm">Sem vendedores ativos.</p>'}</div></div>`}
+    side=`<div class="card"><div class="hd"><h3>${svg('users')}Vendedores (${vs.length})</h3>${isAdmin||ehComercial()?`<button class="btn sm pri" data-act="vendNovo" data-v="${esc(lid)}" aria-label="Cadastrar vendedor">+</button>`:''}</div><div class="side-list">${vs.map(([id,p])=>`<div class="side-item" style="cursor:default">${av(nomeV(id),id,stCor(p),1)}<span><b>${esc(nomeV(id))}</b><small>% da meta <span style="color:${stCor(p)}">${pct(p)}</span></small></span></div>`).join('')||'<p class="muted sm">Sem vendedores ativos.</p>'}</div></div>`}
   return`<div class="ov"><div class="ov-main">${alertas}
     <div class="g3"><div class="stack">${sml('gift','Peças por atendimento',num(tm.pa),'',op18)}${sml('ticket','Ticket médio',brl(tm.ticket),'',op18)}${sml('doc','Usabilidade',pct(tm.usab),fin(tm.usab)&&tm.usab<.85?'red':'')}</div>${cardPerf(lojas)}</div>
     <div class="g2"><div class="card"><div class="hd"><h3>${svg('conv')}Taxa de conversão</h3></div><div class="row" style="justify-content:space-around">${donut(tm.cv,PALHEX[0])}<div class="kv l"><div><b>${int(tm.opp)}</b><span class="muted">oportunidades de venda</span></div><div><b class="green">${int(tm.conv)}</b><span class="muted">convertidos</span></div><div><b class="red">${int(tm.opp-tm.conv)}</b><span class="muted">não convertidos</span></div></div></div></div>
@@ -1915,7 +1917,7 @@ function vUsuarios(){if(!usr.lista&&!usr.carregando&&!usr.erro)usrCarregar();con
   h+=`<div class="card"><div class="hd"><h3>${svg('cad')}Novo login</h3></div><div class="g2" style="gap:12px">
     <label class="f">Login (sem espaços; para Diretoria use o CPF)<input id="nuLogin" placeholder="ex.: ssa.casa ou CPF" autocapitalize="off" spellcheck="false" ${d}></label>
     <label class="f">Nome que aparece<input id="nuNome" placeholder="ex.: Loja BA SSA Casa" ${d}></label>
-    <label class="f">Tipo<select id="nuPapel" ${d}><option value="loja">Loja</option><option value="diretoria">Diretoria (consulta)</option><option value="admin">Administrador</option></select></label>
+    <label class="f">Tipo<select id="nuPapel" ${d}><option value="loja">Loja</option><option value="diretoria">Diretoria (consulta)</option><option value="comercial">Coordenação comercial (metas, vendedores e acompanhamento da loja)</option><option value="admin">Administrador</option></select></label>
     <label class="f">Loja<select id="nuLoja" ${d}><option value="">— escolha —</option>${lojas.map(([id,l])=>`<option value="${esc(id)}">${esc(l.nome)}</option>`).join('')}</select></label>
     <label class="f">Senha inicial (mín. 8 caracteres)<input id="nuSenha" type="password" autocomplete="new-password" ${d}></label></div>
     <div class="row" style="justify-content:flex-end"><button class="btn pri" data-act="usrCriar" ${d}>Criar login</button></div></div>`;
@@ -1923,12 +1925,12 @@ function vUsuarios(){if(!usr.lista&&!usr.carregando&&!usr.erro)usrCarregar();con
   const LV=(usr.lista||[]).filter(u=>u.papel==='vendedor'),L=(usr.lista||[]).filter(u=>u.papel!=='vendedor');
   if(usr.lista)h+=`<div class="card"><p class="sm" style="margin:0"><b>Logins dos colaboradores: ${LV.filter(u=>u.ativo).length} ativo(s).</b> São criados sozinhos a cada 10 minutos para todo vendedor com CPF no cadastro: usuário = CPF, senha inicial = CPF, com troca obrigatória no primeiro acesso. O colaborador vê só os próprios números, pelo site ou no botão "Minhas vendas e metas" da Lista da vez. Para redefinir a senha: Cadastros › Vendedores › Ações.</p></div>`;
   h+=`<div class="card"><div class="hd"><h3>${svg('cad')}Logins cadastrados</h3><span class="muted sm">${usr.carregando?'carregando…':L.length+' login(s)'}</span></div>
-  ${L.length?`<div class="tw"><table><thead><tr><th>Login</th><th>Nome</th><th>Tipo</th><th>Loja</th><th>Situação</th><th></th></tr></thead><tbody>${L.map(u=>`<tr${u.ativo?'':' class="muted"'}><td>${esc(u.login)}</td><td>${esc(u.nome||'')}</td><td>${u.papel==='admin'?'Administrador':u.papel==='diretoria'?'Diretoria (consulta)':'Loja'}</td><td>${esc(u.loja_id?nomeLoja(u.loja_id):'—')}</td><td>${u.ativo?'Ativo':'Desativado'}</td>
+  ${L.length?`<div class="tw"><table><thead><tr><th>Login</th><th>Nome</th><th>Tipo</th><th>Loja</th><th>Situação</th><th></th></tr></thead><tbody>${L.map(u=>`<tr${u.ativo?'':' class="muted"'}><td>${esc(u.login)}</td><td>${esc(u.nome||'')}</td><td>${u.papel==='admin'?'Administrador':u.papel==='diretoria'?'Diretoria (consulta)':u.papel==='comercial'?'Coordenação comercial':'Loja'}</td><td>${esc(u.loja_id?nomeLoja(u.loja_id):'—')}</td><td>${u.ativo?'Ativo':'Desativado'}</td>
     <td style="white-space:nowrap">${usr.senhaDe===u.user_id?`<input id="nsSenha" type="password" placeholder="nova senha" autocomplete="new-password" style="width:140px"> <button class="btn sm pri" data-act="usrSenhaOk" data-v="${u.user_id}">Salvar</button>`:`<button class="btn sm" data-act="usrSenha" data-v="${u.user_id}" ${d}>Nova senha</button>`} <button class="btn sm" data-act="usrAtivo" data-v="${u.user_id}" data-a="${u.ativo?0:1}" ${d}>${u.ativo?'Desativar':'Ativar'}</button>${u.papel==='loja'&&u.loja_id?` <button class="btn sm pri" data-act="usrVerComo" data-v="${u.user_id}" title="Ver o painel como esse login enxerga">Ver como</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:`<p class="muted sm" style="margin:0">${usr.carregando?'':'Nenhum login de loja criado ainda.'}</p>`}</div>`;
   return h}
 ACT.usrCriar=async()=>{const v=id=>($('#'+id)?.value||'').trim(),b={acao:'criar',login:v('nuLogin').toLowerCase(),nome:v('nuNome'),papel:v('nuPapel'),loja_id:v('nuLoja'),senha:$('#nuSenha')?.value||''};
-  if(b.papel==='loja'&&!b.loja_id){toast('Escolha a loja.');return}
-  try{const r=await PAINEL.fn('painel-usuarios',b);toast('Login '+((r&&r.login)||b.login)+' criado. '+(b.papel==='diretoria'?'No primeiro acesso a pessoa troca a senha.':'Passe o login e a senha para a loja.'));['nuLogin','nuNome','nuSenha'].forEach(id=>{const e=$('#'+id);if(e)e.value=''});usr.lista=null;usrCarregar()}catch(e){toast(e.message)}};
+  if((b.papel==='loja'||b.papel==='comercial')&&!b.loja_id){toast('Escolha a loja.');return}
+  try{const r=await PAINEL.fn('painel-usuarios',b);toast('Login '+((r&&r.login)||b.login)+' criado. '+(b.papel==='diretoria'||b.papel==='comercial'?'No primeiro acesso a pessoa troca a senha.':'Passe o login e a senha para a loja.'));['nuLogin','nuNome','nuSenha'].forEach(id=>{const e=$('#'+id);if(e)e.value=''});usr.lista=null;usrCarregar()}catch(e){toast(e.message)}};
 ACT.usrSenha=el=>{usr.senhaDe=el.dataset.v;render();setTimeout(()=>$('#nsSenha')?.focus(),30)};
 ACT.usrSenhaOk=async el=>{const s=$('#nsSenha')?.value||'';try{await PAINEL.fn('painel-usuarios',{acao:'senha',user_id:el.dataset.v,senha:s});toast('Senha alterada.');usr.senhaDe=null;render()}catch(e){toast(e.message)}};
 ACT.usrAtivo=async el=>{try{await PAINEL.fn('painel-usuarios',{acao:'ativo',user_id:el.dataset.v,ativo:el.dataset.a==='1'});usr.lista=null;usrCarregar()}catch(e){toast(e.message)}};
@@ -1947,7 +1949,7 @@ function verComoBar(){let b=document.getElementById('verComoBar');const v=ui.ver
 const papelEu=()=>ui.verComo?'loja':(window.PAINEL&&PAINEL.eu&&PAINEL.eu.papel)||'';
 const soLista=()=>!demo&&papelEu()==='loja';
 /* ================= fotos (RH e gerente de loja) ================= */
-const podeFoto=()=>!demo&&!PAINEL.leitura&&(isAdmin||papelEu()==='gerente');
+const podeFoto=()=>!demo&&!PAINEL.leitura&&(isAdmin||papelEu()==='gerente'||papelEu()==='comercial');
 const pessoaFoto=id=>{const v=S.vend[id],g=S.ger[id];return v?{nome:v.nomeCompleto||v.nome,loja:v.lojaId,tipo:'Vendedor'}:g?{nome:g.nomeCompleto||g.nome,loja:(g.lojas||[])[0],tipo:'Gerente'}:null};
 function reduzirFoto(file){return new Promise((ok,erro)=>{const r=new FileReader();r.onerror=()=>erro(new Error('Não consegui ler a imagem.'));r.onload=()=>{const im=new Image();im.onerror=()=>erro(new Error('Arquivo não é uma imagem válida.'));im.onload=()=>{
   const t=200,c=document.createElement('canvas');c.width=t;c.height=t;const k=Math.min(im.width,im.height),x=(im.width-k)/2,y=(im.height-k)/3;c.getContext('2d').drawImage(im,x,Math.max(0,y),k,k,0,0,t,t);ok(c.toDataURL('image/jpeg',.8))};im.src=r.result};r.readAsDataURL(file)})}
@@ -2477,7 +2479,7 @@ render();
   dbState=db?'ok':'none';
   if(window.PAINEL&&PAINEL.eu&&PAINEL.eu.papel==='vendedor'){meuIniciarSite();return}
   try{userCap=window.claude&&window.claude.use?await window.claude.use('user'):null}catch(e){userCap=null}
-  if(userCap){try{const me=await userCap.me();ME.id=me.id;ME.name=me.name||'';isAdmin=!!me.canEdit;if(PAINEL.eu&&PAINEL.eu.papel==='loja'){if(PAINEL.eu.loja)ui.f.lojas=[PAINEL.eu.loja];ui.route='lista';document.body.classList.add('modo-loja')}if(PAINEL.eu&&PAINEL.eu.papel==='diretoria'){canWrite=false;if(!['lojanova','operacoes','precos','ajuda'].includes(ui.route))ui.route='lojanova';document.body.classList.add('modo-dir')}const c=await userCap.can('data.write');if(c===false)canWrite=false}catch(e){}}
+  if(userCap){try{const me=await userCap.me();ME.id=me.id;ME.name=me.name||'';isAdmin=!!me.canEdit;if(PAINEL.eu&&PAINEL.eu.papel==='loja'){if(PAINEL.eu.loja)ui.f.lojas=[PAINEL.eu.loja];ui.route='lista';document.body.classList.add('modo-loja')}if(PAINEL.eu&&PAINEL.eu.papel==='comercial'&&(PAINEL.eu.lojas||[]).length)ui.f.lojas=PAINEL.eu.lojas.slice();if(PAINEL.eu&&PAINEL.eu.papel==='diretoria'){canWrite=false;if(!['lojanova','operacoes','precos','ajuda'].includes(ui.route))ui.route='lojanova';document.body.classList.add('modo-dir')}const c=await userCap.can('data.write');if(c===false)canWrite=false}catch(e){}}
   $('#userNm').textContent=ME.name||(isAdmin?'Editor':'Usuário');$('#userAv').textContent=iniciais(ME.name||'U');
   if(db)subscribe();
   if(!db&&!demo){entrarDemo();return}
