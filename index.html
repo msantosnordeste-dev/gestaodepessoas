@@ -8581,7 +8581,7 @@ function tAprov(){
   const podeDev=L=>L.status==="aguardando"&&((p.aprovar&&!L.eq)||(p.aprovarGer&&!L.gr));
   return `${corrPendHTML()}<div class="card">
     <div class="card-head"><div><h2>${COMP}</h2><p>${papel}</p></div>
-      ${p.lancar&&aprov.length?`<button class="btn btn-primary btn-sm" data-pract="lancar">Lançar ${aprov.length} loja(s) aprovada(s) no Swile</button>`:""}</div>
+      ${p.lancar&&aprov.length?`<button class="btn btn-primary btn-sm" data-pract="lancar">Lançar ${aprov.length} loja(s) aprovada(s) no Swile</button>`:""}${p.aprovar&&p.aprovarGer&&ls.some(L=>L.status==="aguardando")?`<button class="btn btn-sm" style="margin-left:6px" data-pract="aprovartodas">Aprovar todas (equipe + gerente)</button>`:""}</div>
     ${ls.length?`<div class="table-wrap"><table>
       <thead><tr><th>Loja</th><th class="r">Equipe</th><th>Aprovação RH</th><th class="r">Gerente</th><th>Aprovação do gerente (RH)</th><th class="r">Total</th><th>Conferência do gerente</th><th>Situação</th>${p.acompanhar?"<th>Andamento</th>":""}<th></th></tr></thead>
       <tbody>${ls.map(L=>{const S=ST_L[L.status],t=lotal(L);return `<tr>
@@ -9400,6 +9400,7 @@ document.addEventListener("click",e=>{
   if(d.prgerdel){delete CFG.gerLoja[d.prgerdel];render();toast("Regra da loja removida. Clique em Salvar regras para gravar.");return}
   const act=d.pract;
   if(act==="voltarloja"){UI.loja="";setTimeout(render);return}
+  if(act==="aprovartodas"){let n=0;LOTES.forEach(L=>{if(L.status!=="aguardando")return;if((L.correcoes||[]).some(c=>c.status==="aberta"))return;if(!L.eq){L.eq=true;registrar(L,"Equipe aprovada")}if(!L.gr){L.gr=true;registrar(L,"Prêmio do gerente aprovado")}sync(L);if(L.status==="aprovado")n++});if(n)gravar();render();toast(n+" loja(s) aprovada(s) pelo RH")}
   if(act==="pdf"){gerarPDF();return}
   if(act==="ppt"){gerarPPT();return}
   if(act==="swile"){exportSwile();return}
