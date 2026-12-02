@@ -689,7 +689,7 @@ const R={
   'fb-vendedores':{t:'Vendedores',g:'fb',f:['lojas']},
   metas:{t:'Metas',g:'cad',f:['lojas'],adm:1,com:1},
   vendedores:{t:'Vendedores',g:'cad',f:['status','lojas'],adm:1,com:1},
-  gerentes:{t:'Gerentes',g:'cad',f:['lojas'],adm:1},
+  gerentes:{t:'Gerentes',g:'cad',f:['lojas'],adm:1,com:1},
   fotos:{t:'Fotos da equipe',g:'cad',f:['lojas']},
   lojas:{t:'Lojas',g:'cad',f:[],adm:1},
   importar:{t:'Importar vendas (TOTVS)',g:'cad',f:[],adm:1},
@@ -700,6 +700,7 @@ const R={
 };
 const GRP={rel:{t:'Relatórios',ic:'rel'},fb:{t:'Feedback',ic:'fb'},cad:{t:'Cadastros',ic:'cad'}};
 const ehDiretoria=()=>demo||!!(window.PAINEL&&PAINEL.eu&&PAINEL.eu.diretoria);
+const ehRH=()=>isAdmin||ehComercial();
 const ehComercial=()=>!demo&&!!(window.PAINEL&&PAINEL.eu&&PAINEL.eu.papel==='comercial'&&!ui.verComo);
 const podeAdm=k=>!R[k]||!R[k].adm||isAdmin||(R[k].com&&ehComercial());
 const soDiretoria=()=>!demo&&!!(window.PAINEL&&PAINEL.eu&&PAINEL.eu.papel==='diretoria');
@@ -1078,7 +1079,7 @@ function vRanking(){if(ui.rkView&&S.rank[ui.rkView])return rkDetalhe(ui.rkView);
       <span class="muted sm">${r.tipo==='campanha'?esc(nomeLoja((r.lojas||[])[0])):(r.lojas||[]).length+' lojas'}</span><div class="row" style="justify-content:center"><span class="pill ${st==='atual'?'ok':st==='fut'?'blue':''}">${st==='atual'?'Atual':st==='fut'?'Futuro':'Finalizado'}</span><span class="pill">${indNome(r.indicador)}</span></div>
       <span class="muted sm">${svg('cal','').replace('<svg','<svg style="width:13px;height:13px;vertical-align:-2px;stroke:currentColor;fill:none"')} ${fmtD(r.ini)} até ${fmtD(r.fim)}</span><span class="sm muted">Criado por: <b style="color:var(--ink)">${esc(nomeUsuario(r.autorId))}</b></span></div>`}).join('')}</div>`:`<p class="muted sm">${f.finalizados?'Nenhum finalizado no período escolhido.':'Nenhum em andamento.'}</p>`}`};
   return`<div class="ph"><div><h1>Ranking</h1><div class="sub">${f.finalizados?'Finalizados '+(f.finalizados==='5d'?'nos últimos 5 dias':'em '+mesCurto(f.finalizados)):'Campanhas e rankings em andamento'}</div></div></div>`+sec('campanha')+sec('vendedores')+sec('lojas')}
-function rkDetalhe(id){const r=S.rank[id],c=rkCalc(r),pode=isAdmin||demo||(r.autorId&&r.autorId===ME.id);
+function rkDetalhe(id){const r=S.rank[id],c=rkCalc(r),pode=ehRH()||demo||(r.autorId&&r.autorId===ME.id);
   return`<div class="ph"><div><button class="btn link" data-act="rkVoltar">${svg('arrowL')} Voltar</button><h1>${esc(r.emoji||'🏆')} ${esc(r.nome)}</h1><div class="sub">${RKT[r.tipo][0]} · ${indNome(r.indicador)} · ${fmtD(r.ini)} até ${fmtD(r.fim)} · referência: ${r.referencia==='anterior'?'dia anterior':'dia atual'} (dados até ${fmtD(c.fim)})</div></div>
     ${pode?`<div class="row"><button class="btn" data-act="rkEditar" data-v="${esc(id)}">${svg('edit')}Editar</button><button class="btn danger" data-act="rkExcluir" data-v="${esc(id)}">${ui.tabs.rkDel===id?'Confirmar exclusão':'Excluir'}</button></div>`:''}</div>
   <div class="g3"><div class="card"><div class="hd"><h3>${svg('rank')}Classificação</h3><span class="muted sm">Top ${r.qtd||10}</span></div>
@@ -1107,8 +1108,8 @@ function rkForm(tipo,id){const r=id?JSON.parse(JSON.stringify(S.rank[id])):{tipo
     <div class="ft"><button class="btn" data-act="mFechar">Cancelar</button><button class="btn pri" data-act="rkSalvar">Salvar</button></div>`}})}
 
 /* ================= Validação ================= */
-function vValid(){const tab=isAdmin?ui.valTab:'dias',pend=Object.keys(S.pend).length,pc=cnpjPend();
-  const tabs=isAdmin?`<div class="tabs" role="tablist"><button data-act="valTab" data-v="dias" aria-selected="${tab==='dias'}">Dias da loja</button><button data-act="valTab" data-v="cpf" aria-selected="${tab==='cpf'}">Vendas sem vendedor (TOTVS)${pend?` · ${pend}`:''}</button><button data-act="valTab" data-v="cnpj" aria-selected="${tab==='cnpj'}">Vendas para CNPJ${pc?` · ${pc}`:''}</button></div>`:'';
+function vValid(){const tab=ehRH()?ui.valTab:'dias',pend=Object.keys(S.pend).length,pc=cnpjPend();
+  const tabs=ehRH()?`<div class="tabs" role="tablist"><button data-act="valTab" data-v="dias" aria-selected="${tab==='dias'}">Dias da loja</button><button data-act="valTab" data-v="cpf" aria-selected="${tab==='cpf'}">Vendas sem vendedor (TOTVS)${pend?` · ${pend}`:''}</button><button data-act="valTab" data-v="cnpj" aria-selected="${tab==='cnpj'}">Vendas para CNPJ${pc?` · ${pc}`:''}</button></div>`:'';
   if(tab==='cnpj')return`<div class="ph"><div><h1>Validação</h1><div class="sub">Vendas feitas para cliente CNPJ: só contam para o vendedor e a loja se o RH aprovar</div></div></div>`+tabs+valCnpj();
   if(tab==='cpf')return`<div class="ph"><div><h1>Validação</h1><div class="sub">Vendas do TOTVS cujo CPF não está ligado a nenhum vendedor</div></div></div>`+tabs+valCpf();
   const lid=loja1(),m=ui.f.mesMeta;
@@ -1116,7 +1117,7 @@ function vValid(){const tab=isAdmin?ui.valTab:'dias',pend=Object.keys(S.pend).le
   const mn=metaNorm(lid,m),ini=mn?mn.ini:m+'-01',fim=mn?mn.fim:fimMes(m),h=hoje();let tM=0,tV=0,tP=0,tQ=0;
   const rows=diasEntre(ini,fim).map(d=>{const a=dayAgg(lid,d).tot,mt=metaRange([lid],d,d),v=S.val[lid+'_'+d];tM+=mt;if(d<=h){tV+=a.valor;tP+=a.pecas;tQ+=a.qtd}
     return`<tr><td>${fmtD(d)}</td><td class="n">${brl(mt)}</td><td class="n">${d<=h?brl(a.valor):''}</td><td class="n">${d<=h?int(a.pecas):''}</td><td class="n">${d<=h?int(a.qtd):''}</td><td>${d>h?'':v?`<span class="pill ok">Validado</span> <span class="muted sm">${esc(nomeUsuario(v.porId))} · ${fmtD(String(v.em).slice(0,10))}</span>`:'<span class="pill warn">Aguardando validação</span>'}</td>
-    <td>${d<=h?(v?(isAdmin||demo?`<button class="btn sm" data-act="valDesfazer" data-v="${d}">Desfazer</button>`:''):`<button class="btn sm dark" data-act="valVer" data-v="${d}">Validar</button>`):''}</td></tr>`}).join('');
+    <td>${d<=h?(v?(ehRH()||demo?`<button class="btn sm" data-act="valDesfazer" data-v="${d}">Desfazer</button>`:''):`<button class="btn sm dark" data-act="valVer" data-v="${d}">Validar</button>`):''}</td></tr>`}).join('');
   return`<div class="ph"><div><h1>Validação · ${esc(nomeLoja(lid))}</h1><div class="sub">Meta de ${nomeMes(m)} · confirme se as vendas de cada dia conferem com o fechamento do caixa</div></div></div>`+tabs+
   `<div class="tbl"><table><thead><tr><th>Data</th><th class="n">Valor meta 1</th><th class="n">Valor vendas</th><th class="n">Quantidade peças</th><th class="n">Quantidade vendas</th><th>Status</th><th>Ações</th></tr></thead><tbody>${rows}
   <tr class="tot"><td>Total</td><td class="n">${brl(tM)}</td><td class="n">${brl(tV)}</td><td class="n">${int(tP)}</td><td class="n">${int(tQ)}</td><td></td><td></td></tr></tbody></table></div>`}
@@ -1565,7 +1566,7 @@ const ACT={
   cnpjVer(el){ui.cnpjVer=el.dataset.v;render()},
   cnpjDecidir(el){const id=el.dataset.v,s=el.dataset.s,x=S.cnpj[id];if(!x)return;
     const n=s==='pendente'?{...x,status:'pendente',decididoPor:null,decididoEm:null}:{...x,status:s,decididoPor:ME.id||'demo',decididoEm:new Date().toISOString()};
-    Promise.resolve(ops.set('vendasCnpj',id,n)).then(()=>{if(!demo&&isAdmin)return rpcT('importar')}).then(()=>toast(s==='aprovada'?'Venda aprovada: já conta para o vendedor e a loja.':s==='recusada'?'Venda recusada: fica fora do painel.':'Decisão desfeita: a venda voltou para aguardando.')).catch(e=>toast(errMsg(e)))},valVer(el){valModal(el.dataset.v)},
+    Promise.resolve(ops.set('vendasCnpj',id,n)).then(()=>{if(!demo&&ehRH())return rpcT('importar')}).then(()=>toast(s==='aprovada'?'Venda aprovada: já conta para o vendedor e a loja.':s==='recusada'?'Venda recusada: fica fora do painel.':'Decisão desfeita: a venda voltou para aguardando.')).catch(e=>toast(errMsg(e)))},valVer(el){valModal(el.dataset.v)},
   valOk(){const m=ui.modal;ops.set('validacoes',m.lid+'_'+m.d,{lojaId:m.lid,data:m.d,porId:ME.id||'demo',em:new Date().toISOString()});fechar_();toast('Dia '+fmtD(m.d)+' validado.')},
   valDesfazer(el){const lid=loja1();ops.del('validacoes',lid+'_'+el.dataset.v);toast('Validação desfeita.')},
   async vincular(el){const c=el.dataset.v,vid=document.getElementById('pv-'+c)?.value;if(!vid){toast('Escolha o vendedor.');return}
@@ -1914,23 +1915,23 @@ async function totvsIniciar(){tvsBtn();if(!isAdmin||demo)return;tvsStatus();setI
 const usr={lista:null,carregando:false,senhaDe:null,erro:''};
 async function usrCarregar(){if(usr.carregando)return;usr.carregando=true;try{usr.lista=(await PAINEL.fn('painel-usuarios',{acao:'listar'})).usuarios||[];usr.erro=''}catch(e){usr.erro=e.message}usr.carregando=false;scheduleRender()}
 function vUsuarios(){if(!usr.lista&&!usr.carregando&&!usr.erro)usrCarregar();const d=dis(),lojas=lojasAtivas();
-  let h=`<div class="ph"><div><h1>Logins do painel</h1><div class="sub">Crie um login para cada loja e para a Diretoria. Login da loja: só a Lista da vez daquela loja. Diretoria: só consulta os painéis Loja nova, Composição do Faturamento e Preço e reajuste. Coordenação comercial: vê tudo e altera metas, vendedores e acompanhamento da loja escolhida. Para mudar o tipo de um login, use "Alterar perfil". O RH entra com o próprio usuário do Gestão de Pessoas.</div></div></div>`;
+  let h=`<div class="ph"><div><h1>Logins do painel</h1><div class="sub">Crie um login para cada loja e para a Diretoria. Login da loja: só a Lista da vez daquela loja. Diretoria: só consulta os painéis Loja nova, Composição do Faturamento e Preço e reajuste. Coordenação comercial: vê e altera tudo como o RH (metas, vendedores, gerentes, validação, feedbacks, rankings e os painéis da Diretoria), mas não mexe em logins, senhas, lojas, motivos de perda nem na importação do TOTVS; com loja escolhida, só aquela loja. Para mudar o tipo de um login, use "Alterar perfil". O RH entra com o próprio usuário do Gestão de Pessoas.</div></div></div>`;
   h+=`<div class="card"><div class="hd"><h3>${svg('cad')}Novo login</h3></div><div class="g2" style="gap:12px">
     <label class="f">Login (sem espaços; para Diretoria use o CPF)<input id="nuLogin" placeholder="ex.: ssa.casa ou CPF" autocapitalize="off" spellcheck="false" ${d}></label>
     <label class="f">Nome que aparece<input id="nuNome" placeholder="ex.: Loja BA SSA Casa" ${d}></label>
-    <label class="f">Tipo<select id="nuPapel" ${d}><option value="loja">Loja</option><option value="diretoria">Diretoria (consulta)</option><option value="comercial">Coordenação comercial (metas, vendedores e acompanhamento da loja)</option><option value="admin">Administrador</option></select></label>
-    <label class="f">Loja<select id="nuLoja" ${d}><option value="">— escolha —</option>${lojas.map(([id,l])=>`<option value="${esc(id)}">${esc(l.nome)}</option>`).join('')}</select></label>
+    <label class="f">Tipo<select id="nuPapel" ${d}><option value="loja">Loja</option><option value="diretoria">Diretoria (consulta)</option><option value="comercial">Coordenação comercial (como o RH, sem logins e sistema)</option><option value="admin">Administrador</option></select></label>
+    <label class="f">Loja (Coordenação comercial: deixe em branco para todas)<select id="nuLoja" ${d}><option value="">— escolha / todas —</option>${lojas.map(([id,l])=>`<option value="${esc(id)}">${esc(l.nome)}</option>`).join('')}</select></label>
     <label class="f">Senha inicial (mín. 8 caracteres)<input id="nuSenha" type="password" autocomplete="new-password" ${d}></label></div>
     <div class="row" style="justify-content:flex-end"><button class="btn pri" data-act="usrCriar" ${d}>Criar login</button></div></div>`;
   if(usr.erro)h+=`<div class="card"><p class="sm" style="margin:0;color:var(--bad)">${esc(usr.erro)}</p></div>`;
   const LV=(usr.lista||[]).filter(u=>u.papel==='vendedor'),L=(usr.lista||[]).filter(u=>u.papel!=='vendedor');
   if(usr.lista)h+=`<div class="card"><p class="sm" style="margin:0"><b>Logins dos colaboradores: ${LV.filter(u=>u.ativo).length} ativo(s).</b> São criados sozinhos a cada 10 minutos para todo vendedor com CPF no cadastro: usuário = CPF, senha inicial = CPF, com troca obrigatória no primeiro acesso. O colaborador vê só os próprios números, pelo site ou no botão "Minhas vendas e metas" da Lista da vez. Para redefinir a senha: Cadastros › Vendedores › Ações.</p></div>`;
   h+=`<div class="card"><div class="hd"><h3>${svg('cad')}Logins cadastrados</h3><span class="muted sm">${usr.carregando?'carregando…':L.length+' login(s)'}</span></div>
-  ${L.length?`<div class="tw"><table><thead><tr><th>Login</th><th>Nome</th><th>Tipo</th><th>Loja</th><th>Situação</th><th></th></tr></thead><tbody>${L.map(u=>`<tr${u.ativo?'':' class="muted"'}><td>${esc(u.login)}</td><td>${esc(u.nome||'')}</td>${usr.perfilDe===u.user_id?`<td><select id="pfPapel" data-ch="pfPapel">${USR_PAPEIS.map(([v,t])=>`<option value="${v}" ${v===usr.pfPapel?'selected':''}>${t}</option>`).join('')}</select></td><td>${usr.pfPapel==='loja'||usr.pfPapel==='comercial'?`<select id="pfLoja"><option value="">— escolha —</option>${lojas.map(([id,l])=>`<option value="${esc(id)}" ${id===u.loja_id?'selected':''}>${esc(l.nome)}</option>`).join('')}</select>`:'—'}</td>`:`<td>${usrPapelNome(u.papel)}</td><td>${esc(u.loja_id?nomeLoja(u.loja_id):'—')}</td>`}<td>${u.ativo?'Ativo':'Desativado'}</td>
+  ${L.length?`<div class="tw"><table><thead><tr><th>Login</th><th>Nome</th><th>Tipo</th><th>Loja</th><th>Situação</th><th></th></tr></thead><tbody>${L.map(u=>`<tr${u.ativo?'':' class="muted"'}><td>${esc(u.login)}</td><td>${esc(u.nome||'')}</td>${usr.perfilDe===u.user_id?`<td><select id="pfPapel" data-ch="pfPapel">${USR_PAPEIS.map(([v,t])=>`<option value="${v}" ${v===usr.pfPapel?'selected':''}>${t}</option>`).join('')}</select></td><td>${usr.pfPapel==='loja'||usr.pfPapel==='comercial'?`<select id="pfLoja"><option value="">${usr.pfPapel==='comercial'?'Todas as lojas':'— escolha —'}</option>${lojas.map(([id,l])=>`<option value="${esc(id)}" ${id===u.loja_id?'selected':''}>${esc(l.nome)}</option>`).join('')}</select>`:'—'}</td>`:`<td>${usrPapelNome(u.papel)}</td><td>${esc(u.loja_id?nomeLoja(u.loja_id):u.papel==='comercial'?'Todas as lojas':'—')}</td>`}<td>${u.ativo?'Ativo':'Desativado'}</td>
     <td style="white-space:nowrap">${usr.perfilDe===u.user_id?`<button class="btn sm pri" data-act="usrPerfilOk" data-v="${u.user_id}">Salvar perfil</button> <button class="btn sm" data-act="usrPerfilCancela">Cancelar</button>`:`<button class="btn sm" data-act="usrPerfil" data-v="${u.user_id}" data-p="${esc(u.papel)}" ${d}>Alterar perfil</button>`} ${usr.senhaDe===u.user_id?`<input id="nsSenha" type="password" placeholder="nova senha" autocomplete="new-password" style="width:140px"> <button class="btn sm pri" data-act="usrSenhaOk" data-v="${u.user_id}">Salvar</button>`:`<button class="btn sm" data-act="usrSenha" data-v="${u.user_id}" ${d}>Nova senha</button>`} <button class="btn sm" data-act="usrAtivo" data-v="${u.user_id}" data-a="${u.ativo?0:1}" ${d}>${u.ativo?'Desativar':'Ativar'}</button>${u.papel==='loja'&&u.loja_id?` <button class="btn sm pri" data-act="usrVerComo" data-v="${u.user_id}" title="Ver o painel como esse login enxerga">Ver como</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:`<p class="muted sm" style="margin:0">${usr.carregando?'':'Nenhum login de loja criado ainda.'}</p>`}</div>`;
   return h}
 ACT.usrCriar=async()=>{const v=id=>($('#'+id)?.value||'').trim(),b={acao:'criar',login:v('nuLogin').toLowerCase(),nome:v('nuNome'),papel:v('nuPapel'),loja_id:v('nuLoja'),senha:$('#nuSenha')?.value||''};
-  if((b.papel==='loja'||b.papel==='comercial')&&!b.loja_id){toast('Escolha a loja.');return}
+  if(b.papel==='loja'&&!b.loja_id){toast('Escolha a loja.');return}
   try{const r=await PAINEL.fn('painel-usuarios',b);toast('Login '+((r&&r.login)||b.login)+' criado. '+(b.papel==='diretoria'||b.papel==='comercial'?'No primeiro acesso a pessoa troca a senha.':'Passe o login e a senha para a loja.'));['nuLogin','nuNome','nuSenha'].forEach(id=>{const e=$('#'+id);if(e)e.value=''});usr.lista=null;usrCarregar()}catch(e){toast(e.message)}};
 const USR_PAPEIS=[['loja','Loja'],['comercial','Coordenação comercial'],['diretoria','Diretoria (consulta)'],['admin','Administrador']];
 const usrPapelNome=p=>(USR_PAPEIS.find(x=>x[0]===p)||[0,'Loja'])[1];
@@ -1938,7 +1939,7 @@ ACT.usrPerfil=el=>{usr.perfilDe=el.dataset.v;usr.pfPapel=el.dataset.p||'loja';us
 ACT.usrPerfilCancela=()=>{usr.perfilDe=null;render()};
 CH.pfPapel=t=>{usr.pfPapel=t.value;render()};
 ACT.usrPerfilOk=async el=>{const papel=usr.pfPapel,loja=($('#pfLoja')?.value||'').trim();
-  if((papel==='loja'||papel==='comercial')&&!loja){toast('Escolha a loja.');return}
+  if(papel==='loja'&&!loja){toast('Escolha a loja.');return}
   if(papel==='admin'&&!confirm('Dar acesso de Administrador? Ele poderá ver e alterar tudo do painel, inclusive os logins.'))return;
   try{await PAINEL.fn('painel-usuarios',{acao:'perfil',user_id:el.dataset.v,papel,loja_id:loja||null});toast('Perfil alterado para '+usrPapelNome(papel)+'. Vale no próximo acesso da pessoa (sair e entrar de novo).');usr.perfilDe=null;usr.lista=null;usrCarregar()}catch(e){toast(e.message)}};
 ACT.usrSenha=el=>{usr.senhaDe=el.dataset.v;render();setTimeout(()=>$('#nsSenha')?.focus(),30)};
@@ -2489,7 +2490,7 @@ render();
   dbState=db?'ok':'none';
   if(window.PAINEL&&PAINEL.eu&&PAINEL.eu.papel==='vendedor'){meuIniciarSite();return}
   try{userCap=window.claude&&window.claude.use?await window.claude.use('user'):null}catch(e){userCap=null}
-  if(userCap){try{const me=await userCap.me();ME.id=me.id;ME.name=me.name||'';isAdmin=!!me.canEdit;if(PAINEL.eu&&PAINEL.eu.papel==='loja'){if(PAINEL.eu.loja)ui.f.lojas=[PAINEL.eu.loja];ui.route='lista';document.body.classList.add('modo-loja')}if(PAINEL.eu&&PAINEL.eu.papel==='comercial'&&(PAINEL.eu.lojas||[]).length)ui.f.lojas=PAINEL.eu.lojas.slice();if(PAINEL.eu&&PAINEL.eu.papel==='diretoria'){canWrite=false;if(!['lojanova','operacoes','precos','ajuda'].includes(ui.route))ui.route='lojanova';document.body.classList.add('modo-dir')}const c=await userCap.can('data.write');if(c===false)canWrite=false}catch(e){}}
+  if(userCap){try{const me=await userCap.me();ME.id=me.id;ME.name=me.name||'';isAdmin=!!me.canEdit;if(PAINEL.eu&&PAINEL.eu.papel==='loja'){if(PAINEL.eu.loja)ui.f.lojas=[PAINEL.eu.loja];ui.route='lista';document.body.classList.add('modo-loja')}if(PAINEL.eu&&PAINEL.eu.papel==='comercial'&&(PAINEL.eu.lojas||[]).length===1)ui.f.lojas=PAINEL.eu.lojas.slice();if(PAINEL.eu&&PAINEL.eu.papel==='diretoria'){canWrite=false;if(!['lojanova','operacoes','precos','ajuda'].includes(ui.route))ui.route='lojanova';document.body.classList.add('modo-dir')}const c=await userCap.can('data.write');if(c===false)canWrite=false}catch(e){}}
   $('#userNm').textContent=ME.name||(isAdmin?'Editor':'Usuário');$('#userAv').textContent=iniciais(ME.name||'U');
   if(db)subscribe();
   if(!db&&!demo){entrarDemo();return}
