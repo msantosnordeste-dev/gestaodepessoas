@@ -8531,7 +8531,7 @@ function tResultados(){
   }
   const a=apurarLoja(sel),R=CFG.vend[a.fmt];
   const pos=v=>Math.min(v,150)/150*100;
-  return `${EVO_CSS}<div class="card">${filtro}
+  return `${EVO_CSS}<div class="card">${UI.loja?`<div style="margin-bottom:12px"><button class="btn btn-sm btn-ghost" data-pract="voltarloja">&larr; Voltar para a listagem</button></div>`:""}${filtro}
     ${(()=>{const L=LOTES.find(x=>x.lojaId===sel);return L?evolLinha(L,false):""})()}${UI.view==="rh"&&!webNaoRH()?lancLojaHTML(sel):""}${confBox(sel)}
     <div class="loja-head">
       <div><span class="lbl">Meta do mês da loja · ${FMT_T[a.fmt].toLowerCase()}</span><div class="big num">${pct(a.pMes)} <span class="chip ${a.bateu?"c-ok":"c-bad"}" style="vertical-align:middle">${a.bateu?"Bateu a meta":"Não bateu"}</span></div>
@@ -9399,6 +9399,7 @@ document.addEventListener("click",e=>{
   if(d.prsupdel!==undefined){CFG.sup.pessoas.splice(+d.prsupdel,1);render();return}
   if(d.prgerdel){delete CFG.gerLoja[d.prgerdel];render();toast("Regra da loja removida. Clique em Salvar regras para gravar.");return}
   const act=d.pract;
+  if(act==="voltarloja"){UI.loja="";setTimeout(render);return}
   if(act==="pdf"){gerarPDF();return}
   if(act==="ppt"){gerarPPT();return}
   if(act==="swile"){exportSwile();return}
