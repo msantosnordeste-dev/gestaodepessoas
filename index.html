@@ -6898,7 +6898,7 @@ document.addEventListener("change", async function(ev){
 /* ============ Gate de acesso ao modulo Chamados (Forno) ============ */
 function chamadosColabVisivel(){
   if(!(window.chForno&&chForno()))return true; /* fora do Forno: comportamento inalterado */
-  return true;
+  return false; /* PILOTO: colaborador comum nao abre chamados ainda; fase 2 -> return true */
 }
 window.chamadosColabVisivel=chamadosColabVisivel;
 
