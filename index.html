@@ -8701,7 +8701,7 @@ function tResultados(){
   const a=apurarLoja(sel),R=CFG.vend[a.fmt];
   const pos=v=>Math.min(v,150)/150*100;
   return `${EVO_CSS}<div class="card">${UI.loja?`<div style="margin-bottom:12px"><button class="btn btn-sm btn-ghost" data-pract="voltarloja">&larr; Voltar para a listagem</button></div>`:""}${filtro}
-    ${(()=>{const L=LOTES.find(x=>x.lojaId===sel);return L?evolLinha(L,false):""})()}${UI.view==="rh"&&!webNaoRH()?lancLojaHTML(sel):""}${confBox(sel)}
+    ${(()=>{const L=LOTES.find(x=>x.lojaId===sel);return L?evolLinha(L,false):""})()}${UI.view==="rh"&&!webNaoRH()?obsLojaHTML(sel):""}${UI.view==="rh"&&!webNaoRH()?lancLojaHTML(sel):""}${confBox(sel)}
     <div class="loja-head">
       <div><span class="lbl">Meta do mês da loja · ${FMT_T[a.fmt].toLowerCase()}</span><div class="big num">${pct(a.pMes)} <span class="chip ${a.bateu?"c-ok":"c-bad"}" style="vertical-align:middle">${a.bateu?"Bateu a meta":"Não bateu"}</span></div>
         <div class="track"><div class="fill ${a.bateu?"":"under"}" style="width:${pos(a.pMes)}%"></div><div class="mk" style="left:${pos(100)}%"><span>100%</span></div><div class="mk" style="left:${pos(120)}%"><span>120%</span></div></div>
@@ -9077,6 +9077,7 @@ function ajustesHTML(base){
 function lancPessoasLoja(id){const a=apurarLoja(id),n=s=>nCargo(s);const nomes=new Set([...a.vend.map(v=>n(v.nome)),...a.sup.map(s=>n(s.nome)),n(a.ger.nome||"")]);
   const emps=((typeof ST!=="undefined"&&ST&&ST.emps)||[]);
   return lancAtivos().filter(l=>{if(nomes.has(n(l.nome)))return true;const e=emps.find(x=>String(x.cpf||"").replace(/\D/g,"")===l.key);return !!e&&[e.nome,e.nomeCivil].some(z=>z&&nomes.has(n(z)))})}
+function obsLojaHTML(id){try{var lp=(typeof lojaPer==="function")?lojaPer(id):null;if(!lp||!Array.isArray(lp.eventos))return "";var obs=lp.eventos.filter(function(e){return e&&/observa/i.test(e.acao||"");});if(!obs.length)return "";return '<div class="card" style="margin-bottom:16px;border:1px solid var(--bad);background:var(--bad-soft)"><div class="card-head"><div><h2 style="color:var(--bad)">\u26a0 Observa\u00e7\u00f5es desta loja</h2><p>Anota\u00e7\u00f5es do RH sobre a apura\u00e7\u00e3o desta loja em '+COMP+'.</p></div></div>'+obs.map(function(e){return '<div style="border-left:3px solid var(--bad);background:var(--surface);border-radius:8px;padding:10px 12px;margin-bottom:8px"><div style="color:var(--bad);font-weight:600;white-space:pre-wrap">'+esc(e.motivo||e.acao||"")+'</div><div class="small muted" style="margin-top:3px">'+esc(e.quem||"")+(e.em?" \u00b7 "+new Date(e.em).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"")+'</div></div>';}).join("")+'</div>';}catch(_e){return "";}}
 function lancLojaHTML(id){
   const A=lancPessoasLoja(id);if(!A.length)return "";
   return `<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h2>Descontos e complementos do RH nesta loja</h2><p>Lançamentos manuais do mês que mudam o valor a receber destas pessoas. Edite na aba Descontos e complementos.</p></div><button class="btn btn-sm" data-prtab="descontos">Abrir lançamentos</button></div>
