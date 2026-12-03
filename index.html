@@ -6543,12 +6543,12 @@ function chFornoFiltros(withSeg){
 /* --- Lista (Forno): igual a padrao + coluna Prazo + KPI de atrasados + toggle --- */
 function chSouDono(c){try{var m=(window.chMe&&chMe())||(typeof MEU!=="undefined"?MEU:null);var id=m&&m.id;if(!id)return true;return String(c.colaborador_id)===String(id);}catch(e){return true;}}
 window.EMERG_CTRL=window.EMERG_CTRL||[]; window.EMERG_REPROV=window.EMERG_REPROV||[];
-async function chCarregarEmerg(){ if(ROLE!=="rh"||!window.SB)return; try{ var a=await SB.from("emergencia_controle").select("*"); var b=await SB.from("emergencia_reprovacoes").select("*").order("em",{ascending:false}).limit(300); if(!a.error)window.EMERG_CTRL=a.data||[]; if(!b.error)window.EMERG_REPROV=b.data||[]; }catch(e){} window.EMERG_LOADED=true; }
+async function chCarregarEmerg(){ window.EMERG_LOADED=true; if(ROLE!=="rh"||!window.SB)return; try{ var a=await SB.from("emergencia_controle").select("*"); var b=await SB.from("emergencia_reprovacoes").select("*").order("em",{ascending:false}).limit(300); if(!a.error)window.EMERG_CTRL=a.data||[]; if(!b.error)window.EMERG_REPROV=b.data||[]; }catch(e){} }
 function chEmergNome(cid){ try{ var e=(typeof emp==="function")?emp(cid):null; return (e&&e.nome)?e.nome:String(cid||"—"); }catch(_){ return String(cid||"—"); } }
 function chEmergPainel(){
   if(ROLE!=="rh") return '<div class="card"><p class="muted">Sem acesso.</p></div>';
   var head=header("Visao geral","Emergências",'<button class="btn btn-sm" data-chemergreload="1">Atualizar</button>')+chViewToggle();
-  if(!window.EMERG_LOADED){ chCarregarEmerg().then(function(){render();}); return head+'<div class="card"><p class="muted" style="padding:16px">Carregando…</p></div>'; }
+  if(!window.EMERG_LOADED){ if(!window.__emergLoading){ window.__emergLoading=true; chCarregarEmerg().then(function(){window.__emergLoading=false;render();}); } return head+'<div class="card"><p class="muted" style="padding:16px">Carregando…</p></div>'; }
   var agora=Date.now(), d30=agora-30*864e5;
   var reprov=(window.EMERG_REPROV||[]);
   var cont={}; reprov.forEach(function(r){ if(new Date(r.em).getTime()>=d30) cont[r.colaborador_id]=(cont[r.colaborador_id]||0)+1; });
