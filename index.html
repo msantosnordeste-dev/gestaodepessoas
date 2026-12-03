@@ -6248,7 +6248,7 @@ function chfCat(){
 }
 function chfServ(){
   var C=chCatM(), cat=$("#chf-cat").value, sel=$("#chf-srv");
-  var servs=C.servs.filter(function(s){return s.cat===cat;});
+  var servs=C.servs.filter(function(s){return s.cat===cat;});if(ROLE!=="rh"){try{var _me=(ROLE==="gerente"&&window.chMe&&chMe())?emp(chMe().id):(window.MEU||null);var _al=_me&&_me.chamadosServicos;if(Array.isArray(_al))servs=servs.filter(function(s){return _al.indexOf(s.id)>=0;});}catch(_e){}}
   sel.innerHTML='<option value="">Escolha…</option>'+servs.map(function(s){return '<option value="'+s.id+'">'+esc(s.nome)+'</option>';}).join("");
   sel.disabled=!cat; $("#chf-campos").innerHTML=""; $("#chf-srvdesc").textContent="";
 }
@@ -6898,7 +6898,7 @@ document.addEventListener("change", async function(ev){
 /* ============ Gate de acesso ao modulo Chamados (Forno) ============ */
 function chamadosColabVisivel(){
   if(!(window.chForno&&chForno()))return true; /* fora do Forno: comportamento inalterado */
-  return false; /* PILOTO: colaborador comum nao abre chamados ainda; fase 2 -> return true */
+  try{ return (typeof MEU!=="undefined")&&!!MEU&&!!MEU.chamadosForno; }catch(e){ return false; }
 }
 window.chamadosColabVisivel=chamadosColabVisivel;
 
@@ -6910,7 +6910,7 @@ function chGateCard(){
   var lista=q?base.filter(function(e){return (e.nome+" "+(e.cargo||"")).toLowerCase().indexOf(q)>=0;}):base;
   var n=base.filter(function(e){return e.chamadosForno;}).length;
   var rows=lista.map(function(e){ var on=!!e.chamadosForno;
-    return '<tr><td>'+whoCell(e)+'</td><td>'+esc(store(e.lojaId).nome)+'</td><td>'+(on?'<span class="chip c-ok">Com acesso</span>':'<span class="chip c-mute">Sem acesso</span>')+'</td><td><button class="btn btn-sm '+(on?'btn-ghost':'btn-primary')+'" data-chgate="'+esc(e.id)+'" data-v="'+(on?0:1)+'">'+(on?'Remover acesso':'Dar acesso')+'</button></td></tr>';
+    return '<tr><td>'+whoCell(e)+'</td><td>'+esc(store(e.lojaId).nome)+'</td><td>'+(on?'<span class="chip c-ok">Com acesso</span>':'<span class="chip c-mute">Sem acesso</span>')+'</td><td>'+(on?'<button class="btn btn-sm btn-ghost" data-chservcfg="'+esc(e.id)+'">Serviços</button> ':'')+'<button class="btn btn-sm '+(on?'btn-ghost':'btn-primary')+'" data-chgate="'+esc(e.id)+'" data-v="'+(on?0:1)+'">'+(on?'Remover acesso':'Dar acesso')+'</button></td></tr>';
   }).join("")||'<tr><td colspan="4" class="empty">Nenhum colaborador nesta busca.</td></tr>';
   return '<div class="card"><div class="card-head"><div><h2>Acesso ao módulo Chamados</h2><p>Quem pode abrir e acompanhar chamados (coordenadores, gerentes, lideranças). Os demais colaboradores não veem o módulo. <b>'+n+'</b> com acesso.</p></div></div>'+
     '<div class="toolbar"><input class="input search" id="f-chgate" type="search" placeholder="Buscar por nome ou cargo" value="'+esc(UI.chGateBusca||"")+'" aria-label="Buscar colaborador"><span class="muted small">'+lista.length+' pessoa'+(lista.length===1?"":"s")+'</span></div>'+
@@ -6949,6 +6949,38 @@ setTimeout(function(){ try{
 }catch(e){} },0);
 
 
+
+function chServCfgModal(id){
+  var e=(typeof emp==="function")?emp(id):null; if(!e)return;
+  var C=chCatM(); var cats=C.cats||[]; var servs=C.servs||[];
+  var cur=Array.isArray(e.chamadosServicos)?e.chamadosServicos:null;
+  var byCat={}; servs.forEach(function(s){ (byCat[s.cat]=byCat[s.cat]||[]).push(s); });
+  var body='<p class="small muted" style="margin:0 0 12px">Marque os serviços que <b>'+esc(e.nome)+'</b> pode solicitar. Se não marcar nenhum, pode solicitar <b>todos</b>.</p>';
+  var any=false;
+  cats.forEach(function(cat){ var ss=byCat[cat.id]||[]; if(!ss.length)return; any=true;
+    body+='<div style="margin-bottom:12px"><div class="k" style="font-size:.66rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;margin-bottom:6px">'+esc(cat.nome)+'</div>'+
+      ss.map(function(s){ var ck=(cur===null)||cur.indexOf(s.id)>=0; return '<label class="check" style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" class="chservck" value="'+esc(s.id)+'" '+(ck?'checked':'')+'> '+esc(s.nome)+'</label>'; }).join('')+'</div>';
+  });
+  if(!any) body+='<p class="small muted">Nenhum serviço cadastrado ainda. Cadastre em Configurações.</p>';
+  modal("Serviços que "+e.nome+" pode solicitar", body, '<button class="btn btn-primary" data-chservsave="'+esc(id)+'">Salvar</button><button class="btn btn-ghost" data-close>Cancelar</button>');
+}
+document.addEventListener("click", function(ev){
+  var t=ev.target.closest&&ev.target.closest("[data-chservcfg],[data-chservsave]"); if(!t)return;
+  if(ROLE!=="rh")return;
+  if(t.dataset.chservcfg){ chServCfgModal(t.dataset.chservcfg); return; }
+  if(t.dataset.chservsave){ var id=t.dataset.chservsave; var e=(typeof emp==="function")?emp(id):null; if(!e)return;
+    var all=[].slice.call(document.querySelectorAll(".chservck"));
+    var checked=all.filter(function(x){return x.checked;}).map(function(x){return x.value;});
+    if(all.length && checked.length===all.length){ try{delete e.chamadosServicos;}catch(_){ e.chamadosServicos=null; } }
+    else { e.chamadosServicos=checked; }
+    try{ logEvento("Serviços de chamados atualizados", e.nome+" ("+(e.chamadosServicos?e.chamadosServicos.length+" serviços":"todos")+")"); }catch(_){}
+    try{ commit("Serviços de chamados · "+e.nome); }catch(_){}
+    try{ if(typeof closeModal==="function") closeModal(); }catch(_){}
+    toast("Serviços atualizados para "+e.nome);
+    return;
+  }
+});
+
 /* ============ Chamados para o perfil Gerente (Forno) ============ */
 /* identidade de "quem sou eu" para chamados: colaborador usa MEU; gerente usa o proprio cadastro */
 function chMe(){
@@ -6965,7 +6997,7 @@ function chMe(){
 window.chMe=chMe;
 function gerChamadosVisivel(){
   if(!(window.chForno&&chForno()))return true; /* fora do Forno PAGES_G nem tem a pagina */
-  return true;
+  try{ var m=chMe(); return !!(m&&m.chamadosForno); }catch(e){ return false; }
 }
 window.gerChamadosVisivel=gerChamadosVisivel;
 
