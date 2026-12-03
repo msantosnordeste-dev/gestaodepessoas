@@ -707,12 +707,13 @@ const podeAdm=k=>!R[k]||!R[k].adm||isAdmin||(R[k].com&&ehComercial());
 const soDiretoria=()=>!demo&&!!(window.PAINEL&&PAINEL.eu&&PAINEL.eu.papel==='diretoria');
 function go(r,extra){if(soDiretoria()&&!['lojanova','operacoes','precos','ajuda'].includes(r))r='lojanova';if((r==='lojanova'||r==='operacoes'||r==='precos')&&!ehDiretoria())r='visao';if(r.startsWith('loja-')){ui.loja=r.slice(5);r='loja'}if(!R[r])r='visao';if(soLista()&&r!=='lista'&&r!=='ajuda')r='lista';
   if(r==='lojanova'&&ui.route!=='lojanova'&&typeof LN!=='undefined')LN.cob=14;
-  // Raio X abre com o mês completo (do dia 1 ao último dia do mês), se o filtro ainda estiver no padrão (mês até hoje)
-  if(r==='raiox'&&ui.route!=='raiox'){const h=hoje(),m=h.slice(0,7);if(ui.f.ini===m+'-01'&&ui.f.fim===h)ui.f.fim=m+'-'+String(diasNoMes(m)).padStart(2,'0')}
+  // Raio X abre sempre com o mês completo (do dia 1 ao último dia do mês atual)
+  if(r==='raiox'&&ui.route!=='raiox')rxMesCompleto();
   ui.route=r;ui.wiz=null;ui.metaView=null;ui.fbView=null;ui.rkView=null;ui.drawer=false;Object.assign(ui,extra||{});
   const h=r==='loja'&&ui.loja?'loja-'+ui.loja:r;try{if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h)}catch(e){}
   $('#shell').classList.remove('open');render();window.scrollTo(0,0)}
-function fromHash(){const h=(location.hash||'').slice(1);if(!h)return;if(h.startsWith('loja-')){ui.loja=h.slice(5);ui.route='loja';return}if(R[h])ui.route=h}
+const rxMesCompleto=()=>{const m=hoje().slice(0,7);ui.f.ini=m+'-01';ui.f.fim=m+'-'+String(diasNoMes(m)).padStart(2,'0')};
+function fromHash(){const h=(location.hash||'').slice(1);if(!h)return;if(h.startsWith('loja-')){ui.loja=h.slice(5);ui.route='loja';return}if(R[h])ui.route=h;if(ui.route==='raiox')rxMesCompleto()}
 fromHash();
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);const cur=ui.route==='loja'?'loja-'+ui.loja:ui.route;if(h&&h!==cur)go(h)});
 
@@ -1547,7 +1548,7 @@ const ACT={
   fOpen(el){ui.open[el.dataset.v]=!ui.open[el.dataset.v];$('#drawerHost').innerHTML=drawerHtml()},
   fLojaX(el){ui.f.lojas=ui.f.lojas.filter(x=>x!==el.dataset.v);ui.f.vends=[];render()},
   fLoja(el){const um=(R[ui.route].f||[]).includes('loja1');ui.f.lojas=um?[el.dataset.v]:[...new Set(ui.f.lojas.concat(el.dataset.v))];ui.f.vends=[];render()},
-  fLimpar(){const k=ui.f;ui.f=fDef();if(ui.route==='validacao')ui.f.mesMeta=k.mesMeta;render()},
+  fLimpar(){const k=ui.f;ui.f=fDef();if(ui.route==='validacao')ui.f.mesMeta=k.mesMeta;if(ui.route==='raiox')rxMesCompleto();render()},
   mFechar(el,e){if(el.dataset.bg&&e.target!==el)return;fechar_()},
   sort(el){const k=el.dataset.k,v=el.dataset.v,s=ui.sort[k];ui.sort[k]=s&&s.k===v?{k:v,d:-s.d}:{k:v,d:['nome','completo','doc','pdv'].includes(v)?1:-1};render()},
   rxExp(el){ui.exp[el.dataset.v]=!ui.exp[el.dataset.v];render()},
