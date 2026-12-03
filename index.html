@@ -6543,7 +6543,7 @@ function chConversaFornoView(){
   var L=chListaRH();
   var selId=(UI.chRHsel&&chDe(UI.chRHsel))?UI.chRHsel:(L[0]?L[0].id:null);
   var c=selId?chDe(selId):null;
-  var head=header("Visao geral","Chamados",'<button class="btn btn-primary" data-chnovo="1">+ Abrir chamado</button>')+chViewToggle();
+  var head=header("Visao geral","Chamados",'<button class="btn" data-chvoltarlista="1">← Voltar para a lista</button> <button class="btn btn-primary" data-chnovo="1">+ Abrir chamado</button>')+chViewToggle();
   var left='<div class="card chc-left">'+chFornoFiltros(false)+'<div class="chc-list">'+(L.map(function(x){
       var ca=emp(x.colaborador_id);
       return '<div class="chc-item'+(x.id===selId?' sel':'')+'" data-chrhsel="'+x.id+'"><div class="chc-it-main"><div class="chc-it-top"><span class="ch-it-num">#'+x.numero+'</span>'+chStChip(x.status,true)+'</div><div class="ch-it-assunto">'+esc(x.assunto)+'</div><div class="ch-it-sub">'+(ca?esc(ca.nome):"Colaborador")+' · '+chHa(x.atualizado_em)+'</div></div>'+((x.ultimo_por==="colaborador"&&CH_ABERTOS.indexOf(x.status)>=0)?'<span class="ch-dot" title="Aguardando o RH"></span>':'')+'</div>';
@@ -6985,7 +6985,7 @@ alertas=function(){const a=alertasBaseCH();if(ROLE==="rh"){const v=CHAMADOS.filt
 
 /* ---- eventos ---- */
 document.addEventListener("click",async ev=>{
-  const t=ev.target.closest("[data-chnovo],[data-chabrir],[data-chver],[data-chvoltar],[data-chresponder],[data-chcancelar],[data-chnota],[data-chconfirmar],[data-chreabrir],[data-chanexo],[data-chbaixar],[data-chfiltro],[data-chrh],[data-chrhsel],[data-chcard],[data-chenv2],[data-chenviar],[data-chcadd],[data-chcdel]");if(!t)return;
+  const t=ev.target.closest("[data-chnovo],[data-chabrir],[data-chver],[data-chvoltar],[data-chresponder],[data-chcancelar],[data-chnota],[data-chconfirmar],[data-chreabrir],[data-chanexo],[data-chbaixar],[data-chfiltro],[data-chrh],[data-chrhsel],[data-chcard],[data-chvoltarlista],[data-chenv2],[data-chenviar],[data-chcadd],[data-chcdel]");if(!t)return;
   const d=t.dataset;
   if(d.chbaixar){chBaixarAnexo(d.chbaixar,d.nome);return}
   if(d.chanexo){chVerAnexo(d.chanexo,d.nome,d.mime);return}
@@ -7012,6 +7012,7 @@ document.addEventListener("click",async ev=>{
   if(d.chrh){ev.stopPropagation();chAbrirRH(d.chrh);return}
   if(d.chrhsel){UI.chRHsel=d.chrhsel;render();return}
   if(d.chcard){UI.chView="conversa";UI.chRHsel=d.chcard;render();window.scrollTo(0,0);return}
+  if(d.chvoltarlista){UI.chView="lista";render();window.scrollTo(0,0);return}
   if(d.chenv2){const _p=d.chenv2.split("|");chEnviarInline(t,_p[0],_p[1]);return}
   if(d.chenviar){const [id,st]=d.chenviar.split("|");const c=chDe(id);const tx=$("#chr-txt").value.trim(),fs=[...$("#chr-arq").files],interna=$("#chr-int").checked;
     if(!tx&&!fs.length&&!st){$("#chr-txt").focus();return}
