@@ -934,7 +934,7 @@ function rxLinha(nome,completo,doc,pdv,lojas,vid){const f=ui.f,s=vid?stats(f.ini
 const rxFmt=(k,v)=>['meta','vendas','metaAtual','ticket','preco'].includes(k)?brl(v):k==='pa'?num(v):k.startsWith('p')&&k.length===2||k==='cv'||k==='usab'?pct(v):k==='pa'?num(v):['atend','qtd','pecas','trocas','mais','menos'].includes(k)?int(v):esc(v||'');
 function rxDados(){const f=ui.f,ls=lojasSel();const cpfDe=vid=>{for(const[c,o]of Object.entries(S.cpfs))if(o.vendedorId===vid)return fmtCpf(c);return S.vend[vid]?.cpfMasc||''};
   const marca=rxLinha('BRASILEIRÍSSIMA','','','',ls,null);
-  const vids=l=>{const s=new Set();diasEntre(f.ini,f.fim).forEach(d=>Object.keys(dayAgg(l,d).by).forEach(v=>s.add(v)));mesesEntre(f.ini,f.fim).forEach(m=>{const mn=metaNorm(l,m);if(mn)Object.keys(metaDias(mn).vendTot).forEach(v=>s.add(v))});vendLoja(l).forEach(([id])=>s.add(id));return[...s].filter(id=>S.vend[id])};
+  const vids=l=>{const s=new Set();diasEntre(f.ini,f.fim).forEach(d=>Object.keys(dayAgg(l,d).by).forEach(v=>s.add(v)));mesesEntre(f.ini,f.fim).forEach(m=>{const mn=metaNorm(l,m);if(mn)Object.keys(metaDias(mn).vendTot).forEach(v=>s.add(v))});vendLoja(l).forEach(([id])=>s.add(id));return[...s].filter(id=>S.vend[id]&&!(S.vend[id].fim&&S.vend[id].fim<f.ini))};  // desligado antes do período não aparece (a venda continua no total da loja)
   const vl=(l,id)=>{const v=S.vend[id];return Object.assign(rxLinha(v.nome,v.nomeCompleto||'',cpfDe(id),v.codPdv||'',[l],id),{id,loja:l})};
   const lojas=ls.map(l=>{const x=S.lojas[l];return Object.assign(rxLinha(x.nome,x.nomeCompleto||'',x.cnpj||'',x.codPdv||'',[l],null),{id:l,filhos:()=>vids(l).map(id=>vl(l,id))})});
   return{marca,lojas,vends:()=>ls.flatMap(l=>vids(l).map(id=>vl(l,id)))}}
