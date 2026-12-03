@@ -6523,7 +6523,7 @@ window.chPrazoBadge=chPrazoBadge;
 function chAtrasados(){ return CHAMADOS.filter(function(c){return CH_ABERTOS.indexOf(c.status)>=0 && c.prazo && new Date(c.prazo).getTime()<Date.now();}); }
 
 function chViewToggle(){
-  var v=(["kanban","conversa"].indexOf(UI.chView)>=0)?UI.chView:"lista";
+  var v=(["kanban","lista"].indexOf(UI.chView)>=0)?UI.chView:"conversa";
   return '<div class="toolbar" style="margin-bottom:12px"><div class="seg" role="tablist" aria-label="Modo de visualizacao">'+
     '<button class="'+(v==="conversa"?"on":"")+'" data-chview="conversa">Conversa</button>'+'<button class="'+(v==="lista"?"on":"")+'" data-chview="lista">Lista</button>'+
     '<button class="'+(v==="kanban"?"on":"")+'" data-chview="kanban">Kanban</button>'+
@@ -6626,8 +6626,8 @@ var _Rch_orig=R.chamados;
 R.chamados=function(){
   if(!(window.chForno&&chForno())) return _Rch_orig();
   if(UI.chView==="kanban") return header("Visao geral","Chamados",'<button class="btn btn-primary" data-chnovo="1">+ Abrir chamado</button>')+chViewToggle()+'<div class="card">'+chFornoFiltros(false)+'</div>'+chKanbanForno();
-  if(UI.chView==="conversa") return chConversaFornoView();
-  return chListaFornoView();
+  if(UI.chView==="lista") return chListaFornoView();
+  return chConversaFornoView();
 };
 
 /* alterna Lista/Kanban */
