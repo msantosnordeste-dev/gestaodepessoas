@@ -5326,6 +5326,7 @@ function candRender(){
   else if(c.etapa==="cartas")acoes.push(`<button class="btn" data-cdacao="pdfbanco">Carta do banco (PDF)</button><button class="btn btn-primary" data-cdacao="admitir">Admitir (abrir ficha de registro)</button>`);
   if(["oferta","documentos","conferencia","cartas","admitido"].includes(c.etapa))acoes.unshift(`<button class="btn" data-cdacao="pdfoferta">Carta oferta (PDF)</button>`);
   if(!fim&&c.etapa!=="analise")acoes.unshift(`<button class="btn btn-ghost" data-cdacao="excluir" style="color:var(--bad)">Excluir</button>`);
+  if(!fim&&candEtapasAnteriores(c.etapa).length)acoes.unshift(`<button class="btn btn-ghost" data-cdacao="voltar">\u21ba Voltar etapa</button>`);
   modal(c.nome,`
     <div class="who"><div class="avatar" style="width:48px;height:48px">${esc(initials(c.nome))}</div><div><b>${esc(c.cargo||"")}</b><span>${c.loja_id?esc(store(c.loja_id).nome):""}</span></div><span class="chip ${et[1]}" style="margin-left:auto">${et[0]}</span></div>
     ${c.motivo&&!fim?`<div class="note"><b>Último aviso ao candidato:</b> ${esc(c.motivo)}</div>`:""}
@@ -5350,8 +5351,19 @@ async function candRemoverArquivos(id){
   const {data}=await SB.from("anexos").select("id,caminho").eq("candidato_id",id).not("caminho","is",null);
   if(data&&data.length){await SB.storage.from("anexos").remove(data.map(x=>x.caminho));await SB.from("anexos").update({caminho:null,excluido_em:new Date().toISOString(),status:"excluido"}).in("id",data.map(x=>x.id))}
 }
+const CAND_ORD={convite:0,correcao:1,analise:1,oferta:2,documentos:3,conferencia:4,cartas:5,admitido:6,excluido:6};
+const CAND_FLUXO_V=["convite","analise","oferta","documentos","conferencia","cartas"];
+function candEtapasAnteriores(et){const o=CAND_ORD[et];if(o==null||o<=0)return [];return CAND_FLUXO_V.filter(x=>CAND_ORD[x]<o);}
 async function candAcao(a,btn){
   const c=CD_RH.c;
+  if(a==="voltar"){const ops=candEtapasAnteriores(c.etapa);if(!ops.length){toast("N\u00e3o h\u00e1 etapa anterior para voltar.");return}
+    const sel=ops.map(k=>`<option value="${k}">${(CAND_ETAPAS[k]||[k])[0]}</option>`).join("");
+    modal("Voltar etapa \u00b7 "+c.nome,`<p class="small muted">Etapa atual: <b>${(CAND_ETAPAS[c.etapa]||[c.etapa])[0]}</b>. Escolha para qual etapa anterior voltar. Nada \u00e9 apagado \u2014 documentos j\u00e1 enviados continuam no processo.</p><div class="field"><label for="cd-volt-et">Voltar para</label><select class="input" id="cd-volt-et">${sel}</select></div><div class="field"><label for="cd-volt-mot">Motivo (opcional)</label><input class="input" id="cd-volt-mot" maxlength="300" placeholder="Fica registrado no hist\u00f3rico do candidato"></div>`,`<button class="btn btn-primary" data-cdacao="voltarok">Voltar etapa</button><button class="btn btn-ghost" data-close>Cancelar</button>`);return}
+  if(a==="voltarok"){const et=($("#cd-volt-et")||{}).value;if(!et){toast("Escolha a etapa.");return}
+    const mot=(($("#cd-volt-mot")||{}).value||"").trim().slice(0,300);
+    const de=(CAND_ETAPAS[c.etapa]||[c.etapa])[0],para=(CAND_ETAPAS[et]||[et])[0];
+    const comCand=["convite","correcao","oferta","documentos"].includes(et);
+    await candAtualizar({etapa:et,motivo:mot||null},"Etapa retornada",de+" \u2192 "+para+(mot?" \u00b7 "+mot:""),"Etapa voltou para "+para+(comCand?". Reenvie o link ao candidato pelo WhatsApp.":"."));return}
   if(a==="copiar"){navigator.clipboard?.writeText(candLink(c)).then(()=>toast("Link copiado"),()=>prompt("Copie o link:",candLink(c)));return}
   if(a==="novolink"){if(btn.dataset.confirm!=="1"){btn.dataset.confirm="1";btn.textContent="O link antigo para de funcionar. Confirmar?";return}
     await candAtualizar({token:novoToken(),token_expira:new Date(Date.now()+30*864e5).toISOString()},"Novo link gerado","","Novo link gerado. Envie pelo WhatsApp.");return}
