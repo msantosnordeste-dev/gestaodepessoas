@@ -6185,12 +6185,12 @@ R.meuschamados=()=>{
     return header("Meu espaço","Chamado #"+c.numero,`<button class="btn" data-chvoltar="1">← Meus chamados</button>`)+CH_CSS+`<div class="card">
       <div class="ch-hd-top"><span class="ch-hd-num">#${c.numero}</span><h2>${esc(c.assunto)}</h2></div><div class="ch-hd-grid"><div><span class="k">Status</span>${chStChip(c.status,true)}</div>${c.prazo?`<div><span class="k">Prazo</span>${chPrazoBadge(c)||`<span class="chip c-mute">${chQuando(c.prazo)}</span>`}</div>`:""}<div><span class="k">Categoria</span><b>${esc(c.categoria)}</b></div><div><span class="k">Responsável</span><b>${c.responsavel_nome?esc(c.responsavel_nome):"a definir"}</b></div><div><span class="k">Aberto em</span><b>${chQuando(c.criado_em)}</b></div></div>
       ${c.status==="aguardando_colaborador"?`<div class="note" style="margin-top:12px">O RH precisa de uma informação sua para continuar. Responda abaixo.</div>`:""}
-      ${chThreadHTML(c,true)}
-      ${c.status==="resolvido"?`<div class="note"><b>O RH marcou este chamado como resolvido.</b> Ficou resolvido para você?
+      ${chThreadHTML(c,chSouDono(c))}
+      ${(c.status==="resolvido"&&chSouDono(c))?`<div class="note"><b>O RH marcou este chamado como resolvido.</b> Ficou resolvido para você?
         <div class="ch-estrelas" role="radiogroup" aria-label="Nota do atendimento" style="margin:10px 0">${[1,2,3,4,5].map(n=>`<button type="button" data-chnota="${n}" aria-label="${n} de 5" class="${(UI.chNota||0)>=n?"on":""}">★</button>`).join("")}</div>
         <textarea class="input" id="ch-aval" rows="2" placeholder="Comentário sobre o atendimento (opcional)"></textarea>
         <div class="tabs-inline" style="margin-top:10px"><button class="btn btn-primary" data-chconfirmar="${c.id}">Sim, confirmar e fechar</button><button class="btn" data-chreabrir="${c.id}">Não, reabrir</button></div></div>`:""}
-      ${aberto?`<div class="ch-bar"><label class="ch-attach" title="Anexar arquivo">📎<input type="file" id="ch-arq" multiple accept="application/pdf,image/*" aria-label="Anexar arquivos"></label><textarea class="input" id="ch-resp" rows="1" placeholder="Escreva uma mensagem"></textarea><button class="ch-send" data-chresponder="${c.id}" title="Enviar" aria-label="Enviar">➤</button></div><div style="text-align:right;margin-top:8px"><button class="btn btn-sm btn-ghost" data-chcancelar="${c.id}">Cancelar chamado</button></div>`:""}
+      ${aberto?`<div class="ch-bar"><label class="ch-attach" title="Anexar arquivo">📎<input type="file" id="ch-arq" multiple accept="application/pdf,image/*" aria-label="Anexar arquivos"></label><textarea class="input" id="ch-resp" rows="1" placeholder="Escreva uma mensagem"></textarea><button class="ch-send" data-chresponder="${c.id}" title="Enviar" aria-label="Enviar">➤</button></div><div style="text-align:right;margin-top:8px">${chSouDono(c)?`<button class="btn btn-sm btn-ghost" data-chcancelar="${c.id}">Cancelar chamado</button>`:""}</div>`:""}
       ${["fechado","cancelado"].includes(c.status)?`<p class="small muted">Chamado ${c.status==="fechado"?"fechado em "+chQuando(c.fechado_em)+(c.nota?" · sua nota: "+"★".repeat(c.nota):""):"cancelado"}. Precisa de mais alguma coisa? Abra um novo chamado.</p>`:""}</div>`;
   }
   const _mab=c=>!["fechado","cancelado"].includes(c.status);const _mt=UI.chMeuTab||"abertos";const _mall=CHAMADOS.slice().sort((a,b)=>(CH_ABERTOS.includes(b.status)||b.status==="resolvido")-(CH_ABERTOS.includes(a.status)||a.status==="resolvido")||String(b.atualizado_em).localeCompare(String(a.atualizado_em)));const _mnab=_mall.filter(_mab).length,_mnfe=_mall.length-_mnab;const l=_mall.filter(c=>_mt==="todos"?true:_mt==="fechados"?!_mab(c):_mab(c));
@@ -6538,6 +6538,7 @@ function chFornoFiltros(withSeg){
 }
 
 /* --- Lista (Forno): igual a padrao + coluna Prazo + KPI de atrasados + toggle --- */
+function chSouDono(c){try{var m=(window.chMe&&chMe())||(typeof MEU!=="undefined"?MEU:null);var id=m&&m.id;if(!id)return true;return String(c.colaborador_id)===String(id);}catch(e){return true;}}
 function chConversaFornoView(){
   var L=chListaRH();
   var selId=(UI.chRHsel&&chDe(UI.chRHsel))?UI.chRHsel:(L[0]?L[0].id:null);
@@ -6553,8 +6554,8 @@ function chConversaFornoView(){
     var e=emp(c.colaborador_id); var aberto=CH_ABERTOS.indexOf(c.status)>=0;
     var rhs=[...new Set((typeof USUARIOS!=="undefined"?USUARIOS:[]).filter(function(u){return u.perfil==="rh"&&u.ativo;}).map(function(u){return u.nome;}).concat(c.responsavel_nome?[c.responsavel_nome]:[]))];
     var apo=(c.apoio||[]);
-    var cand=[...new Set((typeof USUARIOS!=="undefined"?USUARIOS:[]).filter(function(u){return (u.perfil==="rh"||u.perfil==="gerente")&&u.ativo;}).map(function(u){return u.nome;}))].filter(function(n){return n!==c.responsavel_nome&&!apo.some(function(a){return (a.nome||a)===n;});});
-    var apoioHtml='<div class="chc-apoio"><span class="k">Apoio</span><div class="apoio-list">'+(apo.length?apo.map(function(a){var nm=(a.nome||a);return '<span class="apoio-chip">'+esc(nm)+'<button class="apoio-x" title="Remover" onclick="chApoioDel(&quot;'+c.id+'&quot;,&quot;'+esc(nm)+'&quot;)">\u00d7</button></span>';}).join(""):'<span class="small muted">ninguém ainda</span>')+'</div><select class="input apoio-add" title="Adicionar pessoa de apoio" onchange="chApoioAdd(&quot;'+c.id+'&quot;,this.value);this.selectedIndex=0"><option value="">+ Adicionar apoio</option>'+cand.map(function(n){return '<option>'+esc(n)+'</option>';}).join("")+'</select></div>';
+    var _seen={};var cand=(typeof USUARIOS!=="undefined"?USUARIOS:[]).filter(function(u){return u.ativo&&u.nome;}).map(function(u){return {nome:u.nome,vinculo:u.colaborador_id||""};}).filter(function(o){if(o.nome===c.responsavel_nome)return false;if(apo.some(function(a){return (a.vinculo&&o.vinculo&&a.vinculo===o.vinculo)||((a.nome||a)===o.nome);}))return false;var k=o.vinculo||("n:"+o.nome);if(_seen[k])return false;_seen[k]=1;return true;});
+    var apoioHtml='<div class="chc-apoio"><span class="k">Apoio</span><div class="apoio-list">'+(apo.length?apo.map(function(a){var nm=(a.nome||a);var key=(a.vinculo||nm);return '<span class="apoio-chip">'+esc(nm)+'<button class="apoio-x" title="Remover" onclick="chApoioDel(&quot;'+c.id+'&quot;,&quot;'+esc(key)+'&quot;)">\u00d7</button></span>';}).join(""):'<span class="small muted">ninguém ainda</span>')+'</div><select class="input apoio-add" title="Adicionar pessoa de apoio" onchange="chApoioAdd(&quot;'+c.id+'&quot;,this.value,this.options[this.selectedIndex].text);this.selectedIndex=0"><option value="">+ Adicionar apoio</option>'+cand.map(function(o){return '<option value="'+esc(o.vinculo)+'">'+esc(o.nome)+'</option>';}).join("")+'</select></div>';
     right='<div class="card chc-right"><div class="ch-hd-top"><span class="ch-hd-num">#'+c.numero+'</span><h2>'+esc(c.assunto)+'</h2></div><div class="ch-hd-grid"><div><span class="k">Status</span>'+chStChip(c.status,true)+'</div>'+(c.prazo?'<div><span class="k">Prazo</span>'+(chPrazoBadge(c)||'<span class="chip c-mute">'+chQuando(c.prazo)+'</span>')+'</div>':'')+'<div><span class="k">Categoria</span><b>'+esc(c.categoria)+'</b></div><div><span class="k">Solicitante</span><b>'+(e?esc(e.nome):"—")+'</b></div><div><span class="k">Responsável</span><select class="input" id="chr-resp" style="max-width:220px" onchange="chTransferir(&quot;'+c.id+'&quot;,this.value)" title="Transferir para outro atendente"><option value="">—</option>'+rhs.map(function(n){return '<option '+(n===c.responsavel_nome?'selected':'')+'>'+esc(n)+'</option>';}).join("")+'</select></div></div>'+apoioHtml+chThreadHTML(c,false)+(aberto?('<div class="ch-bar"><label class="ch-attach" title="Anexar">📎<input type="file" id="chr-arq" multiple accept="application/pdf,image/*"></label><textarea class="input" id="chr-txt" rows="1" placeholder="Responder ao colaborador"></textarea><button class="ch-send" data-chenv2="'+c.id+'|" title="Enviar" aria-label="Enviar">➤</button></div><div class="chc-acts"><label class="check"><input type="checkbox" id="chr-int"> Nota interna (o colaborador não vê)</label><button class="btn btn-sm" data-chenv2="'+c.id+'|aguardando_colaborador">Enviar e aguardar</button><button class="btn btn-sm btn-primary" data-chenv2="'+c.id+'|resolvido">Enviar e resolver</button></div>'):'<p class="small muted" style="margin-top:10px">Chamado '+(c.status==="fechado"?"fechado":(c.status==="cancelado"?"cancelado":"encerrado"))+'.</p>')+'</div>';
   }
   return head+'<div class="chc-split">'+left+right+'</div>';
@@ -6577,19 +6578,19 @@ async function chTransferir(id,nome){
   if(typeof logEvento==="function")logEvento("Chamado transferido","#"+c.numero+": "+(cur||"a definir")+" \u2192 "+(nome||"a definir"));
   await carregarChamados();render();toast("Atendente alterado para "+(nome||"a definir"));
 }
-async function chApoioAdd(id,nome){
-  if(!nome)return;var c=chDe(id);if(!c)return;var ap=(c.apoio||[]).slice();
-  if(ap.some(function(a){return (a.nome||a)===nome;}))return;
-  ap.push({nome:nome});
+async function chApoioAdd(id,vinculo,nome){
+  nome=(nome||"").trim();if(!nome)return;var c=chDe(id);if(!c)return;var ap=(c.apoio||[]).slice();
+  if(ap.some(function(a){return (vinculo&&a.vinculo&&a.vinculo===vinculo)||((a.nome||a)===nome);}))return;
+  ap.push({nome:nome,vinculo:vinculo||null});
   await SB.from("chamados").update({apoio:ap}).eq("id",id);
   if(typeof logEvento==="function")logEvento("Apoio adicionado","#"+c.numero+": "+nome);
   await carregarChamados();render();toast(nome+" entrou como apoio");
 }
-async function chApoioDel(id,nome){
-  var c=chDe(id);if(!c)return;var ap=(c.apoio||[]).filter(function(a){return (a.nome||a)!==nome;});
+async function chApoioDel(id,key){
+  var c=chDe(id);if(!c)return;var ap=(c.apoio||[]).filter(function(a){return !((a.vinculo&&a.vinculo===key)||((a.nome||a)===key));});
   await SB.from("chamados").update({apoio:ap}).eq("id",id);
-  if(typeof logEvento==="function")logEvento("Apoio removido","#"+c.numero+": "+nome);
-  await carregarChamados();render();toast(nome+" saiu do apoio");
+  if(typeof logEvento==="function")logEvento("Apoio removido","#"+c.numero);
+  await carregarChamados();render();toast("Apoio removido");
 }
 function chListaFornoView(){
   var L=chListaRH();
@@ -6605,7 +6606,7 @@ function chListaFornoView(){
     '<div class="card kpi"><span class="lbl">Aguardando o RH</span><span class="val num">'+chPendRH()+'</span><span class="sub">ultima mensagem e do colaborador</span></div>'+
     '<div class="card kpi"><span class="lbl">Atrasados</span><span class="val num'+(atr?' c-bad-text':'')+'" '+(atr?'style="color:var(--bad)"':'')+'>'+atr+'</span><span class="sub">passaram do prazo (SLA)</span></div>'+
     '<div class="card kpi"><span class="lbl">Nota do atendimento</span><span class="val num">'+(media?media.toLocaleString("pt-BR",{maximumFractionDigits:1})+" ★":"—")+'</span><span class="sub">'+notas.length+' avaliac'+(notas.length===1?"ao":"oes")+'</span></div></div>';
-  var rows=L.map(function(c){var e=emp(c.colaborador_id);var ab=CH_ABERTOS.indexOf(c.status)>=0;var atr=ab&&c.prazo&&new Date(c.prazo).getTime()<Date.now();var read=!(c.ultimo_por==="colaborador"&&ab);var fmt=function(d){return new Date(d).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});};var prz=c.prazo?((atr?"Atrasado \u00b7 ":"Prazo: ")+fmt(c.prazo)):"sem prazo";var resp=(PERFIL&&PERFIL.nome&&c.responsavel_nome===PERFIL.nome)?'<b>Voc\u00ea \u00e9 o respons\u00e1vel</b>':(c.responsavel_nome?('Resp.: '+esc(c.responsavel_nome)):'a definir');var n=(typeof chMsgs==="function")?chMsgs(c.id).length:0;var apoio=(c.apoio&&c.apoio.length)?('<div class="sl-apoio">'+c.apoio.slice(0,3).map(function(a){return '<div class="avatar" style="background:var(--brand)">'+esc(initials(a.nome||a||""))+'</div>';}).join("")+(c.apoio.length>3?'<span class="sl-more">+'+(c.apoio.length-3)+'</span>':'')+'</div>'):'';return '<div class="sl-row" data-chrh="'+c.id+'">'+'<div class="sl-dot '+(read?'read':'')+'"></div>'+'<div class="sl-id"><div class="avatar">'+esc(e?initials(e.nome):"?")+'</div><span class="num">#'+c.numero+'</span></div>'+'<div class="sl-req"><b>'+(e?esc(e.nome):"Colaborador")+'</b><span>'+(e&&e.cargo?esc(e.cargo):"")+'</span><span>'+(e?esc(store(e.lojaId).nome):"")+'</span></div>'+'<div class="sl-sub"><div class="as">'+esc(c.assunto)+'</div><div class="meta">Aberto em '+fmt(c.criado_em)+' ('+chHa(c.criado_em)+')</div><div class="resp">Assunto: '+esc(c.categoria)+' \u2014 '+resp+'</div></div>'+'<div class="sl-meta"><div class="prz '+(atr?'atr':'')+'">'+prz+'</div><div class="row2">'+chStChip(c.status)+'<span class="cnt">'+n+'</span></div>'+apoio+'</div>'+'<div class="sl-go">\u203a</div></div>';}).join("")||'<div class="empty" style="padding:24px 8px">'+(CHAMADOS.length?"Nenhum chamado com esses filtros.":"Nenhum chamado ainda. Os colaboradores abrem pelo Meu espaco.")+'</div>';
+  var rows=L.map(function(c){var e=emp(c.colaborador_id);var ab=CH_ABERTOS.indexOf(c.status)>=0;var atr=ab&&c.prazo&&new Date(c.prazo).getTime()<Date.now();var read=!(c.ultimo_por==="colaborador"&&ab);var fmt=function(d){return new Date(d).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});};var prz=c.prazo?((atr?"Atrasado \u00b7 ":"Prazo: ")+fmt(c.prazo)):"sem prazo";var resp=(PERFIL&&PERFIL.nome&&c.responsavel_nome===PERFIL.nome)?'<b>Voc\u00ea \u00e9 o respons\u00e1vel</b>':(c.responsavel_nome?('Resp.: '+esc(c.responsavel_nome)):'a definir');var n=(typeof chMsgs==="function")?chMsgs(c.id).length:0;var apoio=(c.apoio&&c.apoio.length)?('<div class="sl-apoio">'+c.apoio.slice(0,3).map(function(a){return '<div class="avatar" style="background:var(--brand)">'+esc(initials(a.nome||a||""))+'</div>';}).join("")+(c.apoio.length>3?'<span class="sl-more">+'+(c.apoio.length-3)+'</span>':'')+'</div>'):'';return '<div class="sl-row" data-chcard="'+c.id+'">'+'<div class="sl-dot '+(read?'read':'')+'"></div>'+'<div class="sl-id"><div class="avatar">'+esc(e?initials(e.nome):"?")+'</div><span class="num">#'+c.numero+'</span></div>'+'<div class="sl-req"><b>'+(e?esc(e.nome):"Colaborador")+'</b><span>'+(e&&e.cargo?esc(e.cargo):"")+'</span><span>'+(e?esc(store(e.lojaId).nome):"")+'</span></div>'+'<div class="sl-sub"><div class="as">'+esc(c.assunto)+'</div><div class="meta">Aberto em '+fmt(c.criado_em)+' ('+chHa(c.criado_em)+')</div><div class="resp">Assunto: '+esc(c.categoria)+' \u2014 '+resp+'</div></div>'+'<div class="sl-meta"><div class="prz '+(atr?'atr':'')+'">'+prz+'</div><div class="row2">'+chStChip(c.status)+'<span class="cnt">'+n+'</span></div>'+apoio+'</div>'+'<div class="sl-go">\u203a</div></div>';}).join("")||'<div class="empty" style="padding:24px 8px">'+(CHAMADOS.length?"Nenhum chamado com esses filtros.":"Nenhum chamado ainda. Os colaboradores abrem pelo Meu espaco.")+'</div>';
   return header("Visao geral","Chamados",'<button class="btn btn-primary" data-chnovo="1">+ Abrir chamado</button>')+chViewToggle()+kpis+
     '<div class="card">'+chFornoFiltros(true)+'<div class="toolbar" style="padding-top:0"><span class="muted small">'+L.length+' chamado'+(L.length===1?"":"s")+'</span></div>'+
     '<div class="sl-list">'+rows+'</div></div>';
@@ -6832,7 +6833,7 @@ document.addEventListener("change", async function(ev){
 /* ============ Gate de acesso ao modulo Chamados (Forno) ============ */
 function chamadosColabVisivel(){
   if(!(window.chForno&&chForno()))return true; /* fora do Forno: comportamento inalterado */
-  try{ return (typeof MEU!=="undefined")&&!!MEU&&!!MEU.chamadosForno; }catch(e){ return false; }
+  try{ return (((typeof MEU!=="undefined")&&!!MEU&&!!MEU.chamadosForno)||(typeof CHAMADOS!=="undefined"&&CHAMADOS.length>0)); }catch(e){ return false; }
 }
 window.chamadosColabVisivel=chamadosColabVisivel;
 
@@ -6899,7 +6900,7 @@ function chMe(){
 window.chMe=chMe;
 function gerChamadosVisivel(){
   if(!(window.chForno&&chForno()))return true; /* fora do Forno PAGES_G nem tem a pagina */
-  try{ var m=chMe(); return !!(m&&m.chamadosForno); }catch(e){ return false; }
+  try{ var m=chMe(); return !!(m&&(m.chamadosForno||(typeof CHAMADOS!=="undefined"&&CHAMADOS.length))); }catch(e){ return false; }
 }
 window.gerChamadosVisivel=gerChamadosVisivel;
 
@@ -6926,7 +6927,7 @@ if(typeof carregarChamados==="function"){
   var _carregarChamados_ger=carregarChamados;
   carregarChamados=async function(){
     try{
-      if(ROLE==="gerente" && window.chForno && chForno() && chMe() && chMe().chamadosForno && SB && SESSION){
+      if(ROLE==="gerente" && window.chForno && chForno() && chMe() && SB && SESSION){
         var c=await SB.from("chamados").select("*").order("atualizado_em",{ascending:false}).limit(3000);
         var m=await SB.from("chamados_msgs").select("*").order("em").limit(30000);
         if(!c.error)CHAMADOS=c.data||[]; if(!m.error)CHMSG=m.data||[];
@@ -6983,7 +6984,7 @@ alertas=function(){const a=alertasBaseCH();if(ROLE==="rh"){const v=CHAMADOS.filt
 
 /* ---- eventos ---- */
 document.addEventListener("click",async ev=>{
-  const t=ev.target.closest("[data-chnovo],[data-chabrir],[data-chver],[data-chvoltar],[data-chresponder],[data-chcancelar],[data-chnota],[data-chconfirmar],[data-chreabrir],[data-chanexo],[data-chbaixar],[data-chfiltro],[data-chrh],[data-chrhsel],[data-chenv2],[data-chenviar],[data-chcadd],[data-chcdel]");if(!t)return;
+  const t=ev.target.closest("[data-chnovo],[data-chabrir],[data-chver],[data-chvoltar],[data-chresponder],[data-chcancelar],[data-chnota],[data-chconfirmar],[data-chreabrir],[data-chanexo],[data-chbaixar],[data-chfiltro],[data-chrh],[data-chrhsel],[data-chcard],[data-chenv2],[data-chenviar],[data-chcadd],[data-chcdel]");if(!t)return;
   const d=t.dataset;
   if(d.chbaixar){chBaixarAnexo(d.chbaixar,d.nome);return}
   if(d.chanexo){chVerAnexo(d.chanexo,d.nome,d.mime);return}
@@ -7009,6 +7010,7 @@ document.addEventListener("click",async ev=>{
   if(d.chfiltro){UI.chFiltro=d.chfiltro;render();return}
   if(d.chrh){ev.stopPropagation();chAbrirRH(d.chrh);return}
   if(d.chrhsel){UI.chRHsel=d.chrhsel;render();return}
+  if(d.chcard){UI.chView="conversa";UI.chRHsel=d.chcard;render();window.scrollTo(0,0);return}
   if(d.chenv2){const _p=d.chenv2.split("|");chEnviarInline(t,_p[0],_p[1]);return}
   if(d.chenviar){const [id,st]=d.chenviar.split("|");const c=chDe(id);const tx=$("#chr-txt").value.trim(),fs=[...$("#chr-arq").files],interna=$("#chr-int").checked;
     if(!tx&&!fs.length&&!st){$("#chr-txt").focus();return}
