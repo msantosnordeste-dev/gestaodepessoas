@@ -6202,7 +6202,7 @@ R.meuschamados=()=>{
 };
 
 /* ================= Chamados v2 — ambiente Forno ================= */
-function chForno(){ try{ return !!(window.marcaAtual && window.marcaAtual()==="mariposa"); }catch(e){ return false; } }
+function chForno(){ return true; } /* modulo de chamados ativo para todas as marcas (Forno e Brasileirissima). Cor/identidade continua via data-marca. */
 function chMarca(){ try{ return (window.marcaAtual && window.marcaAtual())||"default"; }catch(e){ return "default"; } }
 var CH_TIPOS=[["informativo","Texto informativo (sem resposta)"],["texto","Texto curto"],["textao","Texto longo"],["numero","Número inteiro"],["moeda","Valor (R$)"],["data","Data"],["datahora","Data e hora"],["lista","Lista suspensa"],["opcao","Opções (escolha uma)"],["unidade","Unidade / loja"],["arquivo","Anexo (arquivo)"]];
 function chTipoNome(t){ var x=CH_TIPOS.find(function(a){return a[0]===t;}); return x?x[1]:t; }
@@ -6214,7 +6214,7 @@ function chCatM(){
   if(!ST.cfg) ST.cfg={};
   if(!ST.cfg.chamadosCat) ST.cfg.chamadosCat={};
   var m=chMarca();
-  if(!ST.cfg.chamadosCat[m]) ST.cfg.chamadosCat[m]= (m==="mariposa"? chSeedForno() : {deps:[],cats:[],servs:[]});
+  if(!ST.cfg.chamadosCat[m]) ST.cfg.chamadosCat[m]= chSeedForno();
   var c=ST.cfg.chamadosCat[m];
   c.deps=c.deps||[]; c.cats=c.cats||[]; c.servs=c.servs||[];
   return c;
@@ -6898,7 +6898,7 @@ document.addEventListener("change", async function(ev){
 /* ============ Gate de acesso ao modulo Chamados (Forno) ============ */
 function chamadosColabVisivel(){
   if(!(window.chForno&&chForno()))return true; /* fora do Forno: comportamento inalterado */
-  try{ return (((typeof MEU!=="undefined")&&!!MEU&&!!MEU.chamadosForno)||(typeof CHAMADOS!=="undefined"&&CHAMADOS.length>0)); }catch(e){ return false; }
+  return true;
 }
 window.chamadosColabVisivel=chamadosColabVisivel;
 
@@ -6965,7 +6965,7 @@ function chMe(){
 window.chMe=chMe;
 function gerChamadosVisivel(){
   if(!(window.chForno&&chForno()))return true; /* fora do Forno PAGES_G nem tem a pagina */
-  try{ var m=chMe(); return !!(m&&(m.chamadosForno||(typeof CHAMADOS!=="undefined"&&CHAMADOS.length))); }catch(e){ return false; }
+  return true;
 }
 window.gerChamadosVisivel=gerChamadosVisivel;
 
