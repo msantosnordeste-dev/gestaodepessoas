@@ -6193,9 +6193,10 @@ R.meuschamados=()=>{
       ${aberto?`<div class="ch-bar"><label class="ch-attach" title="Anexar arquivo">📎<input type="file" id="ch-arq" multiple accept="application/pdf,image/*" aria-label="Anexar arquivos"></label><textarea class="input" id="ch-resp" rows="1" placeholder="Escreva uma mensagem"></textarea><button class="ch-send" data-chresponder="${c.id}" title="Enviar" aria-label="Enviar">➤</button></div><div style="text-align:right;margin-top:8px"><button class="btn btn-sm btn-ghost" data-chcancelar="${c.id}">Cancelar chamado</button></div>`:""}
       ${["fechado","cancelado"].includes(c.status)?`<p class="small muted">Chamado ${c.status==="fechado"?"fechado em "+chQuando(c.fechado_em)+(c.nota?" · sua nota: "+"★".repeat(c.nota):""):"cancelado"}. Precisa de mais alguma coisa? Abra um novo chamado.</p>`:""}</div>`;
   }
-  const l=CHAMADOS.slice().sort((a,b)=>(CH_ABERTOS.includes(b.status)||b.status==="resolvido")-(CH_ABERTOS.includes(a.status)||a.status==="resolvido")||String(b.atualizado_em).localeCompare(String(a.atualizado_em)));
+  const _mab=c=>!["fechado","cancelado"].includes(c.status);const _mt=UI.chMeuTab||"abertos";const _mall=CHAMADOS.slice().sort((a,b)=>(CH_ABERTOS.includes(b.status)||b.status==="resolvido")-(CH_ABERTOS.includes(a.status)||a.status==="resolvido")||String(b.atualizado_em).localeCompare(String(a.atualizado_em)));const _mnab=_mall.filter(_mab).length,_mnfe=_mall.length-_mnab;const l=_mall.filter(c=>_mt==="todos"?true:_mt==="fechados"?!_mab(c):_mab(c));
   return header("Meu espaço","Chamados",`<button class="btn btn-primary" ${(window.chForno&&chForno())?'data-chnovo="1"':'disabled title="Em implantação"'}>+ Abrir chamado</button>`)+CH_CSS+`${(window.chForno&&chForno())?'':'<div class="note" style="margin-bottom:14px"><b>Chamados em implantação.</b> Em breve você poderá abrir chamados para o RH por aqui. Até lá, fale com o RH pelos canais de sempre.</div>'}<div class="card">
     <p class="small muted" style="margin:0 0 12px">Dúvidas e pedidos para o RH: folha, férias, ponto, benefícios, documentos. Você acompanha a resposta por aqui.</p>
+    <div class="toolbar"><div class="seg" role="tablist">${[["abertos","Abertos ("+_mnab+")"],["fechados","Fechados ("+_mnfe+")"],["todos","Todos ("+_mall.length+")"]].map(([k,t])=>`<button class="${_mt===k?"on":""}" data-chmeutab="${k}">${t}</button>`).join("")}</div></div>
     <div class="ch-lista">${l.map(c=>`<div class="ch-item" data-chver="${c.id}">${chNovidade(c)?`<span class="ch-dot" title="Resposta nova"></span>`:""}<div class="ch-it-main"><div class="ch-it-top"><span class="ch-it-num">#${c.numero}</span>${chStChip(c.status,true)}<span class="chip c-cat">${esc(c.categoria)}</span></div><div class="ch-it-assunto">${esc(c.assunto)}</div><div class="ch-it-sub">atualizado ${chHa(c.atualizado_em)}${c.responsavel_nome?` · ${esc(c.responsavel_nome)}`:""}</div></div>${c.prazo&&typeof chPrazoBadge==="function"?`<div class="ch-it-meta">${chPrazoBadge(c)}</div>`:""}<span class="ch-it-go">›</span></div>`).join("")||`<p class="empty" style="padding:20px 8px"><b>Você ainda não abriu nenhum chamado.</b><br>Use + Abrir chamado.</p>`}</div></div>`;
 };
 
@@ -6886,11 +6887,12 @@ if(typeof carregarChamados==="function"){
 document.addEventListener("click", async function(ev){
   if(!(ROLE==="gerente" && window.chForno && chForno()))return;
   var me=chMe(); if(!me||!me.chamadosForno)return;
-  var t=ev.target.closest&&ev.target.closest("[data-chnovo],[data-chver],[data-chvoltar],[data-chnota],[data-chresponder],[data-chcancelar],[data-chconfirmar],[data-chreabrir]");
+  var t=ev.target.closest&&ev.target.closest("[data-chnovo],[data-chver],[data-chvoltar],[data-chnota],[data-chresponder],[data-chcancelar],[data-chconfirmar],[data-chreabrir],[data-chmeutab]");
   if(!t)return; var d=t.dataset;
   if(d.chnovo){ (window.chForno&&chForno()?chNovoFormForno():chNovoForm()); return; }
   if(d.chver){ UI.chAberto=d.chver; UI.chNota=0; render(); window.scrollTo(0,0); return; }
   if(d.chvoltar){ UI.chAberto=null; render(); return; }
+  if(d.chmeutab){ UI.chMeuTab=d.chmeutab; render(); return; }
   if(d.chnota){ UI.chNota=+d.chnota; document.querySelectorAll("[data-chnota]").forEach(function(b){b.classList.toggle("on",+b.dataset.chnota<=UI.chNota);}); return; }
   if(d.chresponder){ var c=chDe(d.chresponder); var el=$("#ch-resp"); var tx=(el&&el.value||"").trim(); var fs=[...($("#ch-arq")||{files:[]}).files]; if(!tx&&!fs.length){if(el)el.focus();return;} t.disabled=true; if(await chMensagem(c,tx,fs)){ await carregarChamados(); render(); toast("Mensagem enviada"); } else t.disabled=false; return; }
   var acao=d.chcancelar?"cancelar":d.chconfirmar?"confirmar":d.chreabrir?"reabrir":"";
