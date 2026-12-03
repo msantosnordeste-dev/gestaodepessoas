@@ -12273,7 +12273,7 @@ new MutationObserver(()=>{
 (function drAvisoEntrada(){let n=0;const iv=setInterval(()=>{n++;const app=document.querySelector(".app");
   if(app&&!app.classList.contains("gated")&&typeof PERFIL!=="undefined"&&PERFIL){clearInterval(iv);
     const pre=DR_PREF+drUsuario()+"|";const l=drLS.chaves().filter(k=>k.startsWith(pre)).map(k=>drLS.get(k)).filter(r=>r&&r.em&&Date.now()-r.em<DR_VIDA);
-    if(l.length&&typeof toast==="function"){const t=[...new Set(l.map(r=>r.titulo))].slice(0,3).join(", ");toast(`Rascunho guardado: ${t}. Abra o formulário para continuar de onde parou.`)}}
+    if(l.length&&typeof toast==="function"){const t=[...new Set(l.map(r=>r.titulo))].slice(0,3).join(", ");void 0}}
   if(n>90)clearInterval(iv)},2000)})();
 
 /* ============ Localização do acesso (transparente · LGPD) ============
