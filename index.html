@@ -3552,7 +3552,8 @@ async function carregarMensagens(){
 function ligarTempoReal(){
   if(RT||!SB)return;
   const at=()=>{clearTimeout(RT_T);RT_T=setTimeout(()=>atualizarPeriodico(),700)};
-  RT=SB.channel("gp-correio").on("postgres_changes",{event:"*",schema:"public",table:"solicitacoes"},at).on("postgres_changes",{event:"*",schema:"public",table:"mensagens"},at).on("postgres_changes",{event:"*",schema:"public",table:"anexos"},at).on("postgres_changes",{event:"*",schema:"public",table:"candidatos"},at).on("postgres_changes",{event:"*",schema:"public",table:"planos_acao"},at).on("postgres_changes",{event:"*",schema:"public",table:"planos_acao_eventos"},at).on("postgres_changes",{event:"*",schema:"public",table:"chamados"},at).on("postgres_changes",{event:"*",schema:"public",table:"chamados_msgs"},at).subscribe();
+  const premAt=()=>{clearTimeout(window.__PREM_RT_T);window.__PREM_RT_T=setTimeout(()=>{try{if(typeof window.__PREM_RECARREGAR==="function")window.__PREM_RECARREGAR()}catch(e){}},800)};
+  RT=SB.channel("gp-correio").on("postgres_changes",{event:"*",schema:"public",table:"solicitacoes"},at).on("postgres_changes",{event:"*",schema:"public",table:"mensagens"},at).on("postgres_changes",{event:"*",schema:"public",table:"anexos"},at).on("postgres_changes",{event:"*",schema:"public",table:"candidatos"},at).on("postgres_changes",{event:"*",schema:"public",table:"planos_acao"},at).on("postgres_changes",{event:"*",schema:"public",table:"planos_acao_eventos"},at).on("postgres_changes",{event:"*",schema:"public",table:"chamados"},at).on("postgres_changes",{event:"*",schema:"public",table:"chamados_msgs"},at).on("postgres_changes",{event:"*",schema:"public",table:"premiacoes_conferencia"},premAt).on("postgres_changes",{event:"*",schema:"public",table:"premiacoes_lojas_periodo"},premAt).on("postgres_changes",{event:"*",schema:"public",table:"premiacoes_periodos"},premAt).subscribe();
 }
 function resultadoMov(m,e){
   if(m.tipo!=="avaliacao"||!m.av)return "";
@@ -8474,7 +8475,7 @@ const PERFIS={
 const ACOES=[["verRes","Ver resultados"],["verAprov","Ver aprovações"],["acompanhar","Acompanhar andamento"],["aprovar","Aprovar equipe"],["aprovarGer","Aprovar gerente"],["lancar","Importar no Swile"],["verHist","Ver histórico"],["conferir","Conferir a apuração da loja (gerente)"],["verSup","Ver prêmio da supervisão e gestão"],["regras","Editar regras"]];
 const PERM={
   rh:{verSup:true,verRes:true,verAprov:true,acompanhar:true,aprovar:true,aprovarGer:true,lancar:true,verHist:true,regras:true},
-  supervisora:{verSup:true,verRes:false,verAprov:true,acompanhar:false,aprovar:false,aprovarGer:false,lancar:false,verHist:false,regras:false},
+  supervisora:{verSup:true,verRes:false,verAprov:true,acompanhar:false,aprovar:false,aprovarGer:true,lancar:false,verHist:false,regras:false},
   gestora:{verSup:true,verRes:true,verAprov:true,acompanhar:true,aprovar:false,aprovarGer:false,lancar:false,verHist:true,regras:false},
   gerente:{conferir:true,verSup:false,verRes:true,verAprov:false,acompanhar:false,aprovar:false,aprovarGer:false,lancar:false,verHist:true,regras:false}
 };
@@ -8487,7 +8488,7 @@ const LOTES=LOJAS.map(l=>({id:"L"+l.id,comp:COMP,lojaId:l.id,status:"aguardando"
 const ajL=(L,tipo)=>(L.correcoes||[]).filter(c=>c.status==="aceita"&&(!tipo||(tipo==="gr"?c.pid==="ger":c.pid!=="ger"))).reduce((s,c)=>s+(c.real-c.apurado),0);
 const corrAbertas=(L,tipo)=>(L.correcoes||[]).filter(c=>c.status==="aberta"&&(!tipo||(tipo==="gr"?c.pid==="ger":c.pid!=="ger")));
 function sync(L){if(L.congelado&&["aprovado","folha","pago"].includes(L.status)){const c=L.congelado,e=ajL(L,"eq"),g=ajL(L,"gr"),oe=c.ajEq||0,og=c.ajGr||0;if(e!==oe||g!==og){c.eqv+=e-oe;c.gv+=g-og;c.total+=(e-oe)+(g-og);c.ajuste=ajL(L);c.ajEq=e;c.ajGr=g}}
-  if(["folha","pago","devolvido"].includes(L.status))return;if(!L.gr&&apurarLoja(L.lojaId).tg+apurarLoja(L.lojaId).tag===0)L.gr=true;L.status=L.eq&&L.gr?"aprovado":"aguardando";if(L.status==="aprovado"&&!L.congelado){const a=apurarLoja(L.lojaId);L.congelado={total:a.total+ajL(L),pessoas:a.pessoas,eqv:a.tv+a.ts+a.tav+ajL(L,"eq"),gv:a.tg+a.tag+ajL(L,"gr"),acel:a.ta,ajuste:ajL(L),ajEq:ajL(L,"eq"),ajGr:ajL(L,"gr")}}}
+  if(["folha","pago","devolvido"].includes(L.status))return;if(!L.gr&&apurarLoja(L.lojaId).tg+apurarLoja(L.lojaId).tag===0&&!lojaCoberta(L.lojaId))L.gr=true;L.status=L.eq&&L.gr?"aprovado":"aguardando";if(L.status==="aprovado"&&!L.congelado){const a=apurarLoja(L.lojaId);L.congelado={total:a.total+ajL(L),pessoas:a.pessoas,eqv:a.tv+a.ts+a.tav+ajL(L,"eq"),gv:a.tg+a.tag+ajL(L,"gr"),acel:a.ta,ajuste:ajL(L),ajEq:ajL(L,"eq"),ajGr:ajL(L,"gr")}}}
 LOTES.forEach(sync);
 const HIST=[];
 const lotal=L=>L.congelado||(()=>{const a=apurarLoja(L.lojaId);return {total:a.total+ajL(L),pessoas:a.pessoas,eqv:a.tv+a.ts+a.tav+ajL(L,"eq"),gv:a.tg+a.tag+ajL(L,"gr"),acel:a.ta,ajuste:ajL(L)}})();
@@ -8512,7 +8513,7 @@ function gravar(){if(!podeGravar())return;ST.premiacoes=estadoDB();persist()}
 function aplicarDB(d){
   if(!d||d.comp!==COMP)return;
   if(d.cfg){if(!d.cfg.gest)d.cfg.gest=clone(CFG_PADRAO.gest);if(!d.cfg.supv)d.cfg.supv=clone(CFG_PADRAO.supv);if(!d.cfg.regional||Object.values(d.cfg.regional).every(v=>["SP","RJ","BA","PR","ES","PE","AM"].includes(v)))d.cfg.regional=clone(CFG_PADRAO.regional);if(!d.cfg.gerLoja)d.cfg.gerLoja=clone(CFG_PADRAO.gerLoja);if(d.cfg.sup){const cs=(d.cfg.sup.cargos||[]).map(c=>nCargo(c)==="auxiliar de loja"?"Auxiliar de Loja":c);d.cfg.sup.cargos=cs.length?[...new Set(cs)]:CARGOS_SUP.slice();if(!d.cfg.sup.valores||typeof d.cfg.sup.valores!=="object")d.cfg.sup.valores={};d.cfg.sup.cargos.forEach(c=>{if(d.cfg.sup.valores[c]==null)d.cfg.sup.valores[c]=+d.cfg.sup.valor||100})}if(d.cfg.sup&&!Array.isArray(d.cfg.sup.pessoas))d.cfg.sup.pessoas=clone(CFG_PADRAO.sup.pessoas);CFG_SALVO=d.cfg;CFG=clone(d.cfg)}
-  if(d.perm)Object.keys(PERM).forEach(k=>{if(d.perm[k])Object.assign(PERM[k],d.perm[k])});PERM.rh.aprovarGer=true;PERM.supervisora.aprovarGer=false;
+  if(d.perm)Object.keys(PERM).forEach(k=>{if(d.perm[k])Object.assign(PERM[k],d.perm[k])});PERM.rh.aprovarGer=true;PERM.supervisora.aprovarGer=true;
   (d.lotes||[]).forEach(x=>{if(x.comp&&x.comp!==COMP)return;const L=LOTES.find(y=>y.id===x.id);if(!L)return;L.status=x.status;L.eq=!!x.eq;L.gr=!!x.gr;if(Array.isArray(x.eventos))L.eventos=x.eventos;L.conf=x.conf||null;L.correcoes=Array.isArray(x.correcoes)?x.correcoes:[];if(x.congelado)L.congelado=x.congelado;else delete L.congelado});
 }
 function carregar(){
@@ -8537,7 +8538,7 @@ const webNaoRH=()=>typeof ROLE!=="undefined"&&(ROLE==="gerente"||ROLE==="colabor
 const gerLogin=()=>webNaoRH()&&PERFIL_W()==="gerente";
 const supLogin=()=>webNaoRH()&&PERFIL_W()==="supervisor";
 const P=()=>{const p=PERM[UI.view];if(!webNaoRH())return {...p,verMeu:false};const base={...p,verAprov:false,acompanhar:false,aprovar:false,aprovarGer:false,lancar:false,regras:false,conferir:gerLogin(),verMeu:false};
-  if(supLogin())return {...base,verRes:true,verSup:false,verHist:true,verMeu:true};
+  if(supLogin())return {...base,verAprov:true,aprovarGer:true,verRes:true,verSup:false,verHist:true,verMeu:true};
   return {...base,verSup:!gerLogin()&&p.verSup,verMeu:gerLogin()||(!!PERFIL&&PERFIL.perfil==="comercial")}};
 const numLoja=s=>{const m=String(s&&s.id||"").match(/^lj-0*(\d+)/)||String(s&&s.nome||"").match(/Loja\s*0*(\d+)/i);return m?m[1]:null};
 const minhasLojasMod=()=>((typeof ST!=="undefined"&&ST&&ST.stores)||[]).map(s=>numLoja(s)).filter(Boolean).map(n=>"l"+n).filter(id=>LOJAS.some(l=>l.id===id));
@@ -8546,6 +8547,7 @@ const COMP_ISO=COMP_ISO_W;
 let CONF_OK=false;
 const periodoEncerrado=()=>!!(window.__PREM_PERIODO&&window.__PREM_PERIODO.encerrado);
 const semPremio=L=>{if(L&&Array.isArray(window.__PREM_SEMPREMIO))return window.__PREM_SEMPREMIO.includes(L.lojaId);if(L&&L.congelado&&(+L.congelado.acel||0)>0.005)return false;const t=L&&L.congelado&&L.congelado.total!=null?+L.congelado.total:(L?lotal(L).total:0);return (+t||0)<=0.005};
+const lojaCoberta=id=>/respons/i.test((((typeof GER!=="undefined"&&GER)||{})[id]||{}).cargo||"");
 const gerConferiu=L=>!!L&&L.conf==="aprovado"&&!(L.correcoes||[]).some(c=>c.status==="aberta");
 const podeFinalizar=L=>gerConferiu(L)||semPremio(L);
 const lojaPer=id=>(window.__PREM_LOJAS_PER||[]).find(r=>+r.loja_num===+loja(id).num)||null;
@@ -8625,7 +8627,7 @@ function pagina(){
     ${webNaoRH()?(gerLogin()&&minhasLojasMod().length>1?`<select class="input" id="pr-f-minha" style="width:auto" aria-label="Sua loja">${minhasLojasMod().map(id=>`<option value="${id}" ${id===MINHA?"selected":""}>${esc(loja(id).nome)}</option>`).join("")}</select>`:""):`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="small muted">Pré-visualizar como</span><div class="seg" role="group" aria-label="Ver como">${Object.entries(PERFIS).map(([k,v])=>`<button data-prview="${k}" class="${UI.view===k?"on":""}">${v.t}</button>`).join("")}</div></div>`}</div>
   <div class="topbar">
     <div><div class="eyebrow">Premiações e Incentivos · ${grupo}</div><h1>${TITULO[UI.tab]}</h1></div>
-    <div class="top-actions">${acts.join("")}</div>
+    <div class="top-actions"><button class="btn btn-sm btn-ghost" onclick="try{window.__PREM_RECARREGAR&&window.__PREM_RECARREGAR()}catch(e){}" title="Recarregar aprovações e linha do tempo">↻ Atualizar</button>${acts.join("")}</div>
   </div>
   ${(()=>{if(periodoEncerrado()||(!webNaoRH()&&UI.view==="rh"))return "";const fe=escopo().filter(id=>lojaEncerrada(id));if(!fe.length)return "";return `<div class="banner" style="background:#fdecea;border-color:#e6b0aa"><span><b>${fe.length===escopo().length?(fe.length>1?"Suas lojas estão encerradas":"Sua loja está encerrada"):"Lojas encerradas"} em ${COMP}:</b> ${fe.map(id=>{const lp=lojaPer(id);return esc(loja(id).curto||loja(id).nome)+(lp&&lp.automatico?" (automático, 48 h após a aprovação)":" (pelo RH)")}).join(", ")}. Somente consulta.</span></div>`})()}
   ${periodoEncerrado()?`<div class="banner" style="background:#fdecea;border-color:#e6b0aa"><span><b>Período ${COMP} encerrado</b>${window.__PREM_PERIODO.encerrado_por?" por "+esc(window.__PREM_PERIODO.encerrado_por):""}${window.__PREM_PERIODO.encerrado_em?" em "+new Date(window.__PREM_PERIODO.encerrado_em).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):""}. Apuração finalizada: somente consulta.</span></div>`:""}
@@ -8746,17 +8748,17 @@ function tAprov(){
   const p=P(),ids=escopo();
   const ls=LOTES.filter(L=>ids.includes(L.lojaId)&&["aguardando","devolvido","aprovado"].includes(L.status));
   const aprov=ls.filter(L=>L.status==="aprovado");
-  const papel=p.aprovar&&p.aprovarGer?"Você aprova a equipe e o prêmio do gerente.":p.aprovar?"Você aprova vendedores e funções de suporte. ":p.aprovarGer?"Você aprova o prêmio do gerente de cada loja. Vendedores e suporte são aprovados pelo RH.":"Visualização das apurações e do andamento das aprovações.";
+  const papel=p.aprovar&&p.aprovarGer?"Você aprova a equipe e o prêmio do gerente.":p.aprovar?"Você aprova vendedores e funções de suporte. O prêmio do gerente é aprovado pela supervisora.":p.aprovarGer?"Você aprova o prêmio do gerente de cada loja. Vendedores e suporte são aprovados pelo RH.":"Visualização das apurações e do andamento das aprovações.";
   const podeDev=L=>L.status==="aguardando"&&((p.aprovar&&!L.eq)||(p.aprovarGer&&!L.gr));
   return `${corrPendHTML()}<div class="card">
     <div class="card-head"><div><h2>${COMP}</h2><p>${papel}</p></div>
       ${p.lancar&&aprov.length?`<button class="btn btn-primary btn-sm" data-pract="lancar">Lançar ${aprov.length} loja(s) aprovada(s) no Swile</button>`:""}${p.aprovar&&p.aprovarGer&&ls.some(L=>L.status==="aguardando")?`<button class="btn btn-sm" style="margin-left:6px" data-pract="aprovartodas">Aprovar todas (equipe + gerente)</button>`:""}</div>
     ${ls.length?`<div class="table-wrap"><table>
-      <thead><tr><th>Loja</th><th class="r">Equipe</th><th>Aprovação RH</th><th class="r">Gerente</th><th>Aprovação do gerente (RH)</th><th class="r">Total</th><th>Conferência do gerente</th><th>Situação</th>${p.acompanhar?"<th>Andamento</th>":""}<th></th></tr></thead>
+      <thead><tr><th>Loja</th><th class="r">Equipe</th><th>Aprovação RH</th><th class="r">Gerente</th><th>Aprovação supervisora</th><th class="r">Total</th><th>Conferência do gerente</th><th>Situação</th>${p.acompanhar?"<th>Andamento</th>":""}<th></th></tr></thead>
       <tbody>${ls.map(L=>{const S=ST_L[L.status],t=lotal(L);return `<tr>
         <td><b>${loja(L.lojaId).curto}</b><br><span class="small muted">${FMT_T[CFG.formato[L.lojaId]]} · ${t.pessoas} ${t.pessoas===1?"pessoa":"pessoas"}</span></td>
         <td class="r num">${brl(t.eqv)}</td><td>${ok(L.eq,"Aprovada","Falta RH")}</td>
-        <td class="r num">${brl(t.gv)}</td><td>${t.gv?ok(L.gr,"Aprovado","Falta supervisora"):'<span class="chip c-mute">Sem prêmio</span>'}</td>
+        <td class="r num">${brl(t.gv)}</td><td>${t.gv||lojaCoberta(L.lojaId)?ok(L.gr,"Aprovado","Falta supervisora"):'<span class="chip c-mute">Sem prêmio</span>'}</td>
         <td class="r num"><b>${brl(t.total)}</b>${t.ajuste?`<br><span class="small muted">ajuste ${brl(t.ajuste)}</span>`:""}</td><td>${confChip(L)}</td><td><span class="chip ${S[1]}">${S[0]}</span></td>
         ${p.acompanhar?`<td>${steps(L.status)}</td>`:""}
         <td class="r"><button class="btn btn-sm" data-prlote="${L.id}">Detalhar</button>${podeDev(L)?` <button class="btn btn-sm btn-ghost" data-prdevolver="${L.id}">Devolver</button>`:""}${p.aprovar&&!L.eq&&L.status==="aguardando"?` <button class="btn btn-sm btn-primary" data-praprovar="${L.id}">Aprovar equipe</button>`:""}${p.aprovarGer&&!L.gr&&L.status==="aguardando"?` <button class="btn btn-sm btn-primary" data-praprovarger="${L.id}">Aprovar gerente</button>`:""}</td></tr>`}).join("")}</tbody>
@@ -8970,7 +8972,7 @@ function detalheLote(id){
     <div class="ex"><div class="ex-row"><span>Meta do mês da loja</span><b>${pct(a.pMes)} ${a.bateu?"· bateu":"· não bateu"}</b></div><div class="ex-row"><span>Total da apuração</span><b>${brl(lotal(L).total)}</b></div></div>
     ${confBox(L.lojaId)}
     <div class="card-head" style="margin:0"><h3>Equipe · aprovação do RH</h3>${ok(L.eq,"Aprovada","Falta RH")}</div>${tab(linhas)}
-    <div class="card-head" style="margin:0"><h3>Gerente · aprovação do RH</h3>${ok(L.gr,"Aprovado","Falta o RH aprovar")}</div>${tab([g])}
+    <div class="card-head" style="margin:0"><h3>Gerente · aprovação da supervisora</h3>${ok(L.gr,"Aprovado","Falta supervisora")}</div>${tab([g])}
     ${p.acompanhar?`<h3>Andamento</h3><div class="timeline">${L.eventos.map(e=>`<div class="tl"><b>${esc(e.acao)}</b><span>${e.em} · ${esc(e.quem)}</span></div>`).join("")}</div>`:""}`,
     `${pend&&((p.aprovar&&!L.eq)||(p.aprovarGer&&!L.gr))?`<button class="btn btn-danger" data-prdevolver="${L.id}">Devolver</button>`:""}${L.status==="devolvido"&&p.aprovar?`<button class="btn btn-primary" data-prreabrir="${L.id}">Reabrir para aprovação</button>`:""}${pend&&p.aprovar&&!L.eq?`<button class="btn btn-primary" data-praprovar="${L.id}">Aprovar equipe</button>`:""}${pend&&p.aprovarGer&&!L.gr?`<button class="btn btn-primary" data-praprovarger="${L.id}">Aprovar gerente</button>`:""}<button class="btn" data-close>Fechar</button>`);
   const m=document.querySelector("#modal-root .modal");if(m)m.style.width="min(1100px,100%)";
@@ -9374,7 +9376,7 @@ function tMeuPremioSup(){
 }
 function tHistGer(){
   const L=LOTES.find(x=>x.lojaId===MINHA),a=apurarLoja(MINHA);
-  const sit=gerLogin()?["Em aprovação","c-warn"]:L.status==="aguardando"||L.status==="devolvido"?(L.gr?["Aprovado pelo RH","c-info"]:["Aguardando o RH","c-warn"]):ST_L[L.status];
+  const sit=gerLogin()?["Em aprovação","c-warn"]:L.status==="aguardando"||L.status==="devolvido"?(L.gr?["Aprovado pela supervisora","c-info"]:["Aguardando supervisora","c-warn"]):ST_L[L.status];
   const rows=[{comp:COMP,p:a.pMes,faixa:a.ger.usadas.map(x=>pct(x.min)+" → "+pct2(x.pct)+" da "+(x.base==="meta"?"meta":"venda")).join(" + ")||"Abaixo da meta",valor:L.congelado?L.congelado.gv:a.tg,st:sit},...HIST_GER.slice().reverse().map(h=>({...h,st:ST_L.pago}))];
   return `<div class="card"><div class="card-head"><div><h2>Meus prêmios</h2><p>${esc(GER[MINHA].nome)} · Gerente da ${loja(MINHA).nome}. Seu prêmio é aprovado pela supervisora.</p></div></div>
     <div class="table-wrap"><table><thead><tr><th>Competência</th><th>Meta da loja</th><th>Faixa aplicada</th><th class="r">Valor</th><th>Situação</th></tr></thead>
@@ -9478,7 +9480,7 @@ function tAcessos(){
   return `<div class="card"><div class="card-head"><div><h2>Quem vê e quem faz o quê</h2><p>Marque as ações de cada perfil. Troque o “Ver como” no topo para conferir como cada um enxerga o módulo.</p></div></div>
     <div class="table-wrap"><table class="perm"><thead><tr><th>Perfil</th><th>Lojas</th>${ACOES.map(a=>`<th class="c">${a[1]}</th>`).join("")}</tr></thead>
     <tbody>${Object.entries(PERFIS).map(([k,pf])=>`<tr><td><b>${pf.t}</b></td><td class="small" style="text-align:left">${pf.escopo}</td>${ACOES.map(([a,t])=>`<td><input type="checkbox" id="perm-${k}-${a}" data-prperm="${k}.${a}" aria-label="${pf.t}: ${t}" ${PERM[k][a]?"checked":""} ${k==="rh"&&a==="regras"?"disabled":""}></td>`).join("")}</tr>`).join("")}</tbody></table></div>
-    <p class="note" style="margin-top:14px">O RH aprova vendedores e funções de suporte e não perde o acesso às regras. O RH também aprova o prêmio dos gerentes; a supervisora só acompanha as aprovações. A gestora comercial visualiza tudo, sem ações. O gerente vê os resultados da loja e o próprio histórico de premiações.</p></div>`;
+    <p class="note" style="margin-top:14px">O RH aprova vendedores e funções de suporte e não perde o acesso às regras. A supervisora vê as aprovações e aprova o prêmio dos gerentes. A gestora comercial visualiza tudo, sem ações. O gerente vê os resultados da loja e o próprio histórico de premiações.</p></div>`;
 }
 
 /* ---------- modais ---------- */
@@ -9655,6 +9657,8 @@ async function carregarPremData(){
   PREM_CARREG=false;render();
 }
 R.premiacoes=()=>{if(PREM)return ROLE==="colaborador"?PREM.meuPremio():PREM.pagina();if(!PREM_CARREG&&!PREM_ERRO)setTimeout(carregarPremData);return `<div class="card empty">${PREM_ERRO?esc(PREM_ERRO)+' <button class="btn btn-sm" onclick="PREM_ERRO=\'\';render()">Tentar de novo</button>':"Carregando premiações…"}</div>`};
+// recarrega os dados de premiação ao vivo (tempo real: aprovação de gerente, encerramento de loja/período) e pelo botão Atualizar
+window.__PREM_RECARREGAR=function(){try{if(typeof page!=="undefined"&&page!=="premiacoes")return;if(PREM_CARREG)return;PREM=null;PREM_ERRO="";carregarPremData();}catch(e){}};
 
 function premPeriodosPadrao(c){const y=+c.slice(0,4),m=+c.slice(5),d=new Date(y,m,0).getDate();
   const sem=[];let ini=1;for(let i=1;i<=d;i++){if(new Date(y,m-1,i).getDay()===0||i===d){sem.push([ini,i]);ini=i+1}}
