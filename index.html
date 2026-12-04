@@ -8547,7 +8547,7 @@ const COMP_ISO=COMP_ISO_W;
 let CONF_OK=false;
 const periodoEncerrado=()=>!!(window.__PREM_PERIODO&&window.__PREM_PERIODO.encerrado);
 const semPremio=L=>{if(L&&Array.isArray(window.__PREM_SEMPREMIO))return window.__PREM_SEMPREMIO.includes(L.lojaId);if(L&&L.congelado&&(+L.congelado.acel||0)>0.005)return false;const t=L&&L.congelado&&L.congelado.total!=null?+L.congelado.total:(L?lotal(L).total:0);return (+t||0)<=0.005};
-const lojaCoberta=id=>/respons/i.test((((typeof GER!=="undefined"&&GER)||{})[id]||{}).cargo||"");
+function lojaCoberta(id){return /respons/i.test((((typeof GER!=="undefined"&&GER)||{})[id]||{}).cargo||"")}
 const gerConferiu=L=>!!L&&L.conf==="aprovado"&&!(L.correcoes||[]).some(c=>c.status==="aberta");
 const podeFinalizar=L=>gerConferiu(L)||semPremio(L);
 const lojaPer=id=>(window.__PREM_LOJAS_PER||[]).find(r=>+r.loja_num===+loja(id).num)||null;
