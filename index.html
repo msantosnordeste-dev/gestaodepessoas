@@ -8336,11 +8336,17 @@ async function premRemessa(){
   return {linhas:linhas,total:linhas.reduce(function(s,p){return s+p.valor},0),n:linhas.length,falta:falta||[],comp:COMP};
 }
 function premApuracao(){
-  var lojas=LOJAS.map(function(l){var a=apurarLoja(l.id);return {num:loja(l.id).num,nome:loja(l.id).nome,regiao:regDe(l.id),meta:a.metaMes,venda:a.vendaMes,pct:a.pMes,bateu:a.bateu,premio:a.total,pessoas:a.pessoas};}).sort(function(a,b){return (a.num||0)-(b.num||0)});
+  var lojas=LOJAS.map(function(l){
+    var a=apurarLoja(l.id),cu=loja(l.id).curto||loja(l.id).nome;
+    var ppl=[];try{ppl=pessoasLoja(a).filter(function(x){return x.valor>0.005}).map(function(x){return {nome:x.nome,funcao:x.funcao,valor:x.valor}});}catch(e){}
+    var lc=[];try{lc=lancAtivos().filter(function(x){return x.funcao&&cu&&String(x.funcao).indexOf(cu)>-1}).map(function(x){return {nome:x.nome,tipo:x.tipo,valor:x.valor,descricao:x.descricao||""}});}catch(e){}
+    return {num:loja(l.id).num,nome:loja(l.id).nome,curto:cu,regiao:regDe(l.id),meta:a.metaMes,venda:a.vendaMes,pct:a.pMes,bateu:a.bateu,premio:a.total,qtd:a.pessoas,pctFat:a.vendaMes>0?a.total/a.vendaMes*100:0,pessoas:ppl,lancs:lc};
+  }).sort(function(a,b){return (a.num||0)-(b.num||0)});
   var sup=[];try{sup=apurarSupervisao().map(function(x){return {nome:x.nome||("Supervisão "+x.reg),regiao:x.reg,valor:x.valor};}).filter(function(x){return x.valor>0});}catch(e){}
   var g=null;try{var G=apurarGestao();if(G&&G.valor>0)g={nome:G.nome||"Gestão comercial",valor:G.valor};}catch(e){}
   var tl=lojas.reduce(function(s,l){return s+l.premio},0),ts=sup.reduce(function(s,x){return s+x.valor},0),tg=g?g.valor:0;
-  return {lojas:lojas,sup:sup,gestao:g,total:tl+ts+tg,comp:COMP};
+  var tv=lojas.reduce(function(s,l){return s+l.venda},0);
+  return {lojas:lojas,sup:sup,gestao:g,total:tl+ts+tg,totVenda:tv,pctFat:tv>0?(tl+ts+tg)/tv*100:0,comp:COMP};
 }
 window.__PREM_REMESSA=premRemessa;window.__PREM_APURACAO=premApuracao;window.__PREM_EXPORT=exportSwile;
 async function gerarPPT(){
@@ -9676,13 +9682,13 @@ R.premiacoes=()=>{if(PREM)return ROLE==="colaborador"?PREM.meuPremio():PREM.pagi
 window.__PREM_RECARREGAR=function(){try{if(typeof page!=="undefined"&&page!=="premiacoes")return;if(PREM_CARREG)return;PREM=null;PREM_ERRO="";carregarPremData();}catch(e){}};
 
 /* ===== Remessa de Aprovação Financeira ===== */
-const RF_CSS='<style>.rf-list{display:flex;flex-direction:column}.rf-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;border:0;border-top:1px solid var(--line);padding:14px 16px;cursor:pointer;font:inherit;color:inherit}.rf-row:first-child{border-top:0}.rf-row:hover{background:var(--surface-2,#f5f8f6)}.rf-ic{width:34px;height:34px;border-radius:9px;background:var(--brand-tint,#e7f4ec);color:var(--brand-ink,#075e36);display:grid;place-items:center;flex:none;font-size:15px}.rf-main{flex:1;min-width:0;display:flex;flex-direction:column}.rf-main b{font-size:14.5px}.rf-sub{font-size:12.5px;color:var(--muted)}.rf-ar{color:var(--muted);font-size:20px;flex:none}@media(max-width:560px){.rf-st{display:none}}</style>';
+const RF_CSS='<style>.rf-list{display:flex;flex-direction:column}.rf-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;border:0;border-top:1px solid var(--line);padding:14px 16px;cursor:pointer;font:inherit;color:inherit}.rf-row:first-child{border-top:0}.rf-row:hover{background:var(--surface-2,#f5f8f6)}.rf-ic{width:34px;height:34px;border-radius:9px;background:var(--brand-tint,#e7f4ec);color:var(--brand-ink,#075e36);display:grid;place-items:center;flex:none;font-size:15px}.rf-main{flex:1;min-width:0;display:flex;flex-direction:column}.rf-main b{font-size:14.5px}.rf-sub{font-size:12.5px;color:var(--muted)}.rf-ar{color:var(--muted);font-size:20px;flex:none}.rf-lrow:hover{background:var(--surface-2)}@media(max-width:560px){.rf-st{display:none}}</style>';
 function rfBrl(v){return (v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}
 function rfPct(v){return (v||0).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+"%"}
 function remessaFinLista(){
   const rows=[{id:"prem-2026-11",origem:"Premiação",comp:"Novembro/2026",status:"ag",data:"04/12/2026"}];
   const chip=s=>s==="ok"?'<span class="chip c-ok">Aprovada</span>':'<span class="chip c-warn">Aguardando aprovação</span>';
-  return RF_CSS+`<div class="card"><div class="card-head"><div><h2>Remessa de Aprovação Financeira</h2><p>Fechamentos apurados pelo sistema que geram pagamento. Clique em uma remessa para ver a apuração.</p></div></div>
+  return RF_CSS+`<div class="card"><div class="card-head"><div><h2>Remessa de Aprovação Financeira</h2><p>Fechamentos apurados pelo sistema que geram pagamento. Clique para ver a apuração e os detalhes por loja.</p></div></div>
     <div class="rf-list">${rows.map(r=>`<button type="button" class="rf-row" data-remessaabrir="${r.id}"><span class="rf-ic">✉</span><span class="rf-main"><b>${r.origem} · ${r.comp}</b><span class="rf-sub">Enviada em ${r.data}</span></span><span class="rf-st">${chip(r.status)}</span><span class="rf-ar">›</span></button>`).join("")}</div></div>`;
 }
 function remessaFinDetalhe(){
@@ -9690,19 +9696,28 @@ function remessaFinDetalhe(){
   const back='<div style="margin-bottom:12px"><button class="btn btn-sm btn-ghost" data-remessavoltar="1">← Voltar</button></div>';
   if(!d){if(!window.__REMESSA_LOADING){window.__REMESSA_LOADING=true;carregarRemessaFin();}return back+'<div class="card empty">Carregando apuração…</div>';}
   if(d.erro)return back+'<div class="card empty">'+esc(d.erro)+'</div>';
+  window.__RF_EXP=window.__RF_EXP||{};
   const regs={};d.lojas.forEach(function(l){(regs[l.regiao]=regs[l.regiao]||[]).push(l)});
   let body="";Object.keys(regs).sort().forEach(function(rg){
-    const arr=regs[rg],sub=arr.reduce(function(s,l){return s+l.premio},0);
-    body+='<tr style="background:var(--surface-2)"><td colspan="5" style="font-weight:700;color:var(--brand-ink)">'+esc(rg)+'</td></tr>';
-    arr.forEach(function(l){body+=`<tr><td><b>${esc(l.nome)}</b></td><td class="r num">${rfBrl(l.meta)}</td><td class="r num">${rfBrl(l.venda)}</td><td class="r">${rfPct(l.pct)}${l.bateu?' <span class="chip c-ok" style="padding:1px 6px">meta</span>':''}</td><td class="r num"><b>${rfBrl(l.premio)}</b></td></tr>`});
-    body+='<tr style="background:var(--surface-2)"><td colspan="4" style="font-weight:700">Subtotal '+esc(rg)+'</td><td class="r num" style="font-weight:700">'+rfBrl(sub)+'</td></tr>';
+    const arr=regs[rg],sub=arr.reduce(function(s,l){return s+l.premio},0),subV=arr.reduce(function(s,l){return s+l.venda},0);
+    body+='<tr style="background:var(--surface-2)"><td colspan="6" style="font-weight:700;color:var(--brand-ink)">'+esc(rg)+'</td></tr>';
+    arr.forEach(function(l){
+      var exp=!!window.__RF_EXP[l.num];
+      body+=`<tr class="rf-lrow" data-rfexp="${l.num}" style="cursor:pointer"><td><span style="color:var(--muted);display:inline-block;width:14px">${exp?'▾':'▸'}</span><b>${esc(l.nome)}</b></td><td class="r num">${rfBrl(l.meta)}</td><td class="r num">${rfBrl(l.venda)}</td><td class="r">${rfPct(l.pct)}${l.bateu?' <span class="chip c-ok" style="padding:1px 6px">meta</span>':''}</td><td class="r num"><b>${rfBrl(l.premio)}</b></td><td class="r">${rfPct(l.pctFat)}</td></tr>`;
+      if(exp){
+        l.pessoas.forEach(function(p){body+=`<tr style="background:var(--surface-2)"><td style="padding-left:32px">${esc(p.nome)} <span class="small muted">· ${esc(p.funcao)}</span></td><td colspan="3" class="small muted">prêmio</td><td class="r num">${rfBrl(p.valor)}</td><td></td></tr>`});
+        l.lancs.forEach(function(x){var pos=x.tipo!=="desconto";body+=`<tr style="background:var(--surface-2)"><td style="padding-left:32px">${esc(x.nome)} <span class="small muted">· ${pos?'gratificação':'desconto'} do RH${x.descricao?' ('+esc(x.descricao)+')':''}</span></td><td colspan="3" class="small muted">lançamento</td><td class="r num" style="color:${pos?'var(--brand-ink)':'var(--bad)'}">${pos?'+':'−'}${rfBrl(x.valor)}</td><td></td></tr>`});
+        if(!l.pessoas.length&&!l.lancs.length)body+='<tr style="background:var(--surface-2)"><td colspan="6" class="small muted" style="padding-left:32px">Sem colaboradores com prêmio nesta loja.</td></tr>';
+      }
+    });
+    body+='<tr style="background:var(--surface-2)"><td colspan="3" style="font-weight:700">Subtotal '+esc(rg)+'</td><td></td><td class="r num" style="font-weight:700">'+rfBrl(sub)+'</td><td class="r" style="font-weight:700">'+rfPct(subV>0?sub/subV*100:0)+'</td></tr>';
   });
   let extra="";
-  if(d.sup&&d.sup.length){extra+='<tr style="background:var(--surface-2)"><td colspan="5" style="font-weight:700;color:var(--brand-ink)">Supervisão</td></tr>';d.sup.forEach(function(s){extra+=`<tr><td colspan="4"><b>${esc(s.nome)}</b> <span class="small muted">${esc(s.regiao||"")}</span></td><td class="r num"><b>${rfBrl(s.valor)}</b></td></tr>`});}
-  if(d.gestao){extra+='<tr style="background:var(--surface-2)"><td colspan="5" style="font-weight:700;color:var(--brand-ink)">Gestão Comercial</td></tr><tr><td colspan="4"><b>'+esc(d.gestao.nome)+'</b></td><td class="r num"><b>'+rfBrl(d.gestao.valor)+'</b></td></tr>';}
-  return back+`<div class="card"><div class="card-head"><div><h2>Premiação · Novembro/2026 — Apuração</h2><p>Metas Indeva · vendas Totvs · % atingido e prêmio de todas as unidades, supervisão e gestão. Somente leitura.</p></div><span class="chip c-warn">Aguardando aprovação</span></div>
-   <div style="padding:14px 16px;display:flex;flex-wrap:wrap;gap:24px;border-bottom:1px solid var(--line)"><div><div class="small muted">Total a pagar</div><div style="font-size:24px;font-weight:800;color:var(--brand-ink)">${rfBrl(d.total)}</div></div><div><div class="small muted">Unidades</div><div style="font-size:24px;font-weight:800">${d.lojas.length}</div></div></div>
-   <div class="table-wrap"><table><thead><tr><th>Loja</th><th class="r">Meta mês</th><th class="r">Venda mês</th><th class="r">% da meta</th><th class="r">Prêmio</th></tr></thead><tbody>${body}${extra}</tbody><tfoot><tr><td colspan="4">Total geral</td><td class="r num">${rfBrl(d.total)}</td></tr></tfoot></table></div></div>
+  if(d.sup&&d.sup.length){extra+='<tr style="background:var(--surface-2)"><td colspan="6" style="font-weight:700;color:var(--brand-ink)">Supervisão</td></tr>';d.sup.forEach(function(s){extra+=`<tr><td colspan="4"><b>${esc(s.nome)}</b> <span class="small muted">${esc(s.regiao||"")}</span></td><td class="r num"><b>${rfBrl(s.valor)}</b></td><td></td></tr>`});}
+  if(d.gestao){extra+='<tr style="background:var(--surface-2)"><td colspan="6" style="font-weight:700;color:var(--brand-ink)">Gestão Comercial</td></tr><tr><td colspan="4"><b>'+esc(d.gestao.nome)+'</b></td><td class="r num"><b>'+rfBrl(d.gestao.valor)+'</b></td><td></td></tr>';}
+  return back+`<div class="card"><div class="card-head"><div><h2>Premiação · Novembro/2026 — Apuração</h2><p>Metas Indeva · vendas Totvs. Clique em uma loja para ver os colaboradores, valores e lançamentos do RH. Somente leitura.</p></div><span class="chip c-warn">Aguardando aprovação</span></div>
+   <div style="padding:14px 16px;display:flex;flex-wrap:wrap;gap:24px;border-bottom:1px solid var(--line)"><div><div class="small muted">Total a pagar</div><div style="font-size:24px;font-weight:800;color:var(--brand-ink)">${rfBrl(d.total)}</div></div><div><div class="small muted">% s/ faturamento</div><div style="font-size:24px;font-weight:800">${rfPct(d.pctFat)}</div></div><div><div class="small muted">Unidades</div><div style="font-size:24px;font-weight:800">${d.lojas.length}</div></div></div>
+   <div class="table-wrap"><table><thead><tr><th>Loja</th><th class="r">Meta mês</th><th class="r">Venda mês</th><th class="r">% da meta</th><th class="r">Prêmio</th><th class="r">% s/ fat.</th></tr></thead><tbody>${body}${extra}</tbody><tfoot><tr><td colspan="4">Total geral</td><td class="r num">${rfBrl(d.total)}</td><td class="r">${rfPct(d.pctFat)}</td></tr></tfoot></table></div></div>
    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-primary" data-remessaaprovar="1">✔ Aprovar pagamento</button><button class="btn" data-remessapdf="1">⬇ Baixar PDF</button></div>
    <p class="small muted" style="margin-top:10px">Visualização: a aprovação com registro será habilitada em seguida.</p>`;
 }
@@ -9721,10 +9736,15 @@ function pdfRemessaApur(){
   doc.setFillColor(11,127,74);doc.rect(0,0,210,20,"F");doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(14);doc.text("Apuração de Premiações · Novembro/2026",14,13);
   doc.setTextColor(30,40,30);doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text("Brasileiríssima · Remessa de Aprovação Financeira · gerado em "+new Date().toLocaleString("pt-BR"),14,26);
   const rows=[];const regs={};d.lojas.forEach(function(l){(regs[l.regiao]=regs[l.regiao]||[]).push(l)});
-  Object.keys(regs).sort().forEach(function(rg){rows.push([{content:rg,colSpan:5,styles:{fontStyle:"bold",fillColor:[231,244,236],textColor:[7,94,54]}}]);regs[rg].forEach(function(l){rows.push([l.nome,rfBrl(l.meta),rfBrl(l.venda),rfPct(l.pct),rfBrl(l.premio)])});});
-  if(d.sup&&d.sup.length){rows.push([{content:"Supervisão",colSpan:5,styles:{fontStyle:"bold",fillColor:[231,244,236],textColor:[7,94,54]}}]);d.sup.forEach(function(s){rows.push([s.nome+(s.regiao?" ("+s.regiao+")":""),"","","",rfBrl(s.valor)])});}
-  if(d.gestao){rows.push([{content:"Gestão Comercial",colSpan:5,styles:{fontStyle:"bold",fillColor:[231,244,236],textColor:[7,94,54]}}]);rows.push([d.gestao.nome,"","","",rfBrl(d.gestao.valor)]);}
-  doc.autoTable({startY:32,head:[["Loja / Beneficiário","Meta mês","Venda mês","% meta","Prêmio"]],body:rows,styles:{fontSize:8,cellPadding:1.6},headStyles:{fillColor:[11,127,74]},columnStyles:{1:{halign:"right"},2:{halign:"right"},3:{halign:"right"},4:{halign:"right"}},foot:[["Total geral","","","",rfBrl(d.total)]],footStyles:{fillColor:[231,244,236],textColor:[7,94,54],fontStyle:"bold"}});
+  Object.keys(regs).sort().forEach(function(rg){
+    var arr=regs[rg],sub=arr.reduce(function(s,l){return s+l.premio},0),subV=arr.reduce(function(s,l){return s+l.venda},0);
+    rows.push([{content:rg,colSpan:6,styles:{fontStyle:"bold",fillColor:[231,244,236],textColor:[7,94,54]}}]);
+    arr.forEach(function(l){rows.push([l.nome,rfBrl(l.meta),rfBrl(l.venda),rfPct(l.pct),rfBrl(l.premio),rfPct(l.pctFat)]);});
+    rows.push([{content:"Subtotal "+rg,colSpan:4,styles:{fontStyle:"bold"}},{content:rfBrl(sub),styles:{halign:"right",fontStyle:"bold"}},{content:rfPct(subV>0?sub/subV*100:0),styles:{halign:"right",fontStyle:"bold"}}]);
+  });
+  if(d.sup&&d.sup.length){rows.push([{content:"Supervisão",colSpan:6,styles:{fontStyle:"bold",fillColor:[231,244,236],textColor:[7,94,54]}}]);d.sup.forEach(function(s){rows.push([s.nome+(s.regiao?" ("+s.regiao+")":""),"","","",rfBrl(s.valor),""])});}
+  if(d.gestao){rows.push([{content:"Gestão Comercial",colSpan:6,styles:{fontStyle:"bold",fillColor:[231,244,236],textColor:[7,94,54]}}]);rows.push([d.gestao.nome,"","","",rfBrl(d.gestao.valor),""]);}
+  doc.autoTable({startY:32,head:[["Loja / Beneficiário","Meta mês","Venda mês","% meta","Prêmio","% s/ fat"]],body:rows,styles:{fontSize:8,cellPadding:1.5},headStyles:{fillColor:[11,127,74]},columnStyles:{1:{halign:"right"},2:{halign:"right"},3:{halign:"right"},4:{halign:"right"},5:{halign:"right"}},foot:[["Total geral","","","",rfBrl(d.total),rfPct(d.pctFat)]],footStyles:{fillColor:[231,244,236],textColor:[7,94,54],fontStyle:"bold"}});
   try{doc.save("apuracao-premiacoes-2026-11.pdf");if(typeof toast==="function")toast("PDF gerado")}catch(e){if(typeof toast==="function")toast("Não foi possível salvar o PDF aqui.")}
 }
 R.remessas=function(){
@@ -9733,9 +9753,10 @@ R.remessas=function(){
   return UI.remessaSel?remessaFinDetalhe():remessaFinLista();
 };
 document.addEventListener("click",function(ev){
-  const t=ev.target&&ev.target.closest&&ev.target.closest("[data-remessaabrir],[data-remessavoltar],[data-remessapdf],[data-remessaaprovar]");
+  const t=ev.target&&ev.target.closest&&ev.target.closest("[data-remessaabrir],[data-remessavoltar],[data-remessapdf],[data-remessaaprovar],[data-rfexp]");
   if(!t)return;
-  if(t.hasAttribute("data-remessaabrir")){UI.remessaSel=t.getAttribute("data-remessaabrir");window.__REMESSA_APUR=null;window.__REMESSA_LOADING=false;render();window.scrollTo(0,0);return;}
+  if(t.hasAttribute("data-rfexp")){window.__RF_EXP=window.__RF_EXP||{};var k=t.getAttribute("data-rfexp");window.__RF_EXP[k]=!window.__RF_EXP[k];render();return;}
+  if(t.hasAttribute("data-remessaabrir")){UI.remessaSel=t.getAttribute("data-remessaabrir");window.__REMESSA_APUR=null;window.__REMESSA_LOADING=false;window.__RF_EXP={};render();window.scrollTo(0,0);return;}
   if(t.hasAttribute("data-remessavoltar")){UI.remessaSel=null;render();window.scrollTo(0,0);return;}
   if(t.hasAttribute("data-remessapdf")){pdfRemessaApur();return;}
   if(t.hasAttribute("data-remessaaprovar")){if(typeof toast==="function")toast("Somente visualização nesta versão. A aprovação com registro será habilitada em seguida.");return;}
