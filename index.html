@@ -6304,11 +6304,14 @@ async function chCarregarCpfGestor(){
   }catch(e){}
 }
 window.chCarregarCpfGestor=chCarregarCpfGestor;
-function chColOpts(){ try{ var l=(typeof ativos==="function"?ativos():[]).slice().sort(function(a,b){return String(a.nome||"").localeCompare(String(b.nome||""));}); return l.map(function(e){return '<option value="'+esc(e.nome)+'" data-cpf="'+esc(e.cpf||"")+'">'+esc(e.nome)+(e.cargo?" — "+esc(e.cargo):"")+'</option>';}).join(""); }catch(e){ return ""; } }
+window.__PL_COLABS=window.__PL_COLABS||null;
+function chColOpts(){ try{ var l=window.__PL_COLABS; if(Array.isArray(l)&&l.length){ return l.map(function(e){ return '<option value="'+esc(e.nome)+'" data-cpf="'+esc(e.cpf||"")+'">'+esc(e.nome)+(e.empresa?" ("+esc(e.empresa)+")":"")+'</option>'; }).join(""); } var a=(typeof ativos==="function"?ativos():[]).slice().sort(function(x,y){return String(x.nome||"").localeCompare(String(y.nome||""));}); return a.map(function(e){ return '<option value="'+esc(e.nome)+'" data-cpf="'+esc(e.cpf||"")+'">'+esc(e.nome)+(e.cargo?" — "+esc(e.cargo):"")+'</option>'; }).join(""); }catch(e){ return ""; } }
+function chColRepop(){ try{ var opt='<option value="">Escolha o colaborador…</option>'+chColOpts()+'<option value="__outro">Outro (digitar)…</option>'; var sels=document.querySelectorAll(".chcol-nome"); [].forEach.call(sels,function(sel){ var v=sel.value; sel.innerHTML=opt; if(v)sel.value=v; }); }catch(e){} }
+function chColCarregar(){ if(window.__PL_COLABS||window.__PL_COLABS_LOADING)return; if(typeof SB==="undefined"||!SB)return; window.__PL_COLABS_LOADING=true; try{ SB.rpc("pl_colab_lista").then(function(r){ window.__PL_COLABS=(r&&!r.error&&Array.isArray(r.data))?r.data:[]; window.__PL_COLABS_LOADING=false; chColRepop(); },function(){window.__PL_COLABS_LOADING=false;}); }catch(e){ window.__PL_COLABS_LOADING=false; } }
 function chColPick(sel){ try{ var tr=sel.closest("tr"); if(!tr)return; var txt=tr.querySelector(".chcol-nome-txt"), cpf=tr.querySelector(".chcol-cpf"); if(sel.value==="__outro"){ if(txt){txt.style.display="";txt.focus();} if(cpf){cpf.value="";cpf.readOnly=false;} } else { if(txt){txt.style.display="none";txt.value="";} var op=sel.options[sel.selectedIndex], c=op?op.getAttribute("data-cpf"):""; if(cpf){ cpf.value=c||""; cpf.readOnly=!!c; } } }catch(e){} }
 window.chColPick=chColPick;
 function chColabRow(){ return '<tr class="chcol-row"><td><select class="input chcol-nome" onchange="chColPick(this)"><option value="">Escolha o colaborador…</option>'+chColOpts()+'<option value="__outro">Outro (digitar)…</option></select><input class="input chcol-nome-txt" placeholder="Nome completo" maxlength="120" style="display:none;margin-top:4px"></td><td><input class="input chcol-cpf" inputmode="numeric" placeholder="CPF" maxlength="14"></td><td><input class="input chcol-val" type="number" step="0.01" placeholder="0,00"></td><td style="width:1%;white-space:nowrap"><button type="button" class="btn btn-sm btn-ghost chcol-del" title="Remover" aria-label="Remover">✕</button></td></tr>'; }
-function chColabsHTML(id){ return '<div class="chcol-wrap" id="'+id+'"><div class="table-wrap"><table class="chcol-tab" style="min-width:460px"><thead><tr><th>Colaborador</th><th>CPF</th><th>Valor (R$)</th><th></th></tr></thead><tbody>'+chColabRow()+'</tbody></table></div><button type="button" class="btn btn-sm chcol-add" style="margin-top:8px">+ adicionar colaborador</button></div>'; }
+function chColabsHTML(id){ try{chColCarregar();}catch(e){} return '<div class="chcol-wrap" id="'+id+'"><div class="table-wrap"><table class="chcol-tab" style="min-width:460px"><thead><tr><th>Colaborador</th><th>CPF</th><th>Valor (R$)</th><th></th></tr></thead><tbody>'+chColabRow()+'</tbody></table></div><button type="button" class="btn btn-sm chcol-add" style="margin-top:8px">+ adicionar colaborador</button></div>'; }
 document.addEventListener("click",function(ev){var t=ev.target;if(!t||!t.classList)return;
   if(t.classList.contains("chcol-add")){var w=t.closest(".chcol-wrap");var tb=w&&w.querySelector("tbody");if(tb)tb.insertAdjacentHTML("beforeend",chColabRow());return;}
   if(t.classList.contains("chcol-del")){var tr=t.closest("tr");var tb=tr&&tr.parentNode;if(tb&&tb.querySelectorAll(".chcol-row").length>1)tr.remove();return;}
@@ -12771,6 +12774,7 @@ document.addEventListener("click",ev=>{
     try{
       if(typeof PERFIL==="undefined"||!PERFIL) return null;
       if(PERFIL.perfil==="rh") return null;              /* RH (ve todas as lojas) mantem Brasileirissima no dominio principal */
+      if(PERFIL.colaborador_id==="p:2hnolok") return null; /* Ana Paula (Financeiro) nao troca de marca mesmo com loja da Forno */
       var ls=PERFIL.lojas||[]; if(!ls.length) return null;
       for(var i=0;i<ls.length;i++){ if(MARCAS[ls[i]]!=="mariposa") return null; }
       return "mariposa";
