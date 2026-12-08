@@ -6621,7 +6621,7 @@ function chViewToggle(){
   return '<div class="toolbar" style="margin-bottom:12px"><div class="seg" role="tablist" aria-label="Modo de visualizacao">'+
     '<button class="'+(v==="conversa"?"on":"")+'" data-chview="conversa">Conversa</button>'+'<button class="'+(v==="lista"?"on":"")+'" data-chview="lista">Lista</button>'+
     '<button class="'+(v==="kanban"?"on":"")+'" data-chview="kanban">Kanban</button>'+
-    '</div></div>';
+    '</div> <button class="btn btn-sm" data-chmassa="1">Ações em massa</button></div>';
 }
 function chFornoFiltros(withSeg){
   var ab=CHAMADOS.filter(function(c){return CH_ABERTOS.indexOf(c.status)>=0;});
@@ -11734,6 +11734,45 @@ document.addEventListener("click",function(ev){ var t=ev.target&&ev.target.close
   if(t.hasAttribute("data-dvbaixar")){ dvBaixar(t.getAttribute("data-dvbaixar")); return; }
   if(t.hasAttribute("data-dvexcluir")){ if(confirm("Remover este documento?"))dvExcluir(t.getAttribute("data-dvexcluir")); return; }
   if(t.hasAttribute("data-dvcat")){ window.__DV.cat=t.getAttribute("data-dvcat"); render(); return; }
+});
+
+
+/* ===== Chamados · ações em massa ===== */
+function chMassaIds(){ var ids=[]; try{ document.querySelectorAll('[data-chmsel]:checked').forEach(function(b){ ids.push(b.getAttribute("data-chmsel")); }); }catch(e){} return ids; }
+function chMassaModal(){
+  var abertos=[]; try{ abertos=CHAMADOS.filter(function(c){return CH_ABERTOS.indexOf(c.status)>=0;}); }catch(e){}
+  var rows;
+  if(!abertos.length){ rows='<div class="empty" style="padding:16px 0">Nenhum chamado aberto.</div>'; }
+  else { rows='<div style="display:flex;gap:8px;margin:0 0 8px"><button type="button" class="btn btn-sm btn-ghost" data-chmtodos="1">Selecionar todos</button></div>'
+    +abertos.map(function(c){ var e=null; try{e=emp(c.colaborador_id);}catch(_){}
+      var st=(typeof CH_ST!=="undefined"&&CH_ST[c.status])?CH_ST[c.status][0]:c.status;
+      return '<label style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)"><input type="checkbox" data-chmsel="'+c.id+'"><span style="flex:1">#'+esc(String(c.numero||c.id))+' \u00b7 '+esc(c.assunto||c.categoria||"Chamado")+'<div class="small muted">'+esc((e&&e.nome)||"")+' \u00b7 '+esc(st)+(c.loja_id&&typeof store==="function"?' \u00b7 '+esc(store(c.loja_id).nome):'')+'</div></span></label>';
+    }).join(""); }
+  modal("A\u00e7\u00f5es em massa",
+    '<p class="small muted">Selecione os chamados abertos e escolha a a\u00e7\u00e3o.</p><div style="max-height:52vh;overflow:auto">'+rows+'</div>',
+    '<button class="btn" data-close="1">Fechar</button><button class="btn" data-chmaplicar="assumir">Assumir</button><button class="btn" data-chmaplicar="resolver">Resolver</button><button class="btn btn-ghost" data-chmaplicar="fechar">Fechar chamados</button>');
+}
+async function chMassaAplicar(acao){
+  var ids=chMassaIds(); if(!ids.length){ toast&&toast("Selecione ao menos um chamado."); return; }
+  if(acao==="fechar"&&!confirm("Fechar "+ids.length+" chamado(s)?"))return;
+  var ok=0, err=0;
+  for(var i=0;i<ids.length;i++){ var id=ids[i];
+    try{
+      if(acao==="assumir"){ var r=await SB.rpc("chamado_assumir",{p_id:id}); if(r&&r.error)err++; else ok++; }
+      else if(acao==="resolver"){ var r2=await SB.from("chamados").update({status:"resolvido",resolvido_em:new Date().toISOString()}).eq("id",id); if(r2&&r2.error)err++; else ok++; }
+      else if(acao==="fechar"){ var r3=await SB.from("chamados").update({status:"fechado",fechado_em:new Date().toISOString()}).eq("id",id); if(r3&&r3.error)err++; else ok++; }
+    }catch(e){ err++; }
+  }
+  if(typeof logEvento==="function")try{ logEvento("Chamados em massa: "+acao, ok+" ok"+(err?(" / "+err+" falha"):"")); }catch(e){}
+  toast&&toast(ok+" chamado(s) atualizado(s)."+(err?(" "+err+" n\u00e3o puderam ser alterados."):""));
+  closeModal&&closeModal();
+  try{ if(typeof carregarChamados==="function"){ await carregarChamados(); } }catch(e){}
+  render&&render();
+}
+document.addEventListener("click",function(ev){ var t=ev.target&&ev.target.closest&&ev.target.closest("[data-chmassa],[data-chmaplicar],[data-chmtodos]"); if(!t)return;
+  if(t.hasAttribute("data-chmassa")){ chMassaModal(); return; }
+  if(t.hasAttribute("data-chmtodos")){ document.querySelectorAll('[data-chmsel]').forEach(function(b){b.checked=true;}); return; }
+  if(t.hasAttribute("data-chmaplicar")){ chMassaAplicar(t.getAttribute("data-chmaplicar")); return; }
 });
 
 
