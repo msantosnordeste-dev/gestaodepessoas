@@ -10317,6 +10317,119 @@ document.addEventListener("click",function(ev){ var t=ev.target&&ev.target.close
     try{ return offColabBanner()+base; }catch(e){ return base; } };
 })();
 
+
+/* ===== Ajuda / tutoriais por módulo ===== */
+var TUT_NOMES={mural:"Mural de Comunicados",ferias:"Férias",premiacoes:"Premiações e Incentivos",desligamentos:"Desligamentos e Offboarding",rotatividade:"Rotatividade",meusdados:"Meus dados",assinar:"Documentos para assinar",recrutamento:"Recrutamento & Seleção",admissao:"Admissões",headcount:"Headcount",colaboradores:"Colaboradores",ponto:"Ponto e escalas",remessas:"Remessa de Aprovação Financeira",notas:"Central de Notas",experiencia:"Experiência",correio:"Correio",demandas:"Demandas e agenda",painel:"Painel da loja",td:"Treinamento e Desenvolvimento",beneficios:"Benefícios",folha:"Folha de pagamento"};
+var TUT_DEF={
+  mural:{titulo:"Mural de Comunicados",passos:[
+    "Veja os comunicados do RH nesta tela, do mais recente para o mais antigo.",
+    "Curta um comunicado tocando no coração e deixe um comentário no campo abaixo de cada post.",
+    "No topo, os destaques mostram aniversariantes e novos colaboradores, agrupados por unidade.",
+    "Se for do RH: use o botão Publicar, escolha a categoria e escreva a mensagem."],
+    dica:"Ative as notificações pelo botão do topo para ser avisado de novos comunicados."},
+  ferias:{titulo:"Férias",passos:[
+    "Veja seu período aquisitivo e os dias disponíveis.",
+    "Toque em Solicitar, escolha a data de início e a duração (30 dias, ou 20 + 10 de abono).",
+    "Acompanhe o status: a solicitação passa pelo gerente e depois pelo RH.",
+    "Quando aprovada, suas férias entram automaticamente na programação.",
+    "Se for gerente ou RH: aprove, reprove ou devolva as solicitações na seção de aprovação."],
+    dica:"Solicite assim que o período aquisitivo estiver disponível para planejar melhor."},
+  premiacoes:{titulo:"Premiações e Incentivos",passos:[
+    "Acompanhe suas premiações e o valor a receber.",
+    "Veja os critérios e o período de cada premiação."],
+    dica:"Em caso de dúvida sobre um valor, fale com o RH."},
+  desligamentos:{titulo:"Desligamentos e Offboarding",passos:[
+    "Registre o desligamento pelo botão de desligar na ficha ou na lista.",
+    "Abra Offboarding na linha do colaborador para a checklist de saída (crachá, uniforme, acessos...).",
+    "Na mesma tela, preencha a entrevista de desligamento ou envie o link por WhatsApp para o colaborador responder sem acessar o portal.",
+    "O link é de uso único e expira em 15 dias."],
+    dica:"Use Salvar como modelo para reaproveitar sua checklist nos próximos desligamentos."},
+  meusdados:{titulo:"Meus dados",passos:[
+    "Consulte seus dados cadastrais, documentos e informações de contrato.",
+    "Se houver uma entrevista de desligamento pendente, ela aparece no topo desta tela."],
+    dica:"Confira se seus dados de contato estão atualizados."},
+  assinar:{titulo:"Documentos para assinar",passos:[
+    "Veja aqui os documentos que aguardam a sua assinatura.",
+    "Abra o documento, leia com atenção e assine digitalmente."],
+    dica:"Documentos assinados ficam registrados e podem ser consultados depois."},
+  recrutamento:{titulo:"Recrutamento & Seleção",passos:[
+    "Acompanhe as vagas e os candidatos em cada etapa do processo.",
+    "Abra um candidato para ver os detalhes e movê-lo entre as etapas.",
+    "Use os filtros no topo para focar em uma vaga ou unidade."],
+    dica:"Mantenha as etapas atualizadas para o funil refletir a realidade."},
+  admissao:{titulo:"Admissões",passos:[
+    "Acompanhe as admissões em andamento e os documentos pendentes.",
+    "Abra uma admissão para conferir a checklist de documentos."],
+    dica:"Confira a lista de documentos antes de concluir a admissão."},
+  headcount:{titulo:"Headcount",passos:[
+    "Veja o quadro de pessoas por unidade e o organograma.",
+    "Use os filtros no topo para focar em uma loja ou competência."],
+    dica:"O organograma ajuda a visualizar a estrutura de cada unidade."},
+  colaboradores:{titulo:"Colaboradores",passos:[
+    "Consulte e gerencie os colaboradores.",
+    "Use a busca e os filtros no topo; clique em um colaborador para abrir a ficha.",
+    "Na ficha há atalhos de WhatsApp e Ligar quando há telefone cadastrado."],
+    dica:"A ficha concentra dados, documentos e histórico de cada pessoa."},
+  ponto:{titulo:"Ponto e escalas",passos:[
+    "Gerencie o ponto e as escalas da equipe.",
+    "Use os filtros por loja e período."],
+    dica:"Revise as escalas antes do fechamento do período."},
+  remessas:{titulo:"Remessa de Aprovação Financeira",passos:[
+    "Acompanhe e aprove as remessas financeiras.",
+    "Abra uma remessa para conferir os itens antes de aprovar."],
+    dica:"Confira os valores com atenção; cada aprovação fica registrada."},
+  notas:{titulo:"Central de Notas",passos:[
+    "A Central de Notas reúne as notas fiscais ligadas ao portal.",
+    "Use os filtros para localizar uma nota."],
+    dica:""},
+  experiencia:{titulo:"Experiência",passos:[
+    "Acompanhe os períodos de experiência (45 e 90 dias) e as avaliações.",
+    "Abra um colaborador para registrar a avaliação no prazo."],
+    dica:"Fique atento aos vencimentos de 45 e 90 dias."}
+};
+function tutPodeEditar(){ try{ return ROLE==="rh"; }catch(e){ return false; } }
+function tutGet(pg){ try{ var o=(ST&&ST.cfg&&ST.cfg.tutoriais&&ST.cfg.tutoriais[pg]); if(o)return o; }catch(e){} return TUT_DEF[pg]||null; }
+function tutNome(pg){ var t=tutGet(pg); return (t&&t.titulo)||TUT_NOMES[pg]||pg; }
+function tutV(id){ var e=document.getElementById(id); return e?e.value:""; }
+function tutBtn(){ try{ if(tutGet(page)||tutPodeEditar()) return '<button type="button" class="btn btn-sm btn-ghost" data-tut="1" title="Ajuda deste módulo" aria-label="Ajuda">Ajuda</button>'; }catch(e){} return ""; }
+
+function tutAbrir(){ var pg=page; var t=tutGet(pg);
+  if(!t){ if(tutPodeEditar()) tutEditar(pg); return; }
+  var passos=(t.passos||[]).map(function(p){return '<li style="margin:7px 0">'+esc(p)+'</li>';}).join("");
+  modal(esc(t.titulo||("Ajuda \\u00b7 "+tutNome(pg))),
+    '<ol style="margin:2px 0;padding-left:20px;line-height:1.55;font-size:14.5px">'+passos+'</ol>'
+    +(t.dica?'<div style="margin-top:14px;padding:10px 12px;background:var(--brand-soft,#eef5f1);border-radius:8px;font-size:13.5px"><b>Dica:</b> '+esc(t.dica)+'</div>':''),
+    (tutPodeEditar()?'<button type="button" class="btn btn-ghost" data-tutedit="'+esc(pg)+'">Editar</button>':'')
+    +'<button type="button" class="btn btn-primary" data-close="1">Entendi</button>');
+}
+function tutEditar(pg){ var t=tutGet(pg)||{titulo:tutNome(pg),passos:[],dica:""};
+  modal("Editar ajuda \\u00b7 "+esc(tutNome(pg)),
+    '<div class="form-grid">'
+    +'<label>T\\u00edtulo<input class="input" id="tut-tit" value="'+esc(t.titulo||tutNome(pg))+'"></label>'
+    +'<label>Passos (um por linha)<textarea class="input" id="tut-pas" rows="8" placeholder="Escreva um passo por linha">'+esc((t.passos||[]).join("\\n"))+'</textarea></label>'
+    +'<label>Dica (opcional)<input class="input" id="tut-dica" value="'+esc(t.dica||"")+'"></label>'
+    +'</div><p class="small muted">Este tutorial vale para todas as empresas.</p>',
+    '<button type="button" class="btn" data-close="1">Cancelar</button>'
+    +(TUT_DEF[pg]?'<button type="button" class="btn btn-ghost" data-tutreset="'+esc(pg)+'">Restaurar padr\\u00e3o</button>':'')
+    +'<button type="button" class="btn btn-primary" data-tutsalvar="'+esc(pg)+'">Salvar</button>');
+}
+function tutSalvar(pg){ var passos=tutV("tut-pas").split("\\n").map(function(s){return s.trim();}).filter(Boolean);
+  try{ ST.cfg=ST.cfg||{}; ST.cfg.tutoriais=ST.cfg.tutoriais||{}; ST.cfg.tutoriais[pg]={titulo:tutV("tut-tit").trim()||tutNome(pg),passos:passos,dica:tutV("tut-dica").trim()}; }catch(e){ toast&&toast("N\\u00e3o foi poss\\u00edvel salvar."); return; }
+  if(typeof commit==="function")commit("Tutorial atualizado"); closeModal&&closeModal(); toast&&toast("Ajuda salva."); }
+function tutReset(pg){ try{ if(ST.cfg&&ST.cfg.tutoriais){ delete ST.cfg.tutoriais[pg]; if(typeof commit==="function")commit("Tutorial restaurado"); } }catch(e){} closeModal&&closeModal(); toast&&toast("Restaurado o padr\\u00e3o."); }
+
+document.addEventListener("click",function(ev){ var t=ev.target&&ev.target.closest&&ev.target.closest("[data-tut],[data-tutedit],[data-tutsalvar],[data-tutreset]"); if(!t)return;
+  if(t.hasAttribute("data-tut")){ tutAbrir(); return; }
+  if(t.hasAttribute("data-tutedit")){ tutEditar(t.getAttribute("data-tutedit")); return; }
+  if(t.hasAttribute("data-tutsalvar")){ tutSalvar(t.getAttribute("data-tutsalvar")); return; }
+  if(t.hasAttribute("data-tutreset")){ tutReset(t.getAttribute("data-tutreset")); return; }
+});
+
+/* Anexa o botão Ajuda ao header de todos os módulos */
+(function(){ if(typeof header!=="function")return; var _h=header;
+  header=function(eyebrow,title,actions){ var a=(actions||""); var b=""; try{b=tutBtn();}catch(e){} return _h(eyebrow,title,a+b); };
+})();
+
 R.remessas=function(){
   const ok=ROLE==="rh"||(ROLE==="gerente"&&typeof PERFIL!=="undefined"&&PERFIL&&PERFIL.colaborador_id==="p:2hnolok");
   if(!ok)return '<div class="card empty">Acesso restrito ao Financeiro.</div>';
