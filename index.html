@@ -1148,6 +1148,7 @@ const ehTransf=e=>!!e.desligado&&INICIATIVA[e.desligado.tipo]==="transferencia";
 /* ============ navegação ============ */
 const ICON={
   mural:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h7M7 16h5"/>',
+  clima:'<path d="M12 2a7 7 0 0 0-7 7c0 3 2 5 2 7h10c0-2 2-4 2-7a7 7 0 0 0-7-7zM9 21h6"/>',
   despesas:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
   documentos:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/>',
   ferias:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M8 15h3"/>',
@@ -1217,6 +1218,7 @@ const PAGES=[
   {id:"experiencia",t:"Experiência"},
   {id:"td",t:"T&D"},
   {id:"premiacoes",t:"Premiações e Incentivos"},
+  {id:"clima",t:"Clima e eNPS"},
   {id:"remessas",t:"Remessa de Aprovação Financeira"},
   {g:"Departamento Pessoal"},
   {id:"ponto",t:"Ponto e escalas"},
@@ -1232,7 +1234,7 @@ const PAGES=[
   {id:"usuarios",t:"Usuários e acessos"},
   {id:"config",t:"Configurações"}
 ];
-const pagesBase=()=>ROLE==="colaborador"?PAGES_C.filter(p=>(p.id!=="integracao"||ibLiberada())&&(p.id!=="ferias"||fpFeriasLiberado())&&(p.id!=="documentos"||dcLiberado())&&(p.id!=="despesas"||dpLiberado())&&(!p.lid||souLider())&&(p.id!=="meuschamados"||chamadosColabVisivel())):ROLE==="gerente"?(visaoGestora()?PAGES_G.filter(p=>["headcount","td","premiacoes","painel","colaboradores","matriz","recrutamento"].includes(p.id)||(PERFIL.perfil==="supervisor"&&["experiencia","medidas"].includes(p.id))||p.g==="Minha loja"):soConsulta()?PAGES_G.filter(p=>p.id!=="solicitacoes"&&p.g!=="RH"):PAGES_G.filter(p=>["headcount","td","premiacoes","painel","colaboradores","matriz","recrutamento"].concat(["correio","experiencia","medidas","solicitacoes"]).includes(p.id)||p.g==="Minha loja"||p.g==="RH")):acFiltrar(PAGES);
+const pagesBase=()=>ROLE==="colaborador"?PAGES_C.filter(p=>(p.id!=="integracao"||ibLiberada())&&(p.id!=="ferias"||fpFeriasLiberado())&&(p.id!=="documentos"||dcLiberado())&&(p.id!=="despesas"||dpLiberado())&&(p.id!=="clima"||clTemAberta())&&(!p.lid||souLider())&&(p.id!=="meuschamados"||chamadosColabVisivel())):ROLE==="gerente"?(visaoGestora()?PAGES_G.filter(p=>["headcount","td","premiacoes","painel","colaboradores","matriz","recrutamento"].includes(p.id)||(PERFIL.perfil==="supervisor"&&["experiencia","medidas"].includes(p.id))||p.g==="Minha loja"):soConsulta()?PAGES_G.filter(p=>p.id!=="solicitacoes"&&p.g!=="RH"):PAGES_G.filter(p=>["headcount","td","premiacoes","painel","colaboradores","matriz","recrutamento"].concat(["correio","experiencia","medidas","solicitacoes"]).includes(p.id)||p.g==="Minha loja"||p.g==="RH")):acFiltrar(PAGES);
 const pages=()=>{const b=chGerAjustaPaginas(pagesBase());if(typeof PERFIL!=="undefined"&&PERFIL&&PERFIL.colaborador_id==="p:2hnolok"&&!b.some(function(p){return p.id==="remessas"}))b.push({id:"remessas",t:"Remessa de Aprovação Financeira"});if(ROLE==="rh")return acMeuEspaco(b);if(ROLE!=="gerente")return b;const esp=[{id:"assinar",t:"Documentos para assinar"}];if(window.__IB_LIB)esp.push({id:"meustd",t:"Meus treinamentos"},{id:"integracao",t:"Integração"});return [...b,{g:"Meu espaço"},...esp]};
 const visaoGestora=()=>!!PERFIL&&(PERFIL.perfil==="supervisor"||PERFIL.perfil==="comercial");
 const G=()=>ROLE==="gerente";
@@ -5662,7 +5664,7 @@ const IB_HTML="<!doctype html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"u
    O colaborador cria o login com CPF + data de nascimento (função "colaborador") e entra com CPF e senha.
    Ele não lê tabelas de pessoas: os próprios dados vêm de meus_dados(), e o menu dele é só o "Meu espaço". */
 let MEU=null,MEU_ORG=null,TDP=[];
-const PAGES_C=[{g:"Meu espaço"},{id:"mural",t:"Mural"},{id:"assinar",t:"Documentos para assinar"},{id:"meustd",t:"Treinamentos"},{id:"integracao",t:"Integração"},{id:"minhaequipe",t:"Minha equipe"},{id:"recrutamento",t:"Recrutamento",lid:true},{id:"premiacoes",t:"Meu prêmio"},{id:"ferias",t:"Férias"},{id:"documentos",t:"Documentos"},{id:"despesas",t:"Despesas"},{id:"meusdados",t:"Meus dados"}];
+const PAGES_C=[{g:"Meu espaço"},{id:"mural",t:"Mural"},{id:"assinar",t:"Documentos para assinar"},{id:"meustd",t:"Treinamentos"},{id:"integracao",t:"Integração"},{id:"minhaequipe",t:"Minha equipe"},{id:"recrutamento",t:"Recrutamento",lid:true},{id:"premiacoes",t:"Meu prêmio"},{id:"ferias",t:"Férias"},{id:"documentos",t:"Documentos"},{id:"despesas",t:"Despesas"},{id:"clima",t:"Clima"},{id:"meusdados",t:"Meus dados"}];
 ICON.meustd='<path d="M2 8l10-4 10 4-10 4z"/><path d="M6 10v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/>';
 ICON.minhaequipe='<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>';
 ICON.integracao='<path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M9 21v-6h6v6"/>';
@@ -10335,6 +10337,198 @@ document.addEventListener("click",function(ev){
 });
 
 
+/* ===== Clima / eNPS ===== */
+window.__CL = window.__CL || {abertas:null, abLoad:false, part:null, partLoad:false, res:{}, resLoad:{}, pesq:null, pesqLoad:false};
+var CLIMA_PERG=[
+  {id:"q1",label:"Me sinto respeitado(a) no trabalho"},
+  {id:"q2",label:"Tenho clareza do que esperam de mim"},
+  {id:"q3",label:"Recebo reconhecimento pelo meu trabalho"},
+  {id:"q4",label:"Tenho boas condi\u00e7\u00f5es para fazer um bom trabalho"},
+  {id:"q5",label:"Confio na lideran\u00e7a da empresa"}
+];
+function clLojaNome(id){ try{ if(typeof store==="function"){var s=store(id); if(s&&s.nome)return s.nome;} }catch(e){} return id||"Sem unidade"; }
+
+/* ---- carregar pesquisas abertas + minha participação (colaborador) ---- */
+function clCarregarAbertas(){
+  if(window.__CL.abLoad||window.__CL.abertas!==null)return;
+  if(typeof SB==="undefined"||!SB)return;
+  window.__CL.abLoad=true;
+  SB.from("clima_pesquisas").select("*").eq("aberto",true).order("criado_em",{ascending:false}).then(function(r){
+    window.__CL.abertas=(r&&!r.error&&r.data)?r.data:[]; window.__CL.abLoad=false;
+    clCarregarPart(); if(page==="clima")render();
+  },function(){window.__CL.abLoad=false;});
+}
+function clCarregarPart(){
+  if(window.__CL.partLoad||window.__CL.part!==null)return;
+  if(typeof SB==="undefined"||!SB||!PERFIL||!PERFIL.colaborador_id){window.__CL.part=[];return;}
+  window.__CL.partLoad=true;
+  SB.from("clima_participou").select("pesquisa_id").eq("colaborador_id",PERFIL.colaborador_id).then(function(r){
+    window.__CL.part=(r&&!r.error&&r.data)?r.data.map(function(x){return x.pesquisa_id;}):[]; window.__CL.partLoad=false; if(page==="clima")render();
+  },function(){window.__CL.partLoad=false;});
+}
+function clTemAberta(){ if(window.__CL.abertas===null)clCarregarAbertas(); return !!(window.__CL.abertas&&window.__CL.abertas.length); }
+function clRespondi(pid){ return !!(window.__CL.part&&window.__CL.part.indexOf(pid)>=0); }
+
+/* ---- Colaborador: responder ---- */
+function climaColabView(){
+  clCarregarAbertas();
+  var ab=window.__CL.abertas;
+  var top=header("Minha voz","Pesquisa de clima","");
+  if(ab===null)return top+'<div class="card empty">Carregando\u2026</div>';
+  if(!ab.length)return top+'<div class="card empty">Nenhuma pesquisa de clima aberta no momento. Quando houver, voc\u00ea ser\u00e1 avisado.</div>';
+  return top+ab.map(function(p){ return clRespondi(p.id)?clObrigado(p):clForm(p); }).join("");
+}
+function clObrigado(p){
+  return '<div class="card"><h2 style="margin:0 0 4px">'+esc(p.titulo)+'</h2><p class="small muted" style="margin:0">Obrigado! Sua resposta foi registrada de forma an\u00f4nima.</p></div>';
+}
+function clEnpsBotoes(){
+  var b=""; for(var i=0;i<=10;i++){ b+='<button type="button" class="cl-enps" data-clenps="'+i+'" style="flex:1;min-width:34px;padding:10px 0;border:1px solid var(--field-line,#cbd5d0);background:var(--field,#fff);border-radius:8px;font-weight:600;cursor:pointer">'+i+'</button>'; }
+  return '<div style="display:flex;gap:6px;flex-wrap:wrap">'+b+'</div><div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut,#64748b);margin-top:4px"><span>Nada prov\u00e1vel</span><span>Muito prov\u00e1vel</span></div>';
+}
+function clEscala(q){
+  var b=""; for(var i=1;i<=5;i++){ b+='<button type="button" class="cl-esc" data-clq="'+q.id+'" data-clv="'+i+'" style="flex:1;padding:9px 0;border:1px solid var(--field-line,#cbd5d0);background:var(--field,#fff);border-radius:8px;font-weight:600;cursor:pointer">'+i+'</button>'; }
+  return '<div style="margin-top:14px"><div style="font-weight:600;font-size:14px">'+esc(q.label)+'</div><div style="display:flex;gap:6px;margin-top:6px">'+b+'</div><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--mut,#64748b);margin-top:3px"><span>Discordo</span><span>Concordo</span></div></div>';
+}
+function clForm(p){
+  var pergs=(p.perguntas&&p.perguntas.length)?p.perguntas:CLIMA_PERG;
+  var esc_q=pergs.map(clEscala).join("");
+  return '<div class="card" data-clcard="'+p.id+'"><h2 style="margin:0 0 2px">'+esc(p.titulo)+'</h2>'
+    +(p.descricao?'<p class="small muted" style="margin:0 0 6px">'+esc(p.descricao)+'</p>':'')
+    +'<p class="small" style="color:var(--brand-ink,#075E36);margin:4px 0 12px">An\u00f4nima: suas respostas n\u00e3o s\u00e3o identificadas.</p>'
+    +'<div style="font-weight:600;font-size:14px">De 0 a 10, o quanto voc\u00ea recomendaria a empresa como um bom lugar para trabalhar?</div>'+clEnpsBotoes()
+    +esc_q
+    +'<div style="margin-top:14px"><div style="font-weight:600;font-size:14px">O que poderia melhorar? (opcional)</div><textarea class="input" id="cl-com-'+p.id+'" rows="3" maxlength="800" style="margin-top:6px"></textarea></div>'
+    +'<button type="button" class="btn btn-primary" data-clenviar="'+p.id+'" style="margin-top:16px">Enviar resposta</button></div>';
+}
+/* seleção em memória por card */
+window.__CL.sel = window.__CL.sel || {};
+function clPick(pid,tipo,qid,val){
+  window.__CL.sel[pid]=window.__CL.sel[pid]||{enps:null,resp:{}};
+  if(tipo==="enps"){ window.__CL.sel[pid].enps=val;
+    document.querySelectorAll('[data-clcard="'+pid+'"] [data-clenps]').forEach(function(b){ var on=Number(b.getAttribute("data-clenps"))===val; b.style.background=on?"var(--brand,#0B7F4A)":"var(--field,#fff)"; b.style.color=on?"#fff":"inherit"; b.style.borderColor=on?"var(--brand,#0B7F4A)":"var(--field-line,#cbd5d0)"; });
+  } else { window.__CL.sel[pid].resp[qid]=val;
+    document.querySelectorAll('[data-clcard="'+pid+'"] [data-clq="'+qid+'"]').forEach(function(b){ var on=Number(b.getAttribute("data-clv"))===val; b.style.background=on?"var(--brand,#0B7F4A)":"var(--field,#fff)"; b.style.color=on?"#fff":"inherit"; b.style.borderColor=on?"var(--brand,#0B7F4A)":"var(--field-line,#cbd5d0)"; });
+  }
+}
+function clEnviar(pid){
+  var sel=window.__CL.sel[pid]||{enps:null,resp:{}};
+  if(sel.enps===null||sel.enps===undefined){ toast("Escolha a nota de 0 a 10."); return; }
+  var com=(document.getElementById("cl-com-"+pid)||{}).value||"";
+  SB.rpc("clima_responder",{p_pesquisa:pid,p_enps:sel.enps,p_respostas:sel.resp,p_comentario:com}).then(function(r){
+    if(r.error){ toast(r.error.message||"N\u00e3o foi poss\u00edvel enviar."); return; }
+    toast("Obrigado! Resposta registrada."); window.__CL.part=null; clCarregarPart(); render();
+  },function(e){ toast("Falha ao enviar."); });
+}
+
+/* ---- RH: gestão + resultados ---- */
+function clCarregarPesq(){
+  if(window.__CL.pesqLoad||window.__CL.pesq!==null)return;
+  if(typeof SB==="undefined"||!SB)return;
+  window.__CL.pesqLoad=true;
+  SB.from("clima_pesquisas").select("*").order("criado_em",{ascending:false}).then(function(r){
+    window.__CL.pesq=(r&&!r.error&&r.data)?r.data:[]; window.__CL.pesqLoad=false; if(page==="clima")render();
+  },function(){window.__CL.pesqLoad=false;});
+}
+function clCarregarRes(pid){
+  if(window.__CL.resLoad[pid]||window.__CL.res[pid])return;
+  window.__CL.resLoad[pid]=true;
+  SB.from("clima_respostas").select("*").eq("pesquisa_id",pid).then(function(r){
+    window.__CL.res[pid]=(r&&!r.error&&r.data)?r.data:[]; window.__CL.resLoad[pid]=false; if(page==="clima")render();
+  },function(){window.__CL.resLoad[pid]=false;});
+}
+function climaAdminView(){
+  clCarregarPesq();
+  var lista=window.__CL.pesq;
+  var top=header("Recursos Humanos","Pesquisa de clima",'<button class="btn btn-primary" data-clnova="1">Nova pesquisa</button>');
+  if(lista===null)return top+'<div class="card empty">Carregando\u2026</div>';
+  if(!lista.length)return top+'<div class="card empty">Nenhuma pesquisa criada. Clique em <b>Nova pesquisa</b> para come\u00e7ar.</div>';
+  var sel=window.__CL._abrir;
+  var cards=lista.map(function(p){
+    var chip=p.aberto?'<span class="chip c-ok">Aberta</span>':'<span class="chip c-mute">Fechada</span>';
+    var head='<div class="card"><div class="card-head"><div><h2 style="margin:0">'+esc(p.titulo)+'</h2>'+(p.descricao?'<p class="small muted" style="margin:2px 0 0">'+esc(p.descricao)+'</p>':'')+'</div><div style="text-align:right">'+chip+'</div></div>'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
+      +(p.aberto?'<button class="btn btn-sm" data-clfechar="'+p.id+'">Fechar</button>':'<button class="btn btn-sm btn-primary" data-clabrir="'+p.id+'">Abrir</button>')
+      +'<button class="btn btn-sm btn-ghost" data-clres="'+p.id+'">'+(sel===p.id?"Ocultar resultados":"Ver resultados")+'</button>'
+      +'</div>';
+    var corpo=(sel===p.id)?clResultadoHTML(p):"";
+    return head+corpo+'</div>';
+  }).join("");
+  return top+cards;
+}
+function clResultadoHTML(p){
+  clCarregarRes(p.id);
+  var res=window.__CL.res[p.id];
+  if(!res)return '<div class="empty" style="padding:16px 0">Carregando resultados\u2026</div>';
+  if(!res.length)return '<div class="empty" style="padding:16px 0">Ainda sem respostas.</div>';
+  var n=res.length;
+  var comEnps=res.filter(function(r){return r.enps!==null&&r.enps!==undefined;});
+  var ne=comEnps.length||1;
+  var prom=comEnps.filter(function(r){return r.enps>=9;}).length;
+  var det=comEnps.filter(function(r){return r.enps<=6;}).length;
+  var neutr=ne-prom-det;
+  var enps=Math.round((prom/ne - det/ne)*100);
+  var pergs=(p.perguntas&&p.perguntas.length)?p.perguntas:CLIMA_PERG;
+  function media(qid){ var vs=res.map(function(r){return Number((r.respostas||{})[qid]);}).filter(function(v){return v>=1;}); if(!vs.length)return null; return (vs.reduce(function(a,b){return a+b;},0)/vs.length); }
+  var linhas=pergs.map(function(q){ var m=media(q.id); return '<tr><td>'+esc(q.label)+'</td><td class="r"><b>'+(m===null?"\u2014":m.toFixed(1))+'</b><span class="small muted">/5</span></td></tr>'; }).join("");
+  /* por unidade (supressão N<3) */
+  var byLoja={}; res.forEach(function(r){ var k=r.loja_id||"(sem unidade)"; (byLoja[k]=byLoja[k]||[]).push(r); });
+  var lojasHTML=Object.keys(byLoja).map(function(k){ var arr=byLoja[k]; if(arr.length<3) return '<tr><td>'+esc(clLojaNome(k))+'</td><td class="r small muted">'+arr.length+' resp. (ocultado p/ anonimato)</td></tr>';
+    var ce=arr.filter(function(r){return r.enps!==null;}); var ns=ce.length||1; var pr=ce.filter(function(r){return r.enps>=9;}).length; var dt=ce.filter(function(r){return r.enps<=6;}).length; var e=Math.round((pr/ns-dt/ns)*100);
+    return '<tr><td>'+esc(clLojaNome(k))+'</td><td class="r"><b>'+e+'</b> eNPS <span class="small muted">('+arr.length+' resp.)</span></td></tr>'; }).join("");
+  var coms=res.filter(function(r){return r.comentario;}).map(function(r){ return '<div style="padding:10px 12px;border-top:1px solid var(--line)">\u201c'+esc(r.comentario)+'\u201d</div>'; }).join("");
+  var corEnps=enps>=50?"#0B7F4A":enps>=0?"#B8860B":"#B23A2E";
+  return '<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px">'
+    +'<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center">'
+      +'<div><div style="font-size:30px;font-weight:700;color:'+corEnps+'">'+enps+'</div><div class="small muted">eNPS \u00b7 '+n+' respostas</div></div>'
+      +'<div class="small muted">Promotores '+prom+' \u00b7 Neutros '+neutr+' \u00b7 Detratores '+det+'</div>'
+    +'</div>'
+    +'<table style="margin-top:12px"><thead><tr><th>Pergunta</th><th class="r">M\u00e9dia</th></tr></thead><tbody>'+linhas+'</tbody></table>'
+    +'<h3 style="margin:16px 0 4px">Por unidade</h3><table><tbody>'+lojasHTML+'</tbody></table>'
+    +(coms?'<h3 style="margin:16px 0 4px">Coment\u00e1rios</h3><div class="card" style="padding:0">'+coms+'</div>':'')
+    +'</div>';
+}
+function clNovaModal(){
+  modal("Nova pesquisa de clima",
+    '<div class="form-grid">'
+    +'<label>T\u00edtulo<input class="input" id="cl-tit" value="Pesquisa de clima"></label>'
+    +'<label>Descri\u00e7\u00e3o (opcional)<input class="input" id="cl-desc" placeholder="Ex.: pesquisa trimestral, an\u00f4nima"></label>'
+    +'</div><p class="small muted">Usa o question\u00e1rio padr\u00e3o (eNPS + 5 afirma\u00e7\u00f5es + coment\u00e1rio). A pesquisa nasce fechada; clique em Abrir quando quiser liberar.</p>',
+    '<button class="btn" data-close="1">Cancelar</button><button class="btn btn-primary" data-clcriar="1">Criar</button>');
+}
+function clCriar(){
+  var tit=((document.getElementById("cl-tit")||{}).value||"").trim()||"Pesquisa de clima";
+  var desc=((document.getElementById("cl-desc")||{}).value||"").trim();
+  var nome=(PERFIL&&PERFIL.nome)||"RH";
+  SB.from("clima_pesquisas").insert({titulo:tit,descricao:desc,perguntas:CLIMA_PERG,aberto:false,criado_nome:nome}).then(function(r){
+    if(r&&r.error){toast("N\u00e3o foi poss\u00edvel criar: "+(r.error.message||""));return;}
+    toast("Pesquisa criada. Clique em Abrir para liberar."); closeModal&&closeModal(); window.__CL.pesq=null; clCarregarPesq(); render();
+  },function(){toast("Falha ao criar.");});
+}
+function clToggle(pid,abrir){
+  var upd=abrir?{aberto:true,fechado_em:null}:{aberto:false,fechado_em:new Date().toISOString()};
+  SB.from("clima_pesquisas").update(upd).eq("id",pid).then(function(r){
+    if(r&&r.error){toast(r.error.message||"Falha.");return;}
+    toast(abrir?"Pesquisa aberta aos colaboradores.":"Pesquisa fechada."); window.__CL.pesq=null;window.__CL.abertas=null; clCarregarPesq(); render();
+  },function(){toast("Falha ao atualizar.");});
+}
+
+/* R.clima */
+R.clima=function(){ try{ return (ROLE==="rh")?climaAdminView():climaColabView(); }catch(e){ return '<div class="card empty">Clima indispon\u00edvel.</div>'; } };
+
+document.addEventListener("click",function(ev){
+  var t=ev.target&&ev.target.closest&&ev.target.closest("[data-clenps],[data-clq],[data-clenviar],[data-clnova],[data-clcriar],[data-clabrir],[data-clfechar],[data-clres]");
+  if(!t)return;
+  if(t.hasAttribute("data-clenps")){ var c=t.closest("[data-clcard]"); clPick(Number(c.getAttribute("data-clcard")),"enps",null,Number(t.getAttribute("data-clenps"))); return; }
+  if(t.hasAttribute("data-clq")){ var c2=t.closest("[data-clcard]"); clPick(Number(c2.getAttribute("data-clcard")),"esc",t.getAttribute("data-clq"),Number(t.getAttribute("data-clv"))); return; }
+  if(t.hasAttribute("data-clenviar")){ clEnviar(Number(t.getAttribute("data-clenviar"))); return; }
+  if(t.hasAttribute("data-clnova")){ clNovaModal(); return; }
+  if(t.hasAttribute("data-clcriar")){ clCriar(); return; }
+  if(t.hasAttribute("data-clabrir")){ clToggle(Number(t.getAttribute("data-clabrir")),true); return; }
+  if(t.hasAttribute("data-clfechar")){ clToggle(Number(t.getAttribute("data-clfechar")),false); return; }
+  if(t.hasAttribute("data-clres")){ var id=Number(t.getAttribute("data-clres")); window.__CL._abrir=(window.__CL._abrir===id)?null:id; render(); return; }
+});
+
+
 /* ===== MURAL ===== */
 window.__MURAL = window.__MURAL || {posts:null,load:false,dest:null,destLoad:false,uid:null,coment:{},open:{}};
 var IC_HEART='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.8 5.6a5.4 5.4 0 0 0-7.7 0L12 6.7l-1.1-1.1a5.4 5.4 0 1 0-7.7 7.7L12 22l8.8-8.7a5.4 5.4 0 0 0 0-7.7z"/></svg>';
@@ -10726,7 +10920,13 @@ var TUT_DEF={
     "Anexe o comprovante (PDF, JPG ou PNG) para agilizar a aprovação.",
     "Acompanhe a situação: a despesa passa pelo gerente e depois pelo financeiro.",
     "Se for gerente ou RH: aprove, devolva ou recuse na fila; o RH vê o comprovante."],
-    dica:"A aprovação autoriza o reembolso, mas não realiza o pagamento."}
+    dica:"A aprovação autoriza o reembolso, mas não realiza o pagamento."},
+  clima:{titulo:"Pesquisa de clima / eNPS",passos:[
+    "Responda à pesquisa aberta: a nota de 0 a 10 (eNPS), as afirmações e um comentário.",
+    "Suas respostas são anônimas e não ficam ligadas ao seu nome.",
+    "Se for do RH: crie uma pesquisa, clique em Abrir para liberar e Fechar para encerrar.",
+    "Em Ver resultados você acompanha o eNPS e as médias; unidades com menos de 3 respostas ficam ocultas para preservar o anonimato."],
+    dica:"Peça respostas francas — o anonimato existe justamente para isso."}
 };
 function tutPodeEditar(){ try{ return ROLE==="rh"; }catch(e){ return false; } }
 function tutGet(pg){ try{ var o=(ST&&ST.cfg&&ST.cfg.tutoriais&&ST.cfg.tutoriais[pg]); if(o)return o; }catch(e){} return TUT_DEF[pg]||null; }
