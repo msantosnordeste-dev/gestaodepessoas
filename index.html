@@ -6165,7 +6165,7 @@ document.addEventListener("change",ev=>{if(ev.target.id==="f-igloja"){UI.igLoja=
    O colaborador abre, conversa, cancela, confirma a solução com nota de 1 a 5 ou reabre (função chamado_colab).
    O RH atende pela fila em "Chamados": status, prioridade, responsável, respostas e notas internas. */
 let CHAMADOS=[],CHMSG=[],CH_CATS=null;
-const CH_CATS_PADRAO=["Folha e holerite","Férias","Ponto e banco de horas","Benefícios (VT, Caju, plano)","Documentos e declarações","Dados cadastrais","Treinamentos","Outros"];
+const CH_CATS_PADRAO=["Folha e holerite","Ponto e banco de horas","Benefícios (VT, Caju, plano)","Documentos e declarações","Dados cadastrais","Treinamentos","Outros"];
 const CH_ST={aberto:["Aberto","c-warn"],em_fila:["Em fila de atendimento","c-warn"],em_atendimento:["Em atendimento","c-info"],aguardando_colaborador:["Aguardando colaborador","c-brand"],resolvido:["Resolvido","c-ok"],fechado:["Fechado","c-mute"],cancelado:["Cancelado","c-mute"]};
 const CH_ABERTOS=["aberto","em_fila","em_atendimento","aguardando_colaborador"];
 const CH_PRI={baixa:"Baixa",normal:"Normal",alta:"Alta",urgente:"Urgente"};
