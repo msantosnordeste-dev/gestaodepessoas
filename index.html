@@ -10265,10 +10265,13 @@ function offLinkWhats(id){ var e=emp(id); if(!e)return;
     });
   });
 }
+function offMarcaNome(m){ return ({brasil:"Brasileir\u00edssima",mariposa:"Mariposa",pipocassa:"Pipocassa"})[m]||"Brasileir\u00edssima"; }
 function offWhatsAbrir(e,tok){
-  var link=location.origin+"/entrevista.html?t="+tok;
+  var m=(window.__MARCAS&&window.__MARCAS[e.lojaId])||"brasil";
+  var empresa=offMarcaNome(m);
+  var link=location.origin+"/entrevista.html?t="+tok+"&m="+m;
   var nome=(e.nome||"").split(" ")[0];
-  var msg="Ol\u00e1 "+nome+"! Aqui \u00e9 o RH da Brasileir\u00edssima. Gostar\u00edamos de ouvir a sua opini\u00e3o em uma r\u00e1pida entrevista de desligamento (cerca de 2 min). \u00c9 confidencial. Acesse: "+link;
+  var msg="Ol\u00e1 "+nome+"! Aqui \u00e9 o RH da "+empresa+". Gostar\u00edamos de ouvir a sua opini\u00e3o em uma r\u00e1pida entrevista de desligamento (cerca de 2 min). \u00c9 confidencial. Acesse: "+link;
   var _d=(typeof dadosDoColab==="function"?dadosDoColab(e):e)||e;
   var tel=(typeof soDig==="function"?soDig(_d.whatsapp||_d.telefone||""):"");
   var waNum=tel?((tel.length<=11?"55":"")+tel):"";
