@@ -10349,6 +10349,8 @@ var CLIMA_PERG=[
   {id:"q5",label:"Confio na lideran\u00e7a da empresa"}
 ];
 function clLojaNome(id){ try{ if(typeof store==="function"){var s=store(id); if(s&&s.nome)return s.nome;} }catch(e){} return id||"Sem unidade"; }
+function clZona(e){ if(e===null||e===undefined)return {t:"\u2014",c:"#64748b"}; if(e>=75)return {t:"Zona de excel\u00eancia",c:"#0B7F4A"}; if(e>=50)return {t:"Zona de qualidade",c:"#1C6B55"}; if(e>=0)return {t:"Zona de aperfei\u00e7oamento",c:"#B8860B"}; return {t:"Zona cr\u00edtica",c:"#B23A2E"}; }
+function clEnpsDe(arr){ var ce=(arr||[]).filter(function(r){return r.enps!==null&&r.enps!==undefined;}); var n=ce.length; if(!n)return null; var pr=ce.filter(function(r){return r.enps>=9;}).length; var dt=ce.filter(function(r){return r.enps<=6;}).length; return Math.round((pr/n-dt/n)*100); }
 
 /* ---- carregar pesquisas abertas + minha participação (colaborador) ---- */
 function clCarregarAbertas(){
@@ -10438,8 +10440,15 @@ function clCarregarRes(pid){
     window.__CL.res[pid]=(r&&!r.error&&r.data)?r.data:[]; window.__CL.resLoad[pid]=false; if(page==="clima")render();
   },function(){window.__CL.resLoad[pid]=false;});
 }
+function clCarregarHist(){ if(window.__CL.histLoad||window.__CL.hist)return; if(typeof SB==="undefined"||!SB)return; window.__CL.histLoad=true;
+  SB.from("clima_respostas").select("pesquisa_id,enps").then(function(r){
+    var m={}; ((r&&r.data)||[]).forEach(function(d){ (m[d.pesquisa_id]=m[d.pesquisa_id]||[]).push(d); });
+    var h={}; Object.keys(m).forEach(function(k){ h[k]={e:clEnpsDe(m[k]),n:m[k].length}; });
+    window.__CL.hist=h; window.__CL.histLoad=false; if(page==="clima")render();
+  },function(){window.__CL.histLoad=false;});
+}
 function climaAdminView(){
-  clCarregarPesq();
+  clCarregarPesq(); clCarregarHist();
   var lista=window.__CL.pesq;
   var top=header("Recursos Humanos","Pesquisa de clima",'<button class="btn btn-primary" data-clnova="1">Nova pesquisa</button>');
   if(lista===null)return top+'<div class="card empty">Carregando\u2026</div>';
@@ -10455,7 +10464,14 @@ function climaAdminView(){
     var corpo=(sel===p.id)?clResultadoHTML(p):"";
     return head+corpo+'</div>';
   }).join("");
-  return top+cards;
+  var hist=window.__CL.hist, histHTML="";
+  if(hist&&lista.length>1){
+    var hr=lista.slice().reverse().map(function(p){ var h=hist[p.id]; var e=h?h.e:null; var z=clZona(e);
+      return '<tr><td>'+esc(p.titulo)+'</td><td class="small muted">'+(p.criado_em?new Date(p.criado_em).toLocaleDateString("pt-BR"):"")+'</td><td class="r"><b style="color:'+z.c+'">'+(e===null?"\u2014":e)+'</b></td><td class="r small" style="color:'+z.c+'">'+z.t+'</td></tr>';
+    }).join("");
+    histHTML='<div class="card"><div class="card-head"><div><h2>Hist\u00f3rico de eNPS</h2><p>Evolu\u00e7\u00e3o do eNPS entre as pesquisas.</p></div></div><div class="table-wrap"><table><thead><tr><th>Pesquisa</th><th>Data</th><th class="r">eNPS</th><th class="r">Zona</th></tr></thead><tbody>'+hr+'</tbody></table></div></div>';
+  }
+  return top+histHTML+cards;
 }
 function clResultadoHTML(p){
   clCarregarRes(p.id);
@@ -10472,16 +10488,22 @@ function clResultadoHTML(p){
   var pergs=(p.perguntas&&p.perguntas.length)?p.perguntas:CLIMA_PERG;
   function media(qid){ var vs=res.map(function(r){return Number((r.respostas||{})[qid]);}).filter(function(v){return v>=1;}); if(!vs.length)return null; return (vs.reduce(function(a,b){return a+b;},0)/vs.length); }
   var linhas=pergs.map(function(q){ var m=media(q.id); return '<tr><td>'+esc(q.label)+'</td><td class="r"><b>'+(m===null?"\u2014":m.toFixed(1))+'</b><span class="small muted">/5</span></td></tr>'; }).join("");
-  /* por unidade (supressão N<3) */
+  /* por unidade (supressão N<3) — ranking melhores/piores */
   var byLoja={}; res.forEach(function(r){ var k=r.loja_id||"(sem unidade)"; (byLoja[k]=byLoja[k]||[]).push(r); });
-  var lojasHTML=Object.keys(byLoja).map(function(k){ var arr=byLoja[k]; if(arr.length<3) return '<tr><td>'+esc(clLojaNome(k))+'</td><td class="r small muted">'+arr.length+' resp. (ocultado p/ anonimato)</td></tr>';
-    var ce=arr.filter(function(r){return r.enps!==null;}); var ns=ce.length||1; var pr=ce.filter(function(r){return r.enps>=9;}).length; var dt=ce.filter(function(r){return r.enps<=6;}).length; var e=Math.round((pr/ns-dt/ns)*100);
-    return '<tr><td>'+esc(clLojaNome(k))+'</td><td class="r"><b>'+e+'</b> eNPS <span class="small muted">('+arr.length+' resp.)</span></td></tr>'; }).join("");
+  var unid=[], ocult=[];
+  Object.keys(byLoja).forEach(function(k){ var arr=byLoja[k]; if(arr.length<3){ ocult.push({k:k,n:arr.length}); return; } unid.push({k:k,n:arr.length,e:clEnpsDe(arr)}); });
+  unid.sort(function(a,b){ return (b.e||0)-(a.e||0); });
+  function clULinha(u,tag){ var z=clZona(u.e); return '<tr><td>'+(tag?'<span class="chip '+tag.c+'" style="margin-right:6px">'+tag.t+'</span>':'')+esc(clLojaNome(u.k))+'</td><td class="r"><b style="color:'+z.c+'">'+u.e+'</b> eNPS <span class="small muted">('+u.n+')</span></td></tr>'; }
+  var lojasHTML="";
+  if(unid.length){ lojasHTML=unid.map(function(u,i){ var tag=null; if(unid.length>1&&i===0)tag={t:"Melhor",c:"c-ok"}; else if(unid.length>1&&i===unid.length-1)tag={t:"Pior",c:"c-bad"}; return clULinha(u,tag); }).join(""); }
+  lojasHTML += ocult.map(function(o){ return '<tr><td>'+esc(clLojaNome(o.k))+'</td><td class="r small muted">'+o.n+' resp. (ocultado p/ anonimato)</td></tr>'; }).join("");
+  if(!lojasHTML)lojasHTML='<tr><td class="small muted">Sem dados por unidade.</td></tr>';
   var coms=res.filter(function(r){return r.comentario;}).map(function(r){ return '<div style="padding:10px 12px;border-top:1px solid var(--line)">\u201c'+esc(r.comentario)+'\u201d</div>'; }).join("");
-  var corEnps=enps>=50?"#0B7F4A":enps>=0?"#B8860B":"#B23A2E";
+  var z=clZona(enps); var corEnps=z.c;
   return '<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px">'
     +'<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center">'
       +'<div><div style="font-size:30px;font-weight:700;color:'+corEnps+'">'+enps+'</div><div class="small muted">eNPS \u00b7 '+n+' respostas</div></div>'
+      +'<div><span class="chip" style="background:'+corEnps+'22;color:'+corEnps+';font-weight:700;border:1px solid '+corEnps+'55">'+z.t+'</span></div>'
       +'<div class="small muted">Promotores '+prom+' \u00b7 Neutros '+neutr+' \u00b7 Detratores '+det+'</div>'
     +'</div>'
     +'<table style="margin-top:12px"><thead><tr><th>Pergunta</th><th class="r">M\u00e9dia</th></tr></thead><tbody>'+linhas+'</tbody></table>'
