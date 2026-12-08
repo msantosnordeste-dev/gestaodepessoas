@@ -10672,8 +10672,8 @@ function mrCarregar(force){
       SB.from("mural_curtidas").select("post_id").eq("user_id",uid||"00000000-0000-0000-0000-000000000000").then(function(rc){
         var mine={}; if(rc&&rc.data)rc.data.forEach(function(x){mine[x.post_id]=true;});
         posts.forEach(function(p){ p._nc=(p.curtidas&&p.curtidas[0]&&p.curtidas[0].count)||0; p._ncom=(p.comentarios&&p.comentarios[0]&&p.comentarios[0].count)||0; p._liked=!!mine[p.id]; });
-        window.__MURAL.posts=posts; window.__MURAL.load=false; if(page==="mural")render();
-      },function(){window.__MURAL.posts=posts;window.__MURAL.load=false;if(page==="mural")render();});
+        window.__MURAL.posts=posts; window.__MURAL.load=false; if(page==="mural")render(); mrSignMidia();
+      },function(){window.__MURAL.posts=posts;window.__MURAL.load=false;if(page==="mural")render();mrSignMidia();});
     },function(){window.__MURAL.load=false;window.__MURAL.posts=[];});
   });
 }
@@ -10703,6 +10703,21 @@ function mrComentHTML(p){
       : cs.map(function(c){return '<div class="mural-c"><span class="ca">'+esc(mrAv(c.autor_nome))+'</span><span class="cb"><b>'+esc(c.autor_nome||"Colaborador")+'</b><span class="cm">'+mrQuando(c.em)+'</span><div>'+esc(c.texto)+'</div></span></div>';}).join(""));
   return '<div class="mural-coments">'+lista+'<div class="mural-cadd"><input class="input" id="mc-'+p.id+'" maxlength="500" placeholder="Escreva um coment\u00e1rio\u2026"><button class="btn btn-sm btn-primary" data-mcenviar="'+p.id+'">Comentar</button></div></div>';
 }
+function mrCorpoHTML(p){ var corpo=esc(p.corpo||"").replace(/\n/g,"<br>");
+  if(p.tipo==="colorida") return '<div class="mural-corpo" style="background:'+esc(p.cor||"#0e6e52")+';color:#fff;border-radius:12px;padding:24px;font-size:19px;font-weight:600;text-align:center;line-height:1.45">'+corpo+'</div>';
+  return '<div class="mural-corpo'+(p.tipo==="artigo"?'" style="font-size:15.5px;line-height:1.7':'')+'">'+corpo+'</div>'+mrMidiaHTML(p);
+}
+function mrMidiaHTML(p){
+  if(p.tipo==="imagem"&&p.midia){ return p._midiaUrl?'<img src="'+esc(p._midiaUrl)+'" alt="" style="width:100%;border-radius:10px;margin:10px 0;display:block">':'<div class="small muted" style="margin:8px 0">Carregando imagem\u2026</div>'; }
+  if(p.tipo==="video"&&p.midia&&p.midia.url){ var u=p.midia.url; var yt=String(u).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{6,})/);
+    if(yt)return '<div style="position:relative;padding-top:56.25%;margin:10px 0"><iframe src="https://www.youtube.com/embed/'+yt[1]+'" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:10px" allowfullscreen loading="lazy"></iframe></div>';
+    if(/\.(mp4|webm)(\?|$)/i.test(u))return '<video controls preload="metadata" style="width:100%;border-radius:10px;margin:10px 0" src="'+esc(u)+'"></video>';
+    return '<a class="btn btn-sm" href="'+esc(u)+'" target="_blank" rel="noopener" style="margin:10px 0;display:inline-block">Assistir v\u00eddeo</a>'; }
+  return '';
+}
+function mrSignMidia(){ var posts=window.__MURAL.posts||[]; var cams=[]; posts.forEach(function(p){ if(p.midia&&p.midia.caminho&&!p._midiaUrl)cams.push(p.midia.caminho); }); if(!cams.length)return;
+  try{ SB.storage.from("anexos").createSignedUrls(cams,3600).then(function(r){ var map={}; ((r&&r.data)||[]).forEach(function(x){ if(x&&x.path&&x.signedUrl)map[x.path]=x.signedUrl; }); (window.__MURAL.posts||[]).forEach(function(p){ if(p.midia&&p.midia.caminho&&map[p.midia.caminho])p._midiaUrl=map[p.midia.caminho]; }); if(page==="mural")render(); },function(){}); }catch(e){}
+}
 function mrPostHTML(p){
   var del=mrPodePublicar()?'<button class="mural-del" data-mdel="'+p.id+'" title="Excluir">\u00d7</button>':'';
   return '<div class="card mural-post">'
@@ -10710,7 +10725,7 @@ function mrPostHTML(p){
       +'<div class="mural-who"><b>'+esc(p.autor_nome||"RH")+'</b><div class="mural-meta">'+mrQuando(p.criado_em)+'</div></div>'
       +'<div class="mural-tags">'+mrCat(p.categoria)+(p.fixado?'<span class="mural-fix">Fixado</span>':'')+del+'</div></div>'
     +(p.titulo?'<h3>'+esc(p.titulo)+'</h3>':'')
-    +'<div class="mural-corpo">'+esc(p.corpo||"").replace(/\n/g,"<br>")+'</div>'
+    +mrCorpoHTML(p)
     +'<div class="mural-acoes">'
       +'<button class="mural-btn '+(p._liked?'on':'')+'" data-mcurtir="'+p.id+'">'+(p._liked?IC_HEART_F:IC_HEART)+'<span>'+(p._nc||0)+'</span> '+(p._liked?'Curtido':'Curtir')+'</button>'
       +'<button class="mural-btn" data-mcoment="'+p.id+'">'+IC_COM+'<span>'+(p._ncom||0)+'</span> '+((p._ncom||0)===1?'coment\u00e1rio':'coment\u00e1rios')+'</button>'
@@ -10755,21 +10770,41 @@ function mrComentar(id){
     SB.from("mural_comentarios").select("*").eq("post_id",id).eq("ativo",true).order("em",{ascending:true}).then(function(r2){ window.__MURAL.coment[id]=(r2&&r2.data)?r2.data:[]; window.__MURAL.posts=null; mrCarregar(true); });
   },function(){toast&&toast("Falha ao comentar.");});
 }
+function mrTipoRender(){ var t=(document.getElementById("mp-tipo")||{}).value||"texto"; var box=document.getElementById("mp-extra"); if(!box)return;
+  if(t==="imagem")box.innerHTML='<label>Imagem (JPG ou PNG)<input class="input" type="file" id="mp-file" accept="image/jpeg,image/png"></label>';
+  else if(t==="video")box.innerHTML='<label>Link do v\u00eddeo (YouTube ou URL do arquivo)<input class="input" id="mp-videourl" placeholder="https://youtu.be/\u2026"></label>';
+  else if(t==="colorida")box.innerHTML='<label>Cor de fundo<input class="input" type="color" id="mp-cor" value="#0e6e52" style="height:44px;padding:4px"></label>';
+  else box.innerHTML='';
+}
 function mrPublicar(){
   modal("Publicar comunicado",
-    '<div class="form-grid"><label>Categoria<select class="input" id="mp-cat"><option>Comunicado</option><option>Aviso</option><option>Evento</option><option>Reconhecimento</option></select></label>'
+    '<div class="form-grid"><label>Tipo de post<select class="input" id="mp-tipo"><option value="texto">Texto</option><option value="imagem">Imagem</option><option value="video">V\u00eddeo</option><option value="colorida">Colorida</option><option value="artigo">Artigo</option></select></label>'
+    +'<label>Categoria<select class="input" id="mp-cat"><option>Comunicado</option><option>Aviso</option><option>Evento</option><option>Reconhecimento</option></select></label>'
+    +'<div id="mp-extra"></div>'
     +'<label>T\u00edtulo (opcional)<input class="input" id="mp-tit" maxlength="120" placeholder="Ex.: Campanha de f\u00e9rias coletivas"></label>'
-    +'<label>Mensagem<textarea class="input" id="mp-corpo" rows="5" maxlength="4000" placeholder="Escreva o comunicado para a equipe\u2026"></textarea></label>'
+    +'<label>Mensagem<textarea class="input" id="mp-corpo" rows="5" maxlength="6000" placeholder="Escreva o comunicado para a equipe\u2026"></textarea></label>'
     +'<label class="small" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="mp-fix"> Fixar no topo</label></div>',
     '<button class="btn" data-close="1">Cancelar</button><button class="btn btn-primary" data-mpenviar="1">Publicar</button>');
+  setTimeout(function(){ var s=document.getElementById("mp-tipo"); if(s)s.addEventListener("change",mrTipoRender); mrTipoRender(); },10);
 }
-function mrEnviarPost(){
+async function mrEnviarPost(){
   var cat=((document.getElementById("mp-cat")||{}).value||"Comunicado");
+  var tipo=((document.getElementById("mp-tipo")||{}).value||"texto");
   var tit=((document.getElementById("mp-tit")||{}).value||"").trim();
   var corpo=((document.getElementById("mp-corpo")||{}).value||"").trim();
   var fix=!!(document.getElementById("mp-fix")||{}).checked;
-  if(!corpo){toast&&toast("Escreva a mensagem.");return;}
-  SB.from("mural_posts").insert({titulo:tit||null,corpo:corpo,fixado:fix,categoria:cat,autor_nome:(PERFIL&&PERFIL.nome)||"RH",marca:null}).then(function(r){
+  var midia=null, cor=null;
+  if(tipo==="imagem"){ var fi=document.getElementById("mp-file"); var f=fi&&fi.files&&fi.files[0];
+    if(!f){toast&&toast("Selecione uma imagem.");return;}
+    if(typeof anxPreparar!=="function"){toast&&toast("Envio de imagem indispon\u00edvel aqui.");return;}
+    var p=await anxPreparar(f,"mural"); if(!p)return;
+    var caminho="mural/"+((window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now().toString(36))+"."+p.ext;
+    toast&&toast("Enviando imagem\u2026"); var up=await SB.storage.from("anexos").upload(caminho,p.blob,{contentType:p.mime});
+    if(up.error){toast&&toast("N\u00e3o foi poss\u00edvel enviar a imagem.");return;} midia={caminho:caminho,mime:p.mime};
+  } else if(tipo==="video"){ var vu=((document.getElementById("mp-videourl")||{}).value||"").trim(); if(!vu){toast&&toast("Informe o link do v\u00eddeo.");return;} midia={url:vu};
+  } else if(tipo==="colorida"){ cor=(document.getElementById("mp-cor")||{}).value||"#0e6e52"; }
+  if(!corpo && tipo!=="imagem" && tipo!=="video"){toast&&toast("Escreva a mensagem.");return;}
+  SB.from("mural_posts").insert({titulo:tit||null,corpo:corpo,fixado:fix,categoria:cat,tipo:tipo,midia:midia,cor:cor,autor_nome:(PERFIL&&PERFIL.nome)||"RH",marca:null}).then(function(r){
     if(r.error){toast&&toast("N\u00e3o foi poss\u00edvel publicar: "+(r.error.message||""));return;}
     closeModal&&closeModal(); toast&&toast("Comunicado publicado."); window.__MURAL.posts=null; mrCarregar(true); try{pushNotificar({todos:true,title:(cat||"Comunicado"),body:(tit||corpo||"").slice(0,140),url:"/#mural"});}catch(e){}
   },function(){toast&&toast("Falha ao publicar.");});
