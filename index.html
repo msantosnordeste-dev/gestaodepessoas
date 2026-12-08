@@ -9963,7 +9963,7 @@ function fpAplicarPrograma(ped){
       programadoPor:"Solicita\u00e7\u00e3o aprovada", pedido:ped.id});
     if(typeof logEvento==="function")logEvento("F\u00e9rias aprovadas (solicita\u00e7\u00e3o)",e.nome+" \u00b7 "+fpFmt(d.inicio)+" \u00b7 "+(d.dias||30)+" dias");
     if(typeof commit==="function")commit();
-    toast("Aprovado e programado no painel de f\u00e9rias.");
+    toast("Aprovado e programado no painel de f\u00e9rias."); try{pushNotificar({colaboradores:[ped.solicitante],title:"F\u00e9rias aprovadas",body:"Suas f\u00e9rias a partir de "+fpFmt(d.inicio)+" foram aprovadas.",url:"/#ferias"});}catch(e){}
   }catch(err){ toast("Aprovado. Falha ao programar automaticamente: "+((err&&err.message)||err)); }
 }
 
@@ -10078,7 +10078,7 @@ function mrPostHTML(p){
 }
 R.mural=function(){
   mrCarregar(); mrDest();
-  var topBtn=mrPodePublicar()?'<button class="btn btn-primary" data-mpublicar="1">Publicar comunicado</button>':'';
+  var topBtn=(mrPodePublicar()?'<button class="btn btn-primary" data-mpublicar="1">Publicar comunicado</button>':'')+((typeof pushSuportado==="function"&&pushSuportado()&&!pushAtivo())?' <button class="btn" data-pushativar="1">Ativar notifica\u00e7\u00f5es</button>':'');
   var head=header(ROLE==="colaborador"?"Meu espa\u00e7o":"Comunica\u00e7\u00e3o","Mural",topBtn);
   var posts=window.__MURAL.posts;
   var body;
@@ -10125,7 +10125,7 @@ function mrEnviarPost(){
   if(!corpo){toast&&toast("Escreva a mensagem.");return;}
   SB.from("mural_posts").insert({titulo:tit||null,corpo:corpo,fixado:fix,categoria:cat,autor_nome:(PERFIL&&PERFIL.nome)||"RH",marca:null}).then(function(r){
     if(r.error){toast&&toast("N\u00e3o foi poss\u00edvel publicar: "+(r.error.message||""));return;}
-    closeModal&&closeModal(); toast&&toast("Comunicado publicado."); window.__MURAL.posts=null; mrCarregar(true);
+    closeModal&&closeModal(); toast&&toast("Comunicado publicado."); window.__MURAL.posts=null; mrCarregar(true); try{pushNotificar({todos:true,title:(cat||"Comunicado"),body:(tit||corpo||"").slice(0,140),url:"/#mural"});}catch(e){}
   },function(){toast&&toast("Falha ao publicar.");});
 }
 function mrExcluir(id){
@@ -10142,6 +10142,45 @@ document.addEventListener("click",function(ev){
   if(t.hasAttribute("data-mpenviar")){mrEnviarPost();return;}
   if(t.hasAttribute("data-mdel")){mrExcluir(Number(t.getAttribute("data-mdel")));return;}
 });
+
+
+/* ===== Notificacoes push ===== */
+function pushSuportado(){ return ("serviceWorker" in navigator) && ("PushManager" in window) && ("Notification" in window); }
+function pushB64(base64){ var pad="=".repeat((4-base64.length%4)%4); var b=(base64+pad).replace(/\-/g,"+").replace(/_/g,"/"); var raw=atob(b); var arr=new Uint8Array(raw.length); for(var i=0;i<raw.length;i++)arr[i]=raw.charCodeAt(i); return arr; }
+function pushAtivar(){
+  if(!pushSuportado()){ toast&&toast("Este aparelho/navegador nao suporta notificacoes."); return; }
+  var vapid=(window.GP_CONFIG&&GP_CONFIG.vapidPublicKey)||"";
+  if(!vapid){ toast&&toast("Notificacoes nao configuradas."); return; }
+  Notification.requestPermission().then(function(perm){
+    if(perm!=="granted"){ toast&&toast("Permissao de notificacao negada."); return; }
+    navigator.serviceWorker.ready.then(function(reg){
+      reg.pushManager.getSubscription().then(function(sub){
+        var p= sub?Promise.resolve(sub):reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushB64(vapid)});
+        p.then(function(s){
+          var j=s.toJSON();
+          SB.from("push_subscriptions").upsert({endpoint:s.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,colaborador_id:(PERFIL&&PERFIL.colaborador_id)||null,marca:(window.marcaAtual&&window.marcaAtual())||null},{onConflict:"endpoint"}).then(function(r){
+            if(r&&r.error){toast&&toast("Falha ao salvar a inscricao.");return;}
+            try{localStorage.setItem("gp_push_on","1")}catch(e){}
+            toast&&toast("Notificacoes ativadas neste aparelho.");
+            if(typeof render==="function")render();
+          });
+        },function(e){ toast&&toast("Nao foi possivel ativar: "+((e&&e.message)||e)); });
+      });
+    });
+  });
+}
+function pushAtivo(){ try{return localStorage.getItem("gp_push_on")==="1" && (window.Notification&&Notification.permission==="granted");}catch(e){return false;} }
+function pushNotificar(payload){
+  try{
+    var base=(window.GP_CONFIG&&GP_CONFIG.supabaseUrl)||""; if(!base)return;
+    var url=base+"/functions/v1/enviar-push";
+    SB.auth.getSession().then(function(r){
+      var tok=(r&&r.data&&r.data.session&&r.data.session.access_token)||GP_CONFIG.supabaseAnonKey;
+      fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok,"apikey":GP_CONFIG.supabaseAnonKey},body:JSON.stringify(payload)}).catch(function(){});
+    });
+  }catch(e){}
+}
+document.addEventListener("click",function(ev){var t=ev.target&&ev.target.closest&&ev.target.closest("[data-pushativar]");if(t){ev.preventDefault();pushAtivar();}});
 
 R.remessas=function(){
   const ok=ROLE==="rh"||(ROLE==="gerente"&&typeof PERFIL!=="undefined"&&PERFIL&&PERFIL.colaborador_id==="p:2hnolok");
