@@ -11399,6 +11399,7 @@ R.implantacao=function(){ try{
     return head+corpo+'</div>';
   }).join("");
   return top+cards;
+  }catch(_){ return '<div class="card empty">N\u00e3o foi poss\u00edvel carregar as implanta\u00e7\u00f5es.</div>'; }
 };
 function imTarefasHTML(p){ var tar=window.__IM.tar[p.id]; if(!tar)return '<div class="empty" style="padding:14px 0">Carregando tarefas\u2026</div>';
   var fases={}; tar.forEach(function(t){ (fases[t.fase||"Geral"]=fases[t.fase||"Geral"]||[]).push(t); });
