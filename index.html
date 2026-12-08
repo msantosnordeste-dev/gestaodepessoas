@@ -1147,6 +1147,7 @@ const ehTransf=e=>!!e.desligado&&INICIATIVA[e.desligado.tipo]==="transferencia";
 
 /* ============ navegação ============ */
 const ICON={
+  comunicados:'<path d="M3 11l18-5v12L3 14v-3zM3 11v3M8 12v6a2 2 0 0 0 4 0v-5"/>',
   mural:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h7M7 16h5"/>',
   clima:'<path d="M12 2a7 7 0 0 0-7 7c0 3 2 5 2 7h10c0-2 2-4 2-7a7 7 0 0 0-7-7zM9 21h6"/>',
   despesas:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
@@ -1201,6 +1202,7 @@ const PAGES_G=[
 const PAGES=[
   {g:"Visão geral"},
   {id:"mural",t:"Mural"},
+  {id:"comunicados",t:"Comunicados"},
   {id:"painel",t:"Painel"},
   {id:"correio",t:"Correio"},
   {id:"whatsapp",t:"WhatsApp RH"},
@@ -5664,7 +5666,7 @@ const IB_HTML="<!doctype html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"u
    O colaborador cria o login com CPF + data de nascimento (função "colaborador") e entra com CPF e senha.
    Ele não lê tabelas de pessoas: os próprios dados vêm de meus_dados(), e o menu dele é só o "Meu espaço". */
 let MEU=null,MEU_ORG=null,TDP=[];
-const PAGES_C=[{g:"Meu espaço"},{id:"mural",t:"Mural"},{id:"assinar",t:"Documentos para assinar"},{id:"meustd",t:"Treinamentos"},{id:"integracao",t:"Integração"},{id:"minhaequipe",t:"Minha equipe"},{id:"recrutamento",t:"Recrutamento",lid:true},{id:"premiacoes",t:"Meu prêmio"},{id:"ferias",t:"Férias"},{id:"documentos",t:"Documentos"},{id:"despesas",t:"Despesas"},{id:"clima",t:"Clima"},{id:"meusdados",t:"Meus dados"}];
+const PAGES_C=[{g:"Meu espaço"},{id:"mural",t:"Mural"},{id:"comunicados",t:"Comunicados"},{id:"assinar",t:"Documentos para assinar"},{id:"meustd",t:"Treinamentos"},{id:"integracao",t:"Integração"},{id:"minhaequipe",t:"Minha equipe"},{id:"recrutamento",t:"Recrutamento",lid:true},{id:"premiacoes",t:"Meu prêmio"},{id:"ferias",t:"Férias"},{id:"documentos",t:"Documentos"},{id:"despesas",t:"Despesas"},{id:"clima",t:"Clima"},{id:"meusdados",t:"Meus dados"}];
 ICON.meustd='<path d="M2 8l10-4 10 4-10 4z"/><path d="M6 10v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/>';
 ICON.minhaequipe='<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>';
 ICON.integracao='<path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M9 21v-6h6v6"/>';
@@ -10749,6 +10751,300 @@ document.addEventListener("click",function(ev){
 });
 
 
+/* ===== Comunicados oficiais ===== */
+window.__CM = window.__CM || {rh:null, rhLoad:false, cont:null, colab:null, colabLoad:false, gateDone:false, gateBusy:false, rep:{}};
+var COM_CATS=["Gest\u00e3o de Pessoas","Opera\u00e7\u00e3o","Financeiro","Comunicado geral"];
+function comMarcaNome(m){ return ({brasil:"Brasileir\u00edssima",mariposa:"Forno / Mariposa",pipocassa:"Pipocassa"})[m]||m; }
+function comMarcaDeLoja(id){ try{ return (window.__MARCAS&&window.__MARCAS[id])||"brasil"; }catch(e){ return "brasil"; } }
+function comAtivos(){ try{ return ativos()||[]; }catch(e){ return []; } }
+function comCargos(){ var s={}; comAtivos().forEach(function(e){ if(e.cargo)s[e.cargo]=1; }); return Object.keys(s).sort(); }
+function comFmt(d){ try{ return d?new Date(d).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):""; }catch(e){ return d||""; } }
+function comCorpoHTML(t){ return esc(t||"").replace(/\n/g,"<br>"); }
+function comResolve(seg){ seg=seg||{tipo:"todos"}; var all=comAtivos(); var ids=[];
+  if(seg.tipo==="empresa"){ ids=all.filter(function(e){return comMarcaDeLoja(e.lojaId)===seg.marca;}).map(function(e){return e.id;}); }
+  else if(seg.tipo==="lojas"){ var L=seg.lojas||[]; ids=all.filter(function(e){return L.indexOf(e.lojaId)>=0;}).map(function(e){return e.id;}); }
+  else if(seg.tipo==="cargos"){ var C=seg.cargos||[]; ids=all.filter(function(e){return C.indexOf(e.cargo)>=0;}).map(function(e){return e.id;}); }
+  else if(seg.tipo==="pessoas"){ ids=(seg.colaboradores||[]).slice(); }
+  else { ids=all.map(function(e){return e.id;}); }
+  var seen={},out=[]; ids.forEach(function(x){ if(x&&!seen[x]){seen[x]=1;out.push(x);} }); return out;
+}
+function comSegTxt(seg){ seg=seg||{tipo:"todos"};
+  if(seg.tipo==="empresa")return "Empresa: "+comMarcaNome(seg.marca);
+  if(seg.tipo==="lojas")return (seg.lojas||[]).length+" loja(s)";
+  if(seg.tipo==="cargos")return "Cargos: "+(seg.cargos||[]).join(", ");
+  if(seg.tipo==="pessoas")return (seg.colaboradores||[]).length+" pessoa(s)";
+  return "Todos os colaboradores";
+}
+
+/* ---------- Colaborador ---------- */
+function comCarregarColab(force){
+  if(window.__CM.colabLoad)return; if(window.__CM.colab&&!force)return;
+  if(typeof SB==="undefined"||!SB||!PERFIL||!PERFIL.colaborador_id){window.__CM.colab=[];return;}
+  window.__CM.colabLoad=true;
+  SB.from("comunicado_destinatarios").select("lido,lido_em,comunicado_id,comunicados(*)").eq("colaborador_id",PERFIL.colaborador_id).then(function(r){
+    var arr=(r&&!r.error&&r.data)?r.data:[];
+    arr=arr.filter(function(x){ var c=x.comunicados; if(!c||c.status!=="publicado")return false;
+      if(c.publicar_em&&new Date(c.publicar_em)>new Date())return false;
+      if(c.encerra_em&&new Date(c.encerra_em)<new Date())return false; return true; });
+    arr.sort(function(a,b){ return String((b.comunicados||{}).criado_em||"").localeCompare(String((a.comunicados||{}).criado_em||"")); });
+    window.__CM.colab=arr; window.__CM.colabLoad=false;
+    window.__CM.gateDone=false; comGate();
+    if(page==="comunicados")render();
+  },function(){window.__CM.colabLoad=false;});
+}
+function comColabView(){
+  comCarregarColab();
+  var list=window.__CM.colab;
+  var top=header("Comunicados oficiais","Comunicados","");
+  if(list===null)return top+'<div class="card empty">Carregando\u2026</div>';
+  var naoLidos=list.filter(function(x){return !x.lido;}).length;
+  if(!list.length)return top+'<div class="card empty">Nenhum comunicado para voc\u00ea no momento.</div>';
+  var rows=list.map(function(x){ var c=x.comunicados||{};
+    return '<tr class="click" data-comabrir="'+c.id+'"><td><b>'+esc(c.titulo)+'</b>'+(c.categoria?'<div class="small muted">'+esc(c.categoria)+'</div>':'')+'</td>'
+      +'<td class="small muted">'+comFmt(c.criado_em)+'</td>'
+      +'<td class="r">'+(x.lido?'<span class="chip c-ok">Lido</span>':'<span class="chip c-warn">N\u00e3o lido</span>'+(c.leitura_obrigatoria?' <span class="small" style="color:var(--bad,#b23)">obrigat\u00f3rio</span>':''))+'</td></tr>';
+  }).join("");
+  var aviso=naoLidos?'<p class="small" style="margin:0 0 8px;color:var(--brand-ink,#075E36)">Voc\u00ea tem '+naoLidos+' comunicado(s) n\u00e3o lido(s).</p>':'';
+  return top+aviso+'<div class="card"><div class="table-wrap"><table><thead><tr><th>Comunicado</th><th>Data</th><th class="r">Situa\u00e7\u00e3o</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
+function comItem(id){ try{ return (window.__CM.colab||[]).find(function(x){return (x.comunicados||{}).id===Number(id);}); }catch(e){ return null; } }
+function comAbrir(id){ var it=comItem(id); if(!it)return; var c=it.comunicados||{};
+  var anex=(c.anexos||[]).map(function(a){ return '<button type="button" class="btn btn-sm" data-combaixar="'+esc(a.caminho)+'">Baixar: '+esc(a.nome||"arquivo")+'</button>'; }).join(" ");
+  var foot=(!it.lido&&c.leitura_obrigatoria)?'<button class="btn btn-primary" data-comconfirmar="'+c.id+'">Li e estou ciente</button>':'<button class="btn" data-close="1">Fechar</button>';
+  if(!it.lido&&!c.leitura_obrigatoria){ comMarcarLido(c.id,true); }
+  modal(esc(c.titulo),
+    (c.categoria?'<div class="small muted" style="margin:0 0 8px">'+esc(c.categoria)+' \u00b7 '+comFmt(c.criado_em)+'</div>':'')
+    +'<div style="line-height:1.6">'+comCorpoHTML(c.corpo)+'</div>'
+    +(anex?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">'+anex+'</div>':''),
+    foot);
+}
+function comMarcarLido(id,silencioso){ SB.rpc("comunicado_confirmar",{p_id:Number(id)}).then(function(r){
+    if(r&&r.error){ if(!silencioso)toast("N\u00e3o foi poss\u00edvel confirmar."); return; }
+    if(!silencioso){ toast("Leitura confirmada."); closeModal&&closeModal(); }
+    window.__CM.colab=null; comCarregarColab(true);
+  },function(){ if(!silencioso)toast("Falha ao confirmar."); }); }
+function comBaixarAnexo(caminho){ var w=window.open("","_blank");
+  SB.storage.from("anexos").createSignedUrl(caminho,300).then(function(r){
+    if(r.error||!r.data){ if(w)w.close(); toast("N\u00e3o foi poss\u00edvel abrir o arquivo."); return; }
+    if(w)w.location.href=r.data.signedUrl; else window.open(r.data.signedUrl,"_blank");
+  },function(){ if(w)w.close(); }); }
+
+/* ---------- Bloqueio na entrada (leitura obrigatória) ---------- */
+function comGate(){
+  if(window.__CM.gateBusy||window.__CM.gateDone)return;
+  if(ROLE==="rh")return; /* RH não é travado */
+  var list=window.__CM.colab; if(!list)return;
+  var pend=list.filter(function(x){ var c=x.comunicados||{}; return !x.lido && c.leitura_obrigatoria && c.bloqueia_tela; });
+  if(!pend.length){ window.__CM.gateDone=true; return; }
+  window.__CM.gateBusy=true;
+  comGateMostrar(pend[0]);
+}
+function comGateMostrar(it){ var c=it.comunicados||{};
+  var anex=(c.anexos||[]).map(function(a){ return '<button type="button" class="btn btn-sm" data-combaixar="'+esc(a.caminho)+'">Baixar: '+esc(a.nome||"arquivo")+'</button>'; }).join(" ");
+  var ov=document.getElementById("com-gate"); if(ov)ov.remove();
+  ov=document.createElement("div"); ov.id="com-gate";
+  ov.setAttribute("style","position:fixed;inset:0;z-index:99999;background:rgba(10,20,16,.72);display:flex;align-items:center;justify-content:center;padding:18px");
+  ov.innerHTML='<div style="background:var(--card,#fff);color:var(--fg,#17201c);max-width:560px;width:100%;max-height:86vh;overflow:auto;border-radius:16px;padding:24px;box-shadow:0 10px 40px rgba(0,0,0,.3)">'
+    +'<div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-ink,#075E36);font-weight:700">Leitura obrigat\u00f3ria</div>'
+    +'<h2 style="margin:4px 0 2px">'+esc(c.titulo)+'</h2>'
+    +(c.categoria?'<div class="small muted" style="margin-bottom:10px">'+esc(c.categoria)+' \u00b7 '+comFmt(c.criado_em)+'</div>':'')
+    +'<div style="line-height:1.6">'+comCorpoHTML(c.corpo)+'</div>'
+    +(anex?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">'+anex+'</div>':'')
+    +'<div style="margin-top:18px;display:flex;justify-content:flex-end"><button class="btn btn-primary" data-comgateok="'+c.id+'">Li e estou ciente</button></div>'
+    +'</div>';
+  document.body.appendChild(ov);
+}
+function comGateConfirmar(id){ SB.rpc("comunicado_confirmar",{p_id:Number(id)}).then(function(r){
+    var ov=document.getElementById("com-gate"); if(ov)ov.remove();
+    window.__CM.gateBusy=false; window.__CM.gateDone=false; window.__CM.colab=null; comCarregarColab(true);
+  },function(){ toast("Falha ao confirmar. Tente novamente."); }); }
+
+/* ---------- RH ---------- */
+function comCarregarRH(force){
+  if(window.__CM.rhLoad)return; if(window.__CM.rh&&!force)return;
+  if(typeof SB==="undefined"||!SB){window.__CM.rh=[];return;}
+  window.__CM.rhLoad=true;
+  SB.from("comunicados").select("*").order("criado_em",{ascending:false}).then(function(r){
+    window.__CM.rh=(r&&!r.error&&r.data)?r.data:[]; window.__CM.rhLoad=false;
+    comCarregarContagem(); if(page==="comunicados")render();
+  },function(){window.__CM.rhLoad=false;});
+}
+function comCarregarContagem(){
+  SB.from("comunicado_destinatarios").select("comunicado_id,lido").then(function(r){
+    var m={}; ((r&&r.data)||[]).forEach(function(d){ var k=d.comunicado_id; m[k]=m[k]||{t:0,l:0}; m[k].t++; if(d.lido)m[k].l++; });
+    window.__CM.cont=m; if(page==="comunicados")render();
+  },function(){});
+}
+function comAdminView(){
+  comCarregarRH();
+  var list=window.__CM.rh; var cont=window.__CM.cont||{};
+  var top=header("Recursos Humanos","Comunicados",'<button class="btn btn-primary" data-comnovo="1">Novo comunicado</button>');
+  if(list===null)return top+'<div class="card empty">Carregando\u2026</div>';
+  if(!list.length)return top+'<div class="card empty">Nenhum comunicado criado. Clique em <b>Novo comunicado</b>.</div>';
+  var sel=window.__CM._rep;
+  var rows=list.map(function(c){ var k=cont[c.id]||{t:0,l:0}; var pct=k.t?Math.round(k.l/k.t*100):0;
+    var st=c.status==="publicado"?'<span class="chip c-ok">Publicado</span>':c.status==="encerrado"?'<span class="chip c-mute">Encerrado</span>':'<span class="chip c-warn">Rascunho</span>';
+    var acoes=(c.status==="rascunho")
+      ? '<button class="btn btn-sm" data-comeditar="'+c.id+'">Editar</button> <button class="btn btn-sm btn-primary" data-compublicar="'+c.id+'">Publicar</button>'
+      : '<button class="btn btn-sm" data-comrel="'+c.id+'">'+(sel===c.id?"Ocultar":"Relat\u00f3rio")+'</button>'+(c.status==="publicado"?' <button class="btn btn-sm btn-ghost" data-comencerrar="'+c.id+'">Encerrar</button>':'');
+    var linha='<tr><td><b>'+esc(c.titulo)+'</b><div class="small muted">'+(c.categoria?esc(c.categoria)+' \u00b7 ':'')+comSegTxt(c.segmentacao)+(c.leitura_obrigatoria?' \u00b7 leitura obrigat\u00f3ria'+(c.bloqueia_tela?' (trava)':''):'')+'</div></td>'
+      +'<td>'+st+'<div class="small muted">'+comFmt(c.criado_em)+'</div></td>'
+      +'<td class="r">'+(c.status!=="rascunho"?'<b>'+pct+'%</b> <span class="small muted">('+k.l+'/'+k.t+')</span>':'\u2014')+'</td>'
+      +'<td class="r" style="white-space:nowrap">'+acoes+' <button class="btn btn-sm btn-ghost" data-comexcluir="'+c.id+'">Excluir</button></td></tr>';
+    if(sel===c.id&&c.status!=="rascunho") linha+='<tr><td colspan="4">'+comRelatorioHTML(c.id)+'</td></tr>';
+    return linha;
+  }).join("");
+  return top+'<div class="card"><div class="table-wrap"><table><thead><tr><th>Comunicado</th><th>Status</th><th class="r">Lido</th><th class="r">A\u00e7\u00f5es</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
+function comRelatorioHTML(id){
+  var rep=window.__CM.rep[id];
+  if(!rep){ comCarregarRel(id); return '<div class="empty" style="padding:12px 0">Carregando relat\u00f3rio\u2026</div>'; }
+  if(!rep.length)return '<div class="empty" style="padding:12px 0">Sem destinat\u00e1rios.</div>';
+  var lidos=rep.filter(function(d){return d.lido;});
+  var naol=rep.filter(function(d){return !d.lido;});
+  function nome(cid){ try{var e=emp(cid); return (e&&e.nome)||cid;}catch(e){return cid;} }
+  function loja(cid){ try{var e=emp(cid); return e?store(e.lojaId).nome:"";}catch(e){return "";} }
+  function lista(arr,lbl,cor){ if(!arr.length)return ''; return '<div style="margin-top:8px"><b style="color:'+cor+'">'+lbl+' ('+arr.length+')</b><div class="small" style="columns:2;margin-top:4px">'+arr.map(function(d){return '<div>'+esc(nome(d.colaborador_id))+' <span class="muted">'+esc(loja(d.colaborador_id))+'</span>'+(d.lido_em?' \u00b7 '+comFmt(d.lido_em):'')+'</div>';}).join("")+'</div></div>'; }
+  var btn='<button class="btn btn-sm" data-comexport="'+id+'">Exportar CSV</button>';
+  return '<div style="padding:8px 2px">'+btn+lista(lidos,"Leram","var(--ok,#1c6b55)")+lista(naol,"N\u00e3o leram","var(--bad,#8a3b2e)")+'</div>';
+}
+function comCarregarRel(id){ if(window.__CM.rep[id]==="loading")return; window.__CM.rep[id]="loading";
+  SB.from("comunicado_destinatarios").select("colaborador_id,lido,lido_em").eq("comunicado_id",id).then(function(r){
+    window.__CM.rep[id]=(r&&!r.error&&r.data)?r.data:[]; if(page==="comunicados")render();
+  },function(){ window.__CM.rep[id]=[]; }); }
+function comExport(id){ var rep=window.__CM.rep[id]||[]; if(!rep.length){toast("Sem dados.");return;}
+  function nome(cid){ try{var e=emp(cid); return (e&&e.nome)||cid;}catch(e){return cid;} }
+  function loja(cid){ try{var e=emp(cid); return e?store(e.lojaId).nome:"";}catch(e){return "";} }
+  var linhas=[["Colaborador","Unidade","Lido","Lido em"]].concat(rep.map(function(d){return [nome(d.colaborador_id),loja(d.colaborador_id),d.lido?"Sim":"N\u00e3o",d.lido_em?comFmt(d.lido_em):""];}));
+  var csv=linhas.map(function(l){return l.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(";");}).join("\n");
+  try{ var blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}); var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="comunicado-"+id+"-leitura.csv"; document.body.appendChild(a); a.click(); a.remove(); }catch(e){ toast("Falha ao exportar."); }
+}
+
+/* ----- criação/edição ----- */
+function comNovoModal(c){ c=c||{}; var seg=c.segmentacao||{tipo:"todos"};
+  var cats=COM_CATS.map(function(t){return '<option '+(c.categoria===t?'selected':'')+'>'+esc(t)+'</option>';}).join("");
+  var lojasOpts=""; try{ lojasOpts=(ST.stores||[]).map(function(s){return '<option value="'+esc(s.id)+'" '+((seg.lojas||[]).indexOf(s.id)>=0?'selected':'')+'>'+esc(s.nome)+'</option>';}).join(""); }catch(e){}
+  var cargosOpts=comCargos().map(function(t){return '<option value="'+esc(t)+'" '+((seg.cargos||[]).indexOf(t)>=0?'selected':'')+'>'+esc(t)+'</option>';}).join("");
+  var pessoasOpts=comAtivos().slice().sort(function(a,b){return String(a.nome).localeCompare(b.nome);}).map(function(e){return '<option value="'+esc(e.id)+'" '+((seg.colaboradores||[]).indexOf(e.id)>=0?'selected':'')+'>'+esc(e.nome)+'</option>';}).join("");
+  function selTipo(v){return seg.tipo===v?'selected':'';}
+  modal(c.id?"Editar comunicado":"Novo comunicado",
+    '<div class="form-grid">'
+    +'<label>T\u00edtulo<input class="input" id="cm-tit" value="'+esc(c.titulo||"")+'"></label>'
+    +'<label>Categoria<select class="input" id="cm-cat">'+cats+'</select></label>'
+    +'<label>Mensagem<textarea class="input" id="cm-corpo" rows="6">'+esc(c.corpo||"")+'</textarea></label>'
+    +'<label>Para quem<select class="input" id="cm-segtipo"><option value="todos" '+selTipo("todos")+'>Todos os colaboradores</option><option value="empresa" '+selTipo("empresa")+'>Por empresa</option><option value="lojas" '+selTipo("lojas")+'>Lojas espec\u00edficas</option><option value="cargos" '+selTipo("cargos")+'>Por cargo</option><option value="pessoas" '+selTipo("pessoas")+'>Pessoas espec\u00edficas</option></select></label>'
+    +'<div id="cm-segbox"></div>'
+    +'<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="cm-obrig" '+(c.leitura_obrigatoria?'checked':'')+'> Leitura obrigat\u00f3ria (precisa confirmar)</label>'
+    +'<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="cm-trava" '+(c.bloqueia_tela?'checked':'')+'> Travar a entrada do app at\u00e9 confirmar</label>'
+    +'<label>Encerrar em (opcional)<input class="input" type="date" id="cm-encerra" value="'+((c.encerra_em||"").slice(0,10))+'"></label>'
+    +'<label>Anexos (PDF, JPG ou PNG)<input class="input" type="file" id="cm-file" accept="application/pdf,image/jpeg,image/png" multiple></label>'
+    +(c.anexos&&c.anexos.length?'<p class="small muted">J\u00e1 anexado: '+c.anexos.map(function(a){return esc(a.nome);}).join(", ")+'</p>':'')
+    +'</div>'
+    +'<input type="hidden" id="cm-id" value="'+(c.id||"")+'">'
+    +'<div id="cm-lojas" data-opts=\'1\' style="display:none">'+lojasOpts+'</div>'
+    +'<div id="cm-cargos" style="display:none">'+cargosOpts+'</div>'
+    +'<div id="cm-pessoas" style="display:none">'+pessoasOpts+'</div>'
+    +'<p class="small muted">Vale para todas as empresas conforme a segmenta\u00e7\u00e3o. Voc\u00ea pode salvar como rascunho e publicar depois.</p>',
+    '<button class="btn" data-close="1">Cancelar</button><button class="btn" data-comsalvar="rascunho">Salvar rascunho</button><button class="btn btn-primary" data-comsalvar="publicar">Publicar</button>');
+  setTimeout(comSegRender,10);
+}
+function comSegRender(){ var t=(document.getElementById("cm-segtipo")||{}).value||"todos"; var box=document.getElementById("cm-segbox"); if(!box)return;
+  if(t==="empresa"){ box.innerHTML='<label>Empresa<select class="input" id="cm-marca"><option value="brasil">Brasileir\u00edssima</option><option value="mariposa">Forno / Mariposa</option><option value="pipocassa">Pipocassa</option></select></label>'; }
+  else if(t==="lojas"){ box.innerHTML='<label>Lojas<select class="input" id="cm-sel-lojas" multiple size="6">'+((document.getElementById("cm-lojas")||{}).innerHTML||"")+'</select></label>'; }
+  else if(t==="cargos"){ box.innerHTML='<label>Cargos<select class="input" id="cm-sel-cargos" multiple size="6">'+((document.getElementById("cm-cargos")||{}).innerHTML||"")+'</select></label>'; }
+  else if(t==="pessoas"){ box.innerHTML='<label>Pessoas<select class="input" id="cm-sel-pessoas" multiple size="8">'+((document.getElementById("cm-pessoas")||{}).innerHTML||"")+'</select></label>'; }
+  else { box.innerHTML='<p class="small muted">Ser\u00e1 enviado a todos os colaboradores ativos.</p>'; }
+}
+function comColeta(){ function v(id){var e=document.getElementById(id);return e?e.value:"";} function multi(id){var e=document.getElementById(id);if(!e)return [];return Array.prototype.slice.call(e.selectedOptions).map(function(o){return o.value;});}
+  var t=v("cm-segtipo"); var seg={tipo:t};
+  if(t==="empresa")seg.marca=v("cm-marca");
+  else if(t==="lojas")seg.lojas=multi("cm-sel-lojas");
+  else if(t==="cargos")seg.cargos=multi("cm-sel-cargos");
+  else if(t==="pessoas")seg.colaboradores=multi("cm-sel-pessoas");
+  var enc=v("cm-encerra");
+  return { titulo:v("cm-tit").trim(), categoria:v("cm-cat"), corpo:v("cm-corpo"),
+    segmentacao:seg, leitura_obrigatoria:!!(document.getElementById("cm-obrig")||{}).checked,
+    bloqueia_tela:!!(document.getElementById("cm-trava")||{}).checked,
+    encerra_em: enc? new Date(enc+"T23:59:59").toISOString() : null,
+    id: v("cm-id") };
+}
+async function comUploadAnexos(){
+  var inp=document.getElementById("cm-file"); if(!inp||!inp.files||!inp.files.length)return [];
+  if(typeof anxPreparar!=="function"){ return []; }
+  var out=[];
+  for(var i=0;i<inp.files.length;i++){ var p=await anxPreparar(inp.files[i],"comunicado"); if(!p)continue;
+    var caminho="comunicados/"+((window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now().toString(36)+i)+"."+p.ext;
+    var up=await SB.storage.from("anexos").upload(caminho,p.blob,{contentType:p.mime});
+    if(!up.error)out.push({caminho:caminho,nome:p.nome,mime:p.mime});
+  }
+  return out;
+}
+async function comSalvar(acao){
+  var d=comColeta();
+  if(!d.titulo){ toast("Informe o t\u00edtulo."); return; }
+  if(d.bloqueia_tela)d.leitura_obrigatoria=true;
+  var anexosNovos=[]; try{ anexosNovos=await comUploadAnexos(); }catch(e){ anexosNovos=[]; }
+  var reg={ titulo:d.titulo.slice(0,200), categoria:d.categoria, corpo:d.corpo, segmentacao:d.segmentacao,
+    leitura_obrigatoria:d.leitura_obrigatoria, bloqueia_tela:d.bloqueia_tela, encerra_em:d.encerra_em,
+    marca:(d.segmentacao.tipo==="empresa"?d.segmentacao.marca:null),
+    criado_nome:(PERFIL&&PERFIL.nome)||"RH", atualizado_em:new Date().toISOString() };
+  var idExist=d.id?Number(d.id):null;
+  function depois(id){
+    if(acao==="publicar"){
+      var ids=comResolve(d.segmentacao);
+      if(!ids.length){ toast("A segmenta\u00e7\u00e3o n\u00e3o encontrou destinat\u00e1rios."); return; }
+      SB.rpc("comunicado_publicar",{p_id:id,p_colaboradores:ids}).then(function(r){
+        if(r&&r.error){ toast("Falha ao publicar: "+(r.error.message||"")); return; }
+        toast("Comunicado publicado para "+ids.length+" pessoa(s)."); closeModal&&closeModal();
+        try{ if(typeof pushNotificar==="function")pushNotificar({colaboradores:ids,title:(d.categoria||"Comunicado"),body:d.titulo}); }catch(e){}
+        window.__CM.rh=null;window.__CM.cont=null; comCarregarRH(true); render();
+      },function(){ toast("Falha ao publicar."); });
+    } else { toast("Rascunho salvo."); closeModal&&closeModal(); window.__CM.rh=null; comCarregarRH(true); render(); }
+  }
+  if(idExist){
+    if(anexosNovos.length){ /* acrescenta aos existentes */ var atual=null; try{atual=(window.__CM.rh||[]).find(function(x){return x.id===idExist;});}catch(e){} reg.anexos=((atual&&atual.anexos)||[]).concat(anexosNovos); }
+    SB.from("comunicados").update(reg).eq("id",idExist).then(function(r){ if(r&&r.error){toast("Falha ao salvar.");return;} depois(idExist); },function(){toast("Falha ao salvar.");});
+  } else {
+    reg.anexos=anexosNovos; reg.status="rascunho";
+    SB.from("comunicados").insert(reg).select().single().then(function(r){ if(r.error||!r.data){toast("Falha ao criar: "+((r.error&&r.error.message)||""));return;} depois(r.data.id); },function(){toast("Falha ao criar.");});
+  }
+}
+function comPublicarExistente(id){ var c=null; try{c=(window.__CM.rh||[]).find(function(x){return x.id===Number(id);});}catch(e){} if(!c)return;
+  var ids=comResolve(c.segmentacao);
+  if(!ids.length){ toast("A segmenta\u00e7\u00e3o n\u00e3o encontrou destinat\u00e1rios."); return; }
+  SB.rpc("comunicado_publicar",{p_id:Number(id),p_colaboradores:ids}).then(function(r){
+    if(r&&r.error){ toast("Falha ao publicar."); return; }
+    toast("Publicado para "+ids.length+" pessoa(s)."); try{ if(typeof pushNotificar==="function")pushNotificar({colaboradores:ids,title:(c.categoria||"Comunicado"),body:c.titulo}); }catch(e){}
+    window.__CM.rh=null;window.__CM.cont=null; comCarregarRH(true); render();
+  },function(){ toast("Falha ao publicar."); }); }
+function comEncerrar(id){ SB.from("comunicados").update({status:"encerrado",atualizado_em:new Date().toISOString()}).eq("id",Number(id)).then(function(r){ if(r&&r.error){toast("Falha.");return;} toast("Comunicado encerrado."); window.__CM.rh=null; comCarregarRH(true); render(); }); }
+function comExcluir(id){ SB.from("comunicados").delete().eq("id",Number(id)).then(function(r){ if(r&&r.error){toast("N\u00e3o foi poss\u00edvel excluir.");return;} toast("Comunicado exclu\u00eddo."); window.__CM.rh=null;window.__CM.cont=null; comCarregarRH(true); render(); }); }
+
+/* R.comunicados */
+R.comunicados=function(){ try{ return (ROLE==="rh")?comAdminView():comColabView(); }catch(e){ return '<div class="card empty">Comunicados indispon\u00edvel.</div>'; } };
+
+document.addEventListener("change",function(ev){ var t=ev.target; if(t&&t.id==="cm-segtipo")comSegRender(); });
+document.addEventListener("click",function(ev){
+  var t=ev.target&&ev.target.closest&&ev.target.closest("[data-comabrir],[data-comconfirmar],[data-combaixar],[data-comgateok],[data-comnovo],[data-comsalvar],[data-comeditar],[data-compublicar],[data-comrel],[data-comencerrar],[data-comexcluir],[data-comexport]");
+  if(!t)return;
+  if(t.hasAttribute("data-comabrir")){ comAbrir(t.getAttribute("data-comabrir")); return; }
+  if(t.hasAttribute("data-comconfirmar")){ comMarcarLido(t.getAttribute("data-comconfirmar"),false); return; }
+  if(t.hasAttribute("data-combaixar")){ comBaixarAnexo(t.getAttribute("data-combaixar")); return; }
+  if(t.hasAttribute("data-comgateok")){ comGateConfirmar(t.getAttribute("data-comgateok")); return; }
+  if(t.hasAttribute("data-comnovo")){ comNovoModal(); return; }
+  if(t.hasAttribute("data-comsalvar")){ comSalvar(t.getAttribute("data-comsalvar")); return; }
+  if(t.hasAttribute("data-comeditar")){ var id=Number(t.getAttribute("data-comeditar")); var c=(window.__CM.rh||[]).find(function(x){return x.id===id;}); comNovoModal(c); return; }
+  if(t.hasAttribute("data-compublicar")){ comPublicarExistente(t.getAttribute("data-compublicar")); return; }
+  if(t.hasAttribute("data-comrel")){ var rid=Number(t.getAttribute("data-comrel")); window.__CM._rep=(window.__CM._rep===rid)?null:rid; render(); return; }
+  if(t.hasAttribute("data-comencerrar")){ comEncerrar(t.getAttribute("data-comencerrar")); return; }
+  if(t.hasAttribute("data-comexcluir")){ if(confirm("Excluir este comunicado?"))comExcluir(t.getAttribute("data-comexcluir")); return; }
+  if(t.hasAttribute("data-comexport")){ comExport(t.getAttribute("data-comexport")); return; }
+});
+
+/* Gate roda também quando o colaborador loga/entra */
+(function(){ if(typeof render==="function"){ var _r=render; render=function(){ var x=_r.apply(this,arguments); try{ if(ROLE!=="rh"){ comCarregarColab(); } }catch(e){} return x; }; } })();
+
+
 /* ===== Notificacoes push ===== */
 function pushSuportado(){ return ("serviceWorker" in navigator) && ("PushManager" in window) && ("Notification" in window); }
 function pushB64(base64){ var pad="=".repeat((4-base64.length%4)%4); var b=(base64+pad).replace(/\-/g,"+").replace(/_/g,"/"); var raw=atob(b); var arr=new Uint8Array(raw.length); for(var i=0;i<raw.length;i++)arr[i]=raw.charCodeAt(i); return arr; }
@@ -11006,6 +11302,13 @@ var TUT_DEF={
     "Acompanhe a situação: a despesa passa pelo gerente e depois pelo financeiro.",
     "Se for gerente ou RH: aprove, devolva ou recuse na fila; o RH vê o comprovante."],
     dica:"A aprovação autoriza o reembolso, mas não realiza o pagamento."},
+  comunicados:{titulo:"Comunicados oficiais",passos:[
+    "Abra os comunicados do RH; os não lidos ficam em destaque.",
+    "Em comunicados de leitura obrigatória, confirme em \\u201cLi e estou ciente\\u201d.",
+    "Se for do RH: em Novo comunicado, escreva, escolha para quem (todos/empresa/lojas/cargos/pessoas) e anexe arquivos.",
+    "Marque \\u201cleitura obrigatória\\u201d e, se quiser, \\u201ctravar a entrada do app até confirmar\\u201d.",
+    "Acompanhe em Relatório quem já leu, por unidade, e exporte em CSV."],
+    dica:"Comunicado é o aviso oficial com confirmação; o Mural é o feed do dia a dia."},
   clima:{titulo:"Pesquisa de clima / eNPS",passos:[
     "Responda à pesquisa aberta: a nota de 0 a 10 (eNPS), as afirmações e um comentário.",
     "Suas respostas são anônimas e não ficam ligadas ao seu nome.",
