@@ -1147,6 +1147,7 @@ const ehTransf=e=>!!e.desligado&&INICIATIVA[e.desligado.tipo]==="transferencia";
 
 /* ============ navegação ============ */
 const ICON={
+  checklist:'<path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
   comunicados:'<path d="M3 11l18-5v12L3 14v-3zM3 11v3M8 12v6a2 2 0 0 0 4 0v-5"/>',
   mural:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h7M7 16h5"/>',
   clima:'<path d="M12 2a7 7 0 0 0-7 7c0 3 2 5 2 7h10c0-2 2-4 2-7a7 7 0 0 0-7-7zM9 21h6"/>',
@@ -1222,6 +1223,7 @@ const PAGES=[
   {id:"premiacoes",t:"Premiações e Incentivos"},
   {id:"clima",t:"Clima e eNPS"},
   {id:"remessas",t:"Remessa de Aprovação Financeira"},
+  {id:"checklist",t:"Checklist"},
   {g:"Departamento Pessoal"},
   {id:"ponto",t:"Ponto e escalas"},
   {id:"ferias",t:"Férias"},
@@ -11067,6 +11069,235 @@ document.addEventListener("click",function(ev){
 (function(){ if(typeof render==="function"){ var _r=render; render=function(){ var x=_r.apply(this,arguments); try{ if(ROLE!=="rh"){ comCarregarColab(); } }catch(e){} return x; }; } })();
 
 
+/* ===== Checklist / Auditorias ===== */
+window.__CK = window.__CK || {view:"modelos", mod:null, modLoad:false, apl:null, aplLoad:false, aco:null, acoLoad:false, edit:null, run:null, runResp:{}, repApl:null};
+var CK_CATS=["Padr\u00e3o visual","Limpeza","Uniforme / EPIs","Processos","Documenta\u00e7\u00e3o","Atendimento","Geral"];
+function ckUID(){ return (window.crypto&&crypto.randomUUID)?crypto.randomUUID().slice(0,8):("i"+Date.now().toString(36)+Math.random().toString(16).slice(2,6)); }
+function ckFmt(d){ try{ return d?new Date(d).toLocaleDateString("pt-BR"):""; }catch(e){ return d||""; } }
+function ckLojaNome(id){ try{ if(typeof store==="function"){var s=store(id); if(s&&s.nome)return s.nome;} }catch(e){} return id||""; }
+function ckLojaOpts(sel){ var o='<option value="">Selecione a loja\u2026</option>'; try{ (ST.stores||[]).forEach(function(s){ o+='<option value="'+esc(s.id)+'" '+(s.id===sel?'selected':'')+'>'+esc(s.nome)+'</option>'; }); }catch(e){} return o; }
+function ckScore(itens, resp){ var poss=0, ach=0;
+  (itens||[]).forEach(function(it){ var r=resp[it.id]||{}; var peso=Number(it.peso)||1;
+    if(it.tipo==="nota"){ if(r.nota===""||r.nota==null||r.nota===undefined)return; poss+=peso; ach+=peso*(Number(r.nota)/10); }
+    else { if(r.resp==="na")return; poss+=peso; if(r.resp==="conforme")ach+=peso; } });
+  return {poss:poss, ach:Math.round(ach*100)/100, pct: poss?Math.round(ach/poss*100):0};
+}
+
+/* ---------- navegação ---------- */
+function ckNav(){ var v=window.__CK.view; function b(id,t){ return '<button class="btn btn-sm '+(v===id?'btn-primary':'')+'" data-ckview="'+id+'">'+t+'</button>'; }
+  return '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px">'+b("modelos","Modelos")+b("aplicar","Aplicar")+b("resultados","Resultados")+b("acoes","Plano de a\u00e7\u00e3o")+'</div>'; }
+R.checklist=function(){ try{
+  var v=window.__CK.view; var inner="";
+  if(v==="aplicar")inner=ckAplicarView();
+  else if(v==="resultados")inner=ckResultadosView();
+  else if(v==="acoes")inner=ckAcoesView();
+  else inner=ckModelosView();
+  return header("Opera\u00e7\u00e3o","Checklist / Auditorias","")+ckNav()+inner;
+}catch(e){ return header("Opera\u00e7\u00e3o","Checklist","")+'<div class="card empty">Checklist indispon\u00edvel.</div>'; } };
+
+/* ---------- MODELOS ---------- */
+function ckCarregarMod(force){ if(window.__CK.modLoad)return; if(window.__CK.mod&&!force)return;
+  if(typeof SB==="undefined"||!SB){window.__CK.mod=[];return;} window.__CK.modLoad=true;
+  SB.from("checklist_modelos").select("*").order("criado_em",{ascending:false}).then(function(r){
+    window.__CK.mod=(r&&!r.error&&r.data)?r.data:[]; window.__CK.modLoad=false; if(page==="checklist")render();
+  },function(){window.__CK.modLoad=false;}); }
+function ckModelosView(){ ckCarregarMod(); var list=window.__CK.mod;
+  var head='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>Modelos de checklist</b><button class="btn btn-sm btn-primary" data-cknovomod="1">Novo modelo</button></div>';
+  if(list===null)return '<div class="card">'+head+'<div class="empty">Carregando\u2026</div></div>';
+  if(!list.length)return '<div class="card">'+head+'<div class="empty">Nenhum modelo. Crie um para come\u00e7ar a auditar.</div></div>';
+  var rows=list.map(function(m){ var n=(m.itens||[]).length;
+    return '<tr><td><b>'+esc(m.nome)+'</b>'+(m.categoria?' <span class="chip c-mute">'+esc(m.categoria)+'</span>':'')+'</td><td class="small muted">'+n+' itens</td><td class="r"><button class="btn btn-sm" data-ckeditmod="'+m.id+'">Editar</button> <button class="btn btn-sm btn-ghost" data-ckdelmod="'+m.id+'">Excluir</button></td></tr>';
+  }).join("");
+  return '<div class="card">'+head+'<div class="table-wrap"><table><thead><tr><th>Modelo</th><th>Itens</th><th class="r"></th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
+function ckEditarModelo(m){ m=m||{}; window.__CK.edit={ id:m.id||null, nome:m.nome||"", categoria:m.categoria||CK_CATS[0], itens:(m.itens||[]).map(function(x){return Object.assign({},x);}) };
+  if(!window.__CK.edit.itens.length)window.__CK.edit.itens.push({id:ckUID(),secao:"Geral",criterio:"",tipo:"conforme",peso:1,exige_foto:false,exige_obs:false});
+  ckModeloModal(); }
+function ckModeloModal(){ var e=window.__CK.edit;
+  var cats=CK_CATS.map(function(t){return '<option '+(e.categoria===t?'selected':'')+'>'+esc(t)+'</option>';}).join("");
+  modal(e.id?"Editar modelo":"Novo modelo de checklist",
+    '<div class="form-grid"><label>Nome<input class="input" id="ck-nome" value="'+esc(e.nome)+'"></label>'
+    +'<label>Categoria<select class="input" id="ck-cat">'+cats+'</select></label></div>'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px"><b>Itens</b><button type="button" class="btn btn-sm" data-ckadditem="1">+ Item</button></div>'
+    +'<div id="ck-itens">'+ckItensHTML()+'</div>',
+    '<button class="btn" data-close="1">Cancelar</button><button class="btn btn-primary" data-cksalvarmod="1">Salvar modelo</button>');
+}
+function ckItensHTML(){ var e=window.__CK.edit;
+  return e.itens.map(function(it,i){
+    return '<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px" data-ckitem="'+it.id+'">'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
+        +'<input class="input" style="flex:2;min-width:160px" placeholder="Crit\u00e9rio / o que avaliar" data-ckf="criterio" value="'+esc(it.criterio)+'">'
+        +'<input class="input" style="flex:1;min-width:110px" placeholder="Se\u00e7\u00e3o" data-ckf="secao" value="'+esc(it.secao||"")+'">'
+      +'</div>'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center">'
+        +'<select class="input" style="flex:1;min-width:150px" data-ckf="tipo"><option value="conforme" '+(it.tipo==="conforme"?'selected':'')+'>Conforme / N\u00e3o conforme</option><option value="nota" '+(it.tipo==="nota"?'selected':'')+'>Nota 0 a 10</option></select>'
+        +'<label class="small">Peso <input class="input" type="number" min="1" step="1" style="width:64px" data-ckf="peso" value="'+(Number(it.peso)||1)+'"></label>'
+        +'<label class="small" style="display:flex;align-items:center;gap:4px"><input type="checkbox" data-ckf="exige_foto" '+(it.exige_foto?'checked':'')+'> foto</label>'
+        +'<label class="small" style="display:flex;align-items:center;gap:4px"><input type="checkbox" data-ckf="exige_obs" '+(it.exige_obs?'checked':'')+'> observa\u00e7\u00e3o</label>'
+        +'<button type="button" class="btn btn-sm btn-ghost" data-ckdelitem="'+it.id+'" title="Remover">\u00d7</button>'
+      +'</div></div>';
+  }).join("");
+}
+function ckSyncItens(){ var e=window.__CK.edit; if(!e)return;
+  document.querySelectorAll('#ck-itens [data-ckitem]').forEach(function(box){ var id=box.getAttribute("data-ckitem"); var it=e.itens.find(function(x){return x.id===id;}); if(!it)return;
+    box.querySelectorAll('[data-ckf]').forEach(function(f){ var k=f.getAttribute("data-ckf"); if(f.type==="checkbox")it[k]=f.checked; else it[k]=f.value; }); }); }
+function ckAddItem(){ ckSyncItens(); window.__CK.edit.itens.push({id:ckUID(),secao:"Geral",criterio:"",tipo:"conforme",peso:1,exige_foto:false,exige_obs:false}); var box=document.getElementById("ck-itens"); if(box)box.innerHTML=ckItensHTML(); }
+function ckDelItem(id){ ckSyncItens(); var e=window.__CK.edit; e.itens=e.itens.filter(function(x){return x.id!==id;}); if(!e.itens.length)e.itens.push({id:ckUID(),secao:"Geral",criterio:"",tipo:"conforme",peso:1,exige_foto:false,exige_obs:false}); var box=document.getElementById("ck-itens"); if(box)box.innerHTML=ckItensHTML(); }
+function ckSalvarModelo(){ var e=window.__CK.edit; ckSyncItens();
+  e.nome=(document.getElementById("ck-nome")||{}).value||""; e.categoria=(document.getElementById("ck-cat")||{}).value||"";
+  if(!e.nome.trim()){ toast("Informe o nome do modelo."); return; }
+  var itens=e.itens.filter(function(x){return (x.criterio||"").trim();}).map(function(x){ return {id:x.id,secao:(x.secao||"Geral").trim()||"Geral",criterio:x.criterio.trim(),tipo:x.tipo==="nota"?"nota":"conforme",peso:Number(x.peso)||1,exige_foto:!!x.exige_foto,exige_obs:!!x.exige_obs}; });
+  if(!itens.length){ toast("Adicione ao menos um item com crit\u00e9rio."); return; }
+  var reg={nome:e.nome.trim(),categoria:e.categoria,itens:itens,criado_nome:(PERFIL&&PERFIL.nome)||"RH",atualizado_em:new Date().toISOString()};
+  var done=function(){ toast("Modelo salvo."); closeModal&&closeModal(); window.__CK.mod=null; ckCarregarMod(true); render(); };
+  if(e.id)SB.from("checklist_modelos").update(reg).eq("id",e.id).then(function(r){ if(r&&r.error){toast("Falha ao salvar.");return;} done(); });
+  else { reg.marca=null; SB.from("checklist_modelos").insert(reg).then(function(r){ if(r&&r.error){toast("Falha ao criar.");return;} done(); }); }
+}
+function ckExcluirModelo(id){ SB.from("checklist_modelos").delete().eq("id",Number(id)).then(function(r){ if(r&&r.error){toast("N\u00e3o foi poss\u00edvel excluir.");return;} toast("Modelo exclu\u00eddo."); window.__CK.mod=null; ckCarregarMod(true); render(); }); }
+
+/* ---------- APLICAR ---------- */
+function ckAplicarView(){ ckCarregarMod(); var mods=window.__CK.mod||[]; var run=window.__CK.run;
+  if(run)return ckRunHTML();
+  var opts=mods.map(function(m){return '<option value="'+m.id+'">'+esc(m.nome)+'</option>';}).join("");
+  if(!mods.length)return '<div class="card empty">Crie um modelo em <b>Modelos</b> antes de aplicar.</div>';
+  return '<div class="card"><h2 style="margin:0 0 8px">Nova auditoria</h2><div class="form-grid">'
+    +'<label>Modelo<select class="input" id="ck-run-mod">'+opts+'</select></label>'
+    +'<label>Loja<select class="input" id="ck-run-loja">'+ckLojaOpts("")+'</select></label>'
+    +'<label>Data<input class="input" type="date" id="ck-run-data" value="'+new Date().toISOString().slice(0,10)+'"></label>'
+    +'</div><button class="btn btn-primary" data-ckiniciar="1" style="margin-top:10px">Iniciar auditoria</button></div>';
+}
+function ckIniciar(){ var mid=(document.getElementById("ck-run-mod")||{}).value; var loja=(document.getElementById("ck-run-loja")||{}).value; var data=(document.getElementById("ck-run-data")||{}).value;
+  if(!loja){ toast("Escolha a loja."); return; }
+  var m=(window.__CK.mod||[]).find(function(x){return String(x.id)===String(mid);}); if(!m){ toast("Escolha o modelo."); return; }
+  window.__CK.run={ modelo:m, loja:loja, data:data }; window.__CK.runResp={}; render();
+}
+function ckRunHTML(){ var run=window.__CK.run; var m=run.modelo; var resp=window.__CK.runResp;
+  var sc=ckScore(m.itens,resp);
+  var secoes={}; (m.itens||[]).forEach(function(it){ (secoes[it.secao||"Geral"]=secoes[it.secao||"Geral"]||[]).push(it); });
+  var body=Object.keys(secoes).map(function(sec){
+    var itensH=secoes[sec].map(function(it){ var r=resp[it.id]||{}; var nc=(r.resp==="nao");
+      var ctrl="";
+      if(it.tipo==="nota"){ var o=''; for(var i=0;i<=10;i++)o+='<option value="'+i+'" '+(String(r.nota)===String(i)?'selected':'')+'>'+i+'</option>'; ctrl='<select class="input" style="width:90px" data-cknota="'+it.id+'"><option value="">\u2014</option>'+o+'</select>'; }
+      else { function bt(v,l,cls){ return '<button type="button" class="btn btn-sm '+(r.resp===v?cls:'')+'" data-ckresp="'+it.id+'" data-ckv="'+v+'">'+l+'</button>'; }
+        ctrl='<div style="display:flex;gap:6px;flex-wrap:wrap">'+bt("conforme","Conforme","btn-primary")+bt("nao","N\u00e3o conforme","btn-danger")+bt("na","N.A.","")+'</div>'; }
+      var extra="";
+      if(it.exige_obs||nc)extra+='<input class="input" style="margin-top:6px" placeholder="Observa\u00e7\u00e3o" data-ckobs="'+it.id+'" value="'+esc(r.obs||"")+'">';
+      if(it.exige_foto||nc)extra+='<input class="input" type="file" accept="application/pdf,image/jpeg,image/png" style="margin-top:6px" data-ckfoto="'+it.id+'">'+(r.foto?'<span class="small muted">foto anexada</span>':'');
+      if(nc)extra+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input class="input" style="flex:2;min-width:140px" placeholder="A\u00e7\u00e3o corretiva" data-ckacao="'+it.id+'" value="'+esc(r.acao||it.criterio)+'"><input class="input" style="flex:1;min-width:110px" placeholder="Respons\u00e1vel" data-ckresp2="'+it.id+'" value="'+esc(r.responsavel||"")+'"><input class="input" type="date" style="width:150px" data-ckprazo="'+it.id+'" value="'+esc(r.prazo||"")+'"></div>';
+      return '<div style="border-top:1px solid var(--line);padding:10px 0"><div style="font-weight:600;font-size:14px">'+esc(it.criterio)+' <span class="small muted">(peso '+(Number(it.peso)||1)+')</span></div><div style="margin-top:6px">'+ctrl+'</div>'+extra+'</div>';
+    }).join("");
+    return '<div class="card" style="margin-bottom:12px"><h3 style="margin:0 0 2px">'+esc(sec)+'</h3>'+itensH+'</div>';
+  }).join("");
+  var cor=sc.pct>=80?"#0B7F4A":sc.pct>=60?"#B8860B":"#B23A2E";
+  return '<div class="card" style="position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center"><div><b>'+esc(m.nome)+'</b> \u00b7 '+esc(ckLojaNome(run.loja))+' \u00b7 '+ckFmt(run.data)+'</div><div style="font-size:22px;font-weight:700;color:'+cor+'">'+sc.pct+'%</div></div>'
+    +body
+    +'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-ckcancelrun="1">Cancelar</button><button class="btn btn-primary" data-cksalvarapl="1">Concluir auditoria</button></div>';
+}
+function ckRunSync(){ var resp=window.__CK.runResp;
+  document.querySelectorAll('[data-ckobs]').forEach(function(f){ var id=f.getAttribute("data-ckobs"); resp[id]=resp[id]||{}; resp[id].obs=f.value; });
+  document.querySelectorAll('[data-ckacao]').forEach(function(f){ var id=f.getAttribute("data-ckacao"); resp[id]=resp[id]||{}; resp[id].acao=f.value; });
+  document.querySelectorAll('[data-ckresp2]').forEach(function(f){ var id=f.getAttribute("data-ckresp2"); resp[id]=resp[id]||{}; resp[id].responsavel=f.value; });
+  document.querySelectorAll('[data-ckprazo]').forEach(function(f){ var id=f.getAttribute("data-ckprazo"); resp[id]=resp[id]||{}; resp[id].prazo=f.value; });
+  document.querySelectorAll('[data-cknota]').forEach(function(f){ var id=f.getAttribute("data-cknota"); resp[id]=resp[id]||{}; resp[id].nota=f.value; });
+}
+async function ckUploadFotos(){ var run=window.__CK.run; var resp=window.__CK.runResp;
+  var files=document.querySelectorAll('[data-ckfoto]');
+  for(var i=0;i<files.length;i++){ var f=files[i]; var id=f.getAttribute("data-ckfoto"); if(!f.files||!f.files.length)continue;
+    if(typeof anxPreparar!=="function")continue; var p=await anxPreparar(f.files[0],"checklist"); if(!p)continue;
+    var caminho=run.loja+"/checklist/"+ckUID()+"."+p.ext; var up=await SB.storage.from("anexos").upload(caminho,p.blob,{contentType:p.mime});
+    if(!up.error){ resp[id]=resp[id]||{}; resp[id].foto={caminho:caminho,nome:p.nome}; } }
+}
+async function ckSalvarAplicacao(){ ckRunSync(); var run=window.__CK.run; var m=run.modelo; var resp=window.__CK.runResp;
+  var faltam=(m.itens||[]).filter(function(it){ var r=resp[it.id]||{}; return it.tipo==="nota" ? (r.nota===""||r.nota==null||r.nota===undefined) : !r.resp; });
+  if(faltam.length){ toast("Responda todos os itens ("+faltam.length+" faltando)."); return; }
+  try{ await ckUploadFotos(); }catch(e){}
+  var sc=ckScore(m.itens,resp);
+  var marca=""; try{ marca=comMarcaDeLoja?comMarcaDeLoja(run.loja):((window.__MARCAS&&window.__MARCAS[run.loja])||"brasil"); }catch(e){ marca="brasil"; }
+  var reg={ modelo_id:m.id, modelo_nome:m.nome, loja_id:run.loja, marca:marca, por_nome:(PERFIL&&PERFIL.nome)||"RH", data:run.data||new Date().toISOString().slice(0,10), respostas:resp, pontuacao:sc.ach, conformidade:sc.pct, status:"concluida" };
+  SB.from("checklist_aplicacoes").insert(reg).select().single().then(function(r){
+    if(r.error||!r.data){ toast("Falha ao salvar: "+((r.error&&r.error.message)||"")); return; }
+    var aplId=r.data.id;
+    var acoes=(m.itens||[]).filter(function(it){ return (resp[it.id]||{}).resp==="nao"; }).map(function(it){ var rr=resp[it.id]||{};
+      return { aplicacao_id:aplId, loja_id:run.loja, item_criterio:it.criterio, descricao:(rr.acao||it.criterio), responsavel:(rr.responsavel||null), prazo:(rr.prazo||null), status:"aberta" }; });
+    var fim=function(){ toast("Auditoria salva: "+sc.pct+"% de conformidade."+(acoes.length?" "+acoes.length+" a\u00e7\u00e3o(\u00f5es) de melhoria criada(s).":"")); window.__CK.run=null; window.__CK.runResp={}; window.__CK.apl=null; window.__CK.aco=null; window.__CK.view="resultados"; render(); };
+    if(acoes.length)SB.from("checklist_acoes").insert(acoes).then(fim,fim); else fim();
+  },function(){ toast("Falha ao salvar a auditoria."); });
+}
+
+/* ---------- RESULTADOS ---------- */
+function ckCarregarApl(force){ if(window.__CK.aplLoad)return; if(window.__CK.apl&&!force)return;
+  if(typeof SB==="undefined"||!SB){window.__CK.apl=[];return;} window.__CK.aplLoad=true;
+  SB.from("checklist_aplicacoes").select("id,modelo_nome,loja_id,data,conformidade,pontuacao,respostas,criado_em").order("criado_em",{ascending:false}).then(function(r){
+    window.__CK.apl=(r&&!r.error&&r.data)?r.data:[]; window.__CK.aplLoad=false; if(page==="checklist")render();
+  },function(){window.__CK.aplLoad=false;}); }
+function ckResultadosView(){ ckCarregarApl(); var list=window.__CK.apl;
+  if(list===null)return '<div class="card empty">Carregando\u2026</div>';
+  if(!list.length)return '<div class="card empty">Nenhuma auditoria realizada ainda. Use a aba <b>Aplicar</b>.</div>';
+  /* ranking por loja (média de conformidade) */
+  var byLoja={}; list.forEach(function(a){ var k=a.loja_id||"?"; (byLoja[k]=byLoja[k]||[]).push(Number(a.conformidade)||0); });
+  var rank=Object.keys(byLoja).map(function(k){ var v=byLoja[k]; var avg=Math.round(v.reduce(function(x,y){return x+y;},0)/v.length); return {k:k,avg:avg,n:v.length}; }).sort(function(a,b){return b.avg-a.avg;});
+  var cor=function(p){return p>=80?"#0B7F4A":p>=60?"#B8860B":"#B23A2E";};
+  var rankH=rank.map(function(u){ return '<tr><td>'+esc(ckLojaNome(u.k))+'</td><td class="r"><b style="color:'+cor(u.avg)+'">'+u.avg+'%</b></td><td class="r small muted">'+u.n+' auditoria(s)</td></tr>'; }).join("");
+  var aplH=list.slice(0,60).map(function(a){ return '<tr class="click" data-ckrepapl="'+a.id+'"><td>'+esc(ckLojaNome(a.loja_id))+'<div class="small muted">'+esc(a.modelo_nome||"")+'</div></td><td class="small muted">'+ckFmt(a.data)+'</td><td class="r"><b style="color:'+cor(a.conformidade)+'">'+(a.conformidade||0)+'%</b></td></tr>'; }).join("");
+  var det=window.__CK.repApl?ckDetalheApl(window.__CK.repApl):"";
+  return '<div class="card"><div class="card-head"><div><h2 style="margin:0">Ranking de lojas</h2><p>M\u00e9dia de conformidade por loja.</p></div><button class="btn btn-sm" data-ckexportres="1">Exportar CSV</button></div><div class="table-wrap"><table><tbody>'+rankH+'</tbody></table></div></div>'
+    +'<div class="card" style="margin-top:12px"><h2 style="margin:0 0 6px">Auditorias</h2><div class="table-wrap"><table><thead><tr><th>Loja</th><th>Data</th><th class="r">Conformidade</th></tr></thead><tbody>'+aplH+'</tbody></table></div></div>'+det;
+}
+function ckDetalheApl(id){ var a=(window.__CK.apl||[]).find(function(x){return x.id===Number(id);}); if(!a)return "";
+  var naoconf=[]; try{ var resp=a.respostas||{}; Object.keys(resp).forEach(function(k){ if(resp[k]&&resp[k].resp==="nao")naoconf.push(resp[k].acao||k); }); }catch(e){}
+  return '<div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px">Detalhe \u00b7 '+esc(ckLojaNome(a.loja_id))+' \u00b7 '+ckFmt(a.data)+'</h3><p>Conformidade: <b>'+(a.conformidade||0)+'%</b></p>'+(naoconf.length?'<p class="small"><b>N\u00e3o conformidades:</b></p><ul>'+naoconf.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul>':'<p class="small muted">Sem n\u00e3o conformidades.</p>')+'</div>';
+}
+function ckExportRes(){ var list=window.__CK.apl||[]; if(!list.length){toast("Sem dados.");return;}
+  var linhas=[["Loja","Modelo","Data","Conformidade %"]].concat(list.map(function(a){return [ckLojaNome(a.loja_id),a.modelo_nome||"",ckFmt(a.data),(a.conformidade||0)];}));
+  var csv=linhas.map(function(l){return l.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(";");}).join("\n");
+  try{ var b=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}); var a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="auditorias.csv"; document.body.appendChild(a); a.click(); a.remove(); }catch(e){ toast("Falha ao exportar."); }
+}
+
+/* ---------- PLANO DE AÇÃO ---------- */
+function ckCarregarAco(force){ if(window.__CK.acoLoad)return; if(window.__CK.aco&&!force)return;
+  if(typeof SB==="undefined"||!SB){window.__CK.aco=[];return;} window.__CK.acoLoad=true;
+  SB.from("checklist_acoes").select("*").order("criado_em",{ascending:false}).then(function(r){
+    window.__CK.aco=(r&&!r.error&&r.data)?r.data:[]; window.__CK.acoLoad=false; if(page==="checklist")render();
+  },function(){window.__CK.acoLoad=false;}); }
+function ckAcoesView(){ ckCarregarAco(); var list=window.__CK.aco;
+  if(list===null)return '<div class="card empty">Carregando\u2026</div>';
+  var abertas=list.filter(function(a){return a.status!=="concluida";});
+  if(!list.length)return '<div class="card empty">Nenhuma a\u00e7\u00e3o. Elas s\u00e3o criadas a partir das n\u00e3o conformidades nas auditorias.</div>';
+  var rows=list.map(function(a){ var atras=(a.status!=="concluida"&&a.prazo&&new Date(a.prazo)<new Date());
+    return '<tr><td><b>'+esc(a.descricao||a.item_criterio||"A\u00e7\u00e3o")+'</b><div class="small muted">'+esc(ckLojaNome(a.loja_id))+(a.responsavel?' \u00b7 '+esc(a.responsavel):'')+(a.prazo?' \u00b7 prazo '+ckFmt(a.prazo):'')+'</div></td>'
+      +'<td class="r">'+(a.status==="concluida"?'<span class="chip c-ok">Conclu\u00edda</span>':(atras?'<span class="chip c-bad">Atrasada</span>':'<span class="chip c-warn">Aberta</span>'))+'</td>'
+      +'<td class="r">'+(a.status!=="concluida"?'<button class="btn btn-sm btn-primary" data-ckacaook="'+a.id+'">Concluir</button>':'<button class="btn btn-sm btn-ghost" data-ckacaoreabrir="'+a.id+'">Reabrir</button>')+'</td></tr>';
+  }).join("");
+  var resumo='<p class="small muted" style="margin:0 0 8px">'+abertas.length+' a\u00e7\u00e3o(\u00f5es) em aberto.</p>';
+  return '<div class="card"><h2 style="margin:0 0 6px">Plano de a\u00e7\u00e3o</h2>'+resumo+'<div class="table-wrap"><table><thead><tr><th>A\u00e7\u00e3o</th><th class="r">Status</th><th class="r"></th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
+function ckAcaoStatus(id,st){ var ext={status:st}; if(st==="concluida")ext.concluido_em=new Date().toISOString(); else ext.concluido_em=null;
+  SB.from("checklist_acoes").update(ext).eq("id",Number(id)).then(function(r){ if(r&&r.error){toast("Falha.");return;} window.__CK.aco=null; ckCarregarAco(true); render(); }); }
+
+/* ---------- handlers ---------- */
+document.addEventListener("click",function(ev){
+  var t=ev.target&&ev.target.closest&&ev.target.closest("[data-ckview],[data-cknovomod],[data-ckeditmod],[data-ckdelmod],[data-ckadditem],[data-ckdelitem],[data-cksalvarmod],[data-ckiniciar],[data-ckresp],[data-ckcancelrun],[data-cksalvarapl],[data-ckrepapl],[data-ckexportres],[data-ckacaook],[data-ckacaoreabrir]");
+  if(!t)return;
+  if(t.hasAttribute("data-ckview")){ ckSyncRunIfAny(); window.__CK.view=t.getAttribute("data-ckview"); render(); return; }
+  if(t.hasAttribute("data-cknovomod")){ ckEditarModelo(); return; }
+  if(t.hasAttribute("data-ckeditmod")){ var m=(window.__CK.mod||[]).find(function(x){return x.id===Number(t.getAttribute("data-ckeditmod"));}); ckEditarModelo(m); return; }
+  if(t.hasAttribute("data-ckdelmod")){ if(confirm("Excluir este modelo?"))ckExcluirModelo(t.getAttribute("data-ckdelmod")); return; }
+  if(t.hasAttribute("data-ckadditem")){ ckAddItem(); return; }
+  if(t.hasAttribute("data-ckdelitem")){ ckDelItem(t.getAttribute("data-ckdelitem")); return; }
+  if(t.hasAttribute("data-cksalvarmod")){ ckSalvarModelo(); return; }
+  if(t.hasAttribute("data-ckiniciar")){ ckIniciar(); return; }
+  if(t.hasAttribute("data-ckresp")){ ckRunSync(); var id=t.getAttribute("data-ckresp"); window.__CK.runResp[id]=window.__CK.runResp[id]||{}; window.__CK.runResp[id].resp=t.getAttribute("data-ckv"); render(); return; }
+  if(t.hasAttribute("data-ckcancelrun")){ window.__CK.run=null; window.__CK.runResp={}; render(); return; }
+  if(t.hasAttribute("data-cksalvarapl")){ ckSalvarAplicacao(); return; }
+  if(t.hasAttribute("data-ckrepapl")){ var rid=Number(t.getAttribute("data-ckrepapl")); window.__CK.repApl=(window.__CK.repApl===rid)?null:rid; render(); return; }
+  if(t.hasAttribute("data-ckexportres")){ ckExportRes(); return; }
+  if(t.hasAttribute("data-ckacaook")){ ckAcaoStatus(t.getAttribute("data-ckacaook"),"concluida"); return; }
+  if(t.hasAttribute("data-ckacaoreabrir")){ ckAcaoStatus(t.getAttribute("data-ckacaoreabrir"),"aberta"); return; }
+});
+document.addEventListener("change",function(ev){ var t=ev.target; if(t&&t.hasAttribute&&t.hasAttribute("data-cknota")){ ckRunSync(); window.__CK.runResp[t.getAttribute("data-cknota")]=window.__CK.runResp[t.getAttribute("data-cknota")]||{}; window.__CK.runResp[t.getAttribute("data-cknota")].nota=t.value; render(); } });
+function ckSyncRunIfAny(){ try{ if(window.__CK.run)ckRunSync(); }catch(e){} }
+
+
 /* ===== Notificacoes push ===== */
 function pushSuportado(){ return ("serviceWorker" in navigator) && ("PushManager" in window) && ("Notification" in window); }
 function pushB64(base64){ var pad="=".repeat((4-base64.length%4)%4); var b=(base64+pad).replace(/\-/g,"+").replace(/_/g,"/"); var raw=atob(b); var arr=new Uint8Array(raw.length); for(var i=0;i<raw.length;i++)arr[i]=raw.charCodeAt(i); return arr; }
@@ -11324,6 +11555,13 @@ var TUT_DEF={
     "Acompanhe a situação: a despesa passa pelo gerente e depois pelo financeiro.",
     "Se for gerente ou RH: aprove, devolva ou recuse na fila; o RH vê o comprovante."],
     dica:"A aprovação autoriza o reembolso, mas não realiza o pagamento."},
+  checklist:{titulo:"Checklist / Auditorias",passos:[
+    "Em Modelos, crie um checklist com seções e itens; por item escolha Conforme/Não conforme ou Nota, o peso e se exige foto/observação.",
+    "Em Aplicar, escolha o modelo e a loja e responda item a item; o % de conformidade aparece em tempo real.",
+    "Para cada Não conforme, registre a ação corretiva, o responsável e o prazo.",
+    "Em Resultados veja o ranking de lojas e cada auditoria; exporte em CSV.",
+    "Em Plano de ação acompanhe e conclua as pendências."],
+    dica:"Use fotos nas não conformidades para registrar evidência da auditoria."},
   comunicados:{titulo:"Comunicados oficiais",passos:[
     "Abra os comunicados do RH; os não lidos ficam em destaque.",
     "Em comunicados de leitura obrigatória, confirme em \\u201cLi e estou ciente\\u201d.",
