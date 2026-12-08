@@ -4,6 +4,44 @@
 <script>try{var _h=location.hostname;if(/(^|\.)mariposapeople\.com\.br$/i.test(_h))document.documentElement.setAttribute("data-marca","mariposa");else if(/(^|\.)apipocassa\.com\.br$/i.test(_h))document.documentElement.setAttribute("data-marca","pipocassa");}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b7f4a" id="gp-theme">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ConectaGP" id="gp-aptitle">
+<link rel="apple-touch-icon" href="/icons/brasil-180.png" id="gp-apicon">
+<link rel="manifest" href="/manifest.webmanifest" id="gp-manifest">
+<script>(function(){try{var h=location.hostname,m=/apipocassa\.com\.br$/i.test(h)?"pipocassa":/mariposapeople\.com\.br$/i.test(h)?"mariposa":"brasil";
+ var C={pipocassa:{n:"Pipocassa",t:"#FCB831",f:"manifest-pipocassa.webmanifest",ic:"pipocassa"},mariposa:{n:"Mariposa",t:"#8E2E11",f:"manifest-mariposa.webmanifest",ic:"mariposa"},brasil:{n:"ConectaGP",t:"#0b7f4a",f:"manifest.webmanifest",ic:"brasil"}}[m];
+ var mf=document.getElementById("gp-manifest");if(mf)mf.href="/"+C.f;
+ var th=document.getElementById("gp-theme");if(th)th.content=C.t;
+ var ap=document.getElementById("gp-apicon");if(ap)ap.href="/icons/"+C.ic+"-180.png";
+ var at=document.getElementById("gp-aptitle");if(at)at.content=C.n;
+}catch(e){}})();</script>
+<script>(function(){
+ if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}
+ var dp=null;
+ function oculto(){try{return localStorage.getItem("gp_pwa_hide")==="1"}catch(e){return false}}
+ function fechar(){try{localStorage.setItem("gp_pwa_hide","1")}catch(e){}var b=document.getElementById("gp-install");if(b)b.remove();}
+ function standalone(){return window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;}
+ function banner(inner){ if(oculto()||standalone()||document.getElementById("gp-install"))return null;
+   var d=document.createElement("div");d.id="gp-install";
+   d.style.cssText="position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9999;background:var(--surface,#fff);color:var(--ink,#132019);border:1px solid var(--line,#dde6e0);border-radius:14px;box-shadow:0 10px 34px rgba(16,40,28,.22);padding:12px 14px;max-width:520px;margin:0 auto;font-family:inherit";
+   d.innerHTML=inner;document.body.appendChild(d);return d;}
+ window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e;
+   var d=banner('<div style="display:flex;align-items:center;gap:12px"><div style="flex:1;min-width:0"><b style="font-size:14px">Instalar o aplicativo</b><div style="font-size:12.5px;color:var(--muted,#5a6b61)">Acesso r\u00e1pido na tela inicial do celular.</div></div><button id="gp-inst-ok" style="border:0;background:var(--brand,#0b7f4a);color:#fff;font-weight:700;border-radius:9px;padding:9px 15px;cursor:pointer;font:inherit">Instalar</button><button id="gp-inst-no" aria-label="Fechar" style="border:0;background:transparent;color:var(--muted,#5a6b61);cursor:pointer;font-size:20px;line-height:1">\u00d7</button></div>');
+   if(!d)return; var ok=document.getElementById("gp-inst-ok"),no=document.getElementById("gp-inst-no");
+   if(ok)ok.onclick=function(){if(dp){dp.prompt();dp.userChoice.finally(function(){dp=null;fechar();});}};
+   if(no)no.onclick=fechar;
+ });
+ window.addEventListener("load",function(){setTimeout(function(){
+   var iOS=/iPad|iPhone|iPod/.test(navigator.userAgent)&&!window.MSStream;
+   if(iOS&&!standalone()&&!oculto()&&!document.getElementById("gp-install")){
+     var d=banner('<div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><b style="font-size:14px">Instalar o aplicativo</b><div style="font-size:12.5px;color:var(--muted,#5a6b61)">Toque em <b>Compartilhar</b> e depois em <b>Adicionar \u00e0 Tela de In\u00edcio</b>.</div></div><button id="gp-inst-no" aria-label="Fechar" style="border:0;background:transparent;color:var(--muted,#5a6b61);cursor:pointer;font-size:20px;line-height:1">\u00d7</button></div>');
+     if(d){var no=document.getElementById("gp-inst-no");if(no)no.onclick=fechar;}
+   }
+ },3500);});
+})();</script>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Crect width=%2224%22 height=%2224%22 rx=%226%22 fill=%22%230B7F4A%22/%3E%3Cpath d=%22M6 10h12l-1.2 8H7.2z%22 fill=%22none%22 stroke=%22white%22 stroke-width=%222%22/%3E%3C/svg%3E">
 <title>ConectaGP</title>
