@@ -1148,6 +1148,7 @@ const ehTransf=e=>!!e.desligado&&INICIATIVA[e.desligado.tipo]==="transferencia";
 /* ============ navegação ============ */
 const ICON={
   mural:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h7M7 16h5"/>',
+  despesas:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
   documentos:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/>',
   ferias:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M8 15h3"/>',
   remessas:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
@@ -1192,6 +1193,7 @@ const PAGES_G=[
   {id:"premiacoes",t:"Premiações e Incentivos"},
   {id:"ponto",t:"Ponto e escalas"},
   {id:"ferias",t:"Férias"},
+  {id:"despesas",t:"Despesas"},
   {g:"RH"},
   {id:"solicitacoes",t:"Minhas solicitações"}
 ];
@@ -1220,6 +1222,7 @@ const PAGES=[
   {id:"ponto",t:"Ponto e escalas"},
   {id:"ferias",t:"Férias"},
   {id:"documentos",t:"Documentos"},
+  {id:"despesas",t:"Despesas"},
   {id:"folha",t:"Folha de pagamento"},
   {id:"beneficios",t:"Benefícios"},
   {id:"desligamentos",t:"Desligamentos"},
@@ -1229,7 +1232,7 @@ const PAGES=[
   {id:"usuarios",t:"Usuários e acessos"},
   {id:"config",t:"Configurações"}
 ];
-const pagesBase=()=>ROLE==="colaborador"?PAGES_C.filter(p=>(p.id!=="integracao"||ibLiberada())&&(p.id!=="ferias"||fpFeriasLiberado())&&(p.id!=="documentos"||dcLiberado())&&(!p.lid||souLider())&&(p.id!=="meuschamados"||chamadosColabVisivel())):ROLE==="gerente"?(visaoGestora()?PAGES_G.filter(p=>["headcount","td","premiacoes","painel","colaboradores","matriz","recrutamento"].includes(p.id)||(PERFIL.perfil==="supervisor"&&["experiencia","medidas"].includes(p.id))||p.g==="Minha loja"):soConsulta()?PAGES_G.filter(p=>p.id!=="solicitacoes"&&p.g!=="RH"):PAGES_G.filter(p=>["headcount","td","premiacoes","painel","colaboradores","matriz","recrutamento"].concat(["correio","experiencia","medidas","solicitacoes"]).includes(p.id)||p.g==="Minha loja"||p.g==="RH")):acFiltrar(PAGES);
+const pagesBase=()=>ROLE==="colaborador"?PAGES_C.filter(p=>(p.id!=="integracao"||ibLiberada())&&(p.id!=="ferias"||fpFeriasLiberado())&&(p.id!=="documentos"||dcLiberado())&&(p.id!=="despesas"||dpLiberado())&&(!p.lid||souLider())&&(p.id!=="meuschamados"||chamadosColabVisivel())):ROLE==="gerente"?(visaoGestora()?PAGES_G.filter(p=>["headcount","td","premiacoes","painel","colaboradores","matriz","recrutamento"].includes(p.id)||(PERFIL.perfil==="supervisor"&&["experiencia","medidas"].includes(p.id))||p.g==="Minha loja"):soConsulta()?PAGES_G.filter(p=>p.id!=="solicitacoes"&&p.g!=="RH"):PAGES_G.filter(p=>["headcount","td","premiacoes","painel","colaboradores","matriz","recrutamento"].concat(["correio","experiencia","medidas","solicitacoes"]).includes(p.id)||p.g==="Minha loja"||p.g==="RH")):acFiltrar(PAGES);
 const pages=()=>{const b=chGerAjustaPaginas(pagesBase());if(typeof PERFIL!=="undefined"&&PERFIL&&PERFIL.colaborador_id==="p:2hnolok"&&!b.some(function(p){return p.id==="remessas"}))b.push({id:"remessas",t:"Remessa de Aprovação Financeira"});if(ROLE==="rh")return acMeuEspaco(b);if(ROLE!=="gerente")return b;const esp=[{id:"assinar",t:"Documentos para assinar"}];if(window.__IB_LIB)esp.push({id:"meustd",t:"Meus treinamentos"},{id:"integracao",t:"Integração"});return [...b,{g:"Meu espaço"},...esp]};
 const visaoGestora=()=>!!PERFIL&&(PERFIL.perfil==="supervisor"||PERFIL.perfil==="comercial");
 const G=()=>ROLE==="gerente";
@@ -5659,7 +5662,7 @@ const IB_HTML="<!doctype html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"u
    O colaborador cria o login com CPF + data de nascimento (função "colaborador") e entra com CPF e senha.
    Ele não lê tabelas de pessoas: os próprios dados vêm de meus_dados(), e o menu dele é só o "Meu espaço". */
 let MEU=null,MEU_ORG=null,TDP=[];
-const PAGES_C=[{g:"Meu espaço"},{id:"mural",t:"Mural"},{id:"assinar",t:"Documentos para assinar"},{id:"meustd",t:"Treinamentos"},{id:"integracao",t:"Integração"},{id:"minhaequipe",t:"Minha equipe"},{id:"recrutamento",t:"Recrutamento",lid:true},{id:"premiacoes",t:"Meu prêmio"},{id:"ferias",t:"Férias"},{id:"documentos",t:"Documentos"},{id:"meusdados",t:"Meus dados"}];
+const PAGES_C=[{g:"Meu espaço"},{id:"mural",t:"Mural"},{id:"assinar",t:"Documentos para assinar"},{id:"meustd",t:"Treinamentos"},{id:"integracao",t:"Integração"},{id:"minhaequipe",t:"Minha equipe"},{id:"recrutamento",t:"Recrutamento",lid:true},{id:"premiacoes",t:"Meu prêmio"},{id:"ferias",t:"Férias"},{id:"documentos",t:"Documentos"},{id:"despesas",t:"Despesas"},{id:"meusdados",t:"Meus dados"}];
 ICON.meustd='<path d="M2 8l10-4 10 4-10 4z"/><path d="M6 10v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/>';
 ICON.minhaequipe='<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>';
 ICON.integracao='<path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M9 21v-6h6v6"/>';
@@ -10155,6 +10158,183 @@ document.addEventListener("click",function(ev){
 });
 
 
+/* ===== Despesas · autoatendimento + aprovação (motor aprovacao_*) ===== */
+window.__DP2 = window.__DP2 || {min:null, minLoad:false, ap:null, apLoad:false, fluxoAtivo:null, _fxLoad:false};
+var DESP_CATS=["Transporte / deslocamento","Alimenta\u00e7\u00e3o","Hospedagem","Material / insumos","Estacionamento / ped\u00e1gio","Outro"];
+function dpFmt(d){ try{ return (typeof fdate==="function")?fdate(d):d; }catch(e){ return d||""; } }
+function dpVal(v){ try{ return (typeof brl==="function")?brl(Number(v)||0):("R$ "+(Number(v)||0).toFixed(2)); }catch(e){ return "R$ "+v; } }
+function dpMinhaLoja(){ try{ return (PERFIL.lojas&&PERFIL.lojas[0])||null; }catch(e){ return null; } }
+function dpMarca(){ try{ return (window.marcaAtual&&window.marcaAtual())||null; }catch(e){ return null; } }
+function dpNome(ped){ try{ var e=(typeof emp==="function")?emp(ped.solicitante):null; if(e&&e.nome)return e.nome; }catch(e){} return (ped.titulo||"Colaborador").split(" \u00b7 ")[1]||"Colaborador"; }
+function dpStatusChip(p){
+  var m={rascunho:["Rascunho","c-mute"],em_aprovacao:["Em aprova\u00e7\u00e3o","c-warn"],aprovado:["Aprovada p/ reembolso","c-ok"],reprovado:["Recusada","c-bad"],cancelado:["Cancelada","c-mute"]}[p.status]||[p.status,"c-mute"];
+  return '<span class="chip '+m[1]+'">'+m[0]+'</span>';
+}
+function dpEtapaTxt(p){ if(p.status!=="em_aprovacao")return ""; return '<span class="small muted">etapa '+p.etapa_atual+'/2 \u00b7 '+(p.etapa_atual===1?"Gerente":"Financeiro")+'</span>'; }
+
+function dpCarregarFluxo(){
+  if(window.__DP2.fluxoAtivo!==null||window.__DP2._fxLoad)return;
+  if(typeof SB==="undefined"||!SB)return;
+  window.__DP2._fxLoad=true;
+  try{ SB.from("aprovacao_fluxos").select("chave,ativo").eq("chave","despesa").maybeSingle().then(function(r){
+    window.__DP2.fluxoAtivo=!!(r&&r.data&&r.data.ativo); window.__DP2._fxLoad=false; if(typeof render==="function")render();
+  },function(){window.__DP2._fxLoad=false;}); }catch(e){window.__DP2._fxLoad=false;}
+}
+function dpLiberado(){ if(window.__DP2.fluxoAtivo===null)dpCarregarFluxo(); return window.__DP2.fluxoAtivo===true; }
+
+/* ---- Colaborador ---- */
+function dpCarregarMinhas(force){
+  if(window.__DP2.minLoad)return; if(window.__DP2.min&&!force)return;
+  if(typeof SB==="undefined"||!SB||!PERFIL||!PERFIL.colaborador_id){window.__DP2.min=[];return;}
+  window.__DP2.minLoad=true;
+  SB.from("aprovacao_pedidos").select("*").eq("fluxo","despesa").eq("solicitante",PERFIL.colaborador_id).order("criado_em",{ascending:false}).then(function(r){
+    window.__DP2.min=(r&&!r.error&&r.data)?r.data:[]; window.__DP2.minLoad=false; if(page==="despesas")render();
+  },function(){window.__DP2.minLoad=false;});
+}
+function dpColabView(){
+  dpCarregarMinhas();
+  var list=window.__DP2.min;
+  var top=header("Meu espa\u00e7o","Despesas",'<button class="btn btn-primary" data-dpsolic="1">Lan\u00e7ar despesa</button>');
+  if(list===null||list===undefined)return top+'<div class="card empty">Carregando\u2026</div>';
+  if(!list.length)return top+'<div class="card empty">Voc\u00ea ainda n\u00e3o lan\u00e7ou despesas. Clique em <b>Lan\u00e7ar despesa</b> para pedir um reembolso.</div>';
+  var rows=list.map(function(p){var d=p.dados||{};
+    return '<tr><td><b>'+dpVal(d.valor)+'</b><div class="small muted">'+esc(d.categoria||"")+' \u00b7 '+dpFmt(d.data)+(d.desc?' \u00b7 '+esc(d.desc):'')+'</div></td><td>'+dpStatusChip(p)+' '+dpEtapaTxt(p)+'</td><td class="r">'+((p.status==="rascunho"||p.status==="em_aprovacao")?'<button class="btn btn-sm btn-ghost" data-dpcancel="'+p.id+'">Cancelar</button>':'')+'</td></tr>';}).join("");
+  return top+'<div class="card"><div class="table-wrap"><table><thead><tr><th>Despesa</th><th>Situa\u00e7\u00e3o</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
+function dpSolicitarModal(idColab){
+  var hoje=new Date().toISOString().slice(0,10);
+  var ops=DESP_CATS.map(function(t){return '<option>'+esc(t)+'</option>'}).join("");
+  modal("Lan\u00e7ar despesa",
+   '<div class="form-grid">'
+   +'<label>Data<input class="input" type="date" id="dp-data" value="'+hoje+'" max="'+hoje+'"></label>'
+   +'<label>Categoria<select class="input" id="dp-cat">'+ops+'</select></label>'
+   +'<label>Valor (R$)<input class="input" type="number" step="0.01" min="0" id="dp-valor" placeholder="0,00"></label>'
+   +'<label>Descri\u00e7\u00e3o<input class="input" id="dp-desc" maxlength="160" placeholder="Ex.: t\u00e1xi aeroporto a reuni\u00e3o"></label>'
+   +'<label>Comprovante (PDF, JPG ou PNG)<input class="input" type="file" id="dp-file" accept="application/pdf,image/jpeg,image/png"></label>'
+   +(idColab?'<input type="hidden" id="dp-colab" value="'+esc(idColab)+'">':'')
+   +'</div><p class="small muted">A aprova\u00e7\u00e3o passa pelo gerente e pelo financeiro. A aprova\u00e7\u00e3o <b>n\u00e3o realiza o pagamento</b> \u2014 registra o reembolso autorizado.</p>',
+   '<button class="btn" data-close="1">Cancelar</button><button class="btn btn-primary" data-dpenviar="1">Enviar</button>');
+}
+async function dpUpload(colabId){
+  var inp=document.getElementById("dp-file"); var f=inp&&inp.files&&inp.files[0]; if(!f)return null;
+  if(typeof anxPreparar!=="function"){ toast("Envio de arquivo indispon\u00edvel aqui."); return null; }
+  var p=await anxPreparar(f,"comprovante"); if(!p)return null;
+  var caminho=colabId+"/despesas/"+crypto.randomUUID()+"."+p.ext;
+  toast("Enviando comprovante\u2026");
+  var up=await SB.storage.from("chamados").upload(caminho,p.blob,{contentType:p.mime});
+  if(up.error){ console.error(up.error); toast("N\u00e3o foi poss\u00edvel enviar o comprovante."); return null; }
+  return {caminho:caminho,nome:p.nome,mime:p.mime};
+}
+async function dpEnviar(){
+  var data=(document.getElementById("dp-data")||{}).value;
+  var cat=(document.getElementById("dp-cat")||{}).value||DESP_CATS[0];
+  var valor=Number((document.getElementById("dp-valor")||{}).value||0);
+  var desc=((document.getElementById("dp-desc")||{}).value||"").trim();
+  var colabId=(document.getElementById("dp-colab")||{}).value||PERFIL.colaborador_id;
+  if(!data){toast("Informe a data.");return;}
+  if(!(valor>0)){toast("Informe um valor maior que zero.");return;}
+  var comp=null; try{ comp=await dpUpload(colabId); }catch(e){ comp=null; }
+  if(document.getElementById("dp-file")&&document.getElementById("dp-file").files.length&&!comp){ /* upload falhou */ return; }
+  var nome=""; try{var e=emp(colabId); if(e)nome=e.nome;}catch(e){} if(!nome&&PERFIL)nome=PERFIL.nome||"";
+  var reg={fluxo:"despesa",titulo:"Despesa \u00b7 "+(nome||"Colaborador")+" \u00b7 "+dpVal(valor),
+    solicitante:colabId, loja_id:dpMinhaLoja(), marca:dpMarca(), status:"rascunho",
+    dados:{tipo:"despesa",data:data,categoria:cat,valor:valor,desc:desc,comprovante:comp}};
+  SB.from("aprovacao_pedidos").insert(reg).select().single().then(function(r){
+    if(r.error||!r.data){toast("N\u00e3o foi poss\u00edvel registrar: "+((r.error&&r.error.message)||"erro"));return;}
+    SB.rpc("aprovacao_agir",{p_pedido:r.data.id,p_acao:"enviar"}).then(function(){
+      toast("Despesa enviada para aprova\u00e7\u00e3o."); closeModal&&closeModal();
+      window.__DP2.min=null;window.__DP2.ap=null;dpCarregarMinhas(true);render();
+    },function(e){toast("Registrada, mas falhou ao enviar.");});
+  },function(e){toast("Falha ao registrar a despesa.");});
+}
+
+/* ---- Aprovador ---- */
+function dpCarregarAprov(force){
+  if(window.__DP2.apLoad)return; if(window.__DP2.ap&&!force)return;
+  if(typeof SB==="undefined"||!SB){window.__DP2.ap=[];return;}
+  window.__DP2.apLoad=true;
+  SB.from("aprovacao_pedidos").select("*").eq("fluxo","despesa").eq("status","em_aprovacao").order("criado_em",{ascending:true}).then(function(r){
+    window.__DP2.ap=(r&&!r.error&&r.data)?r.data:[]; window.__DP2.apLoad=false; if(page==="despesas")render();
+  },function(){window.__DP2.apLoad=false;});
+}
+function dpAprovSec(){
+  dpCarregarAprov(); dpCarregarFluxo();
+  var list=window.__DP2.ap||[];
+  var ehRH=(ROLE==="rh");
+  var cab='<div class="card" style="margin-top:16px"><div class="card-head"><div><h2>Despesas para aprova\u00e7\u00e3o</h2><p>Reembolsos aguardando sua an\u00e1lise. A aprova\u00e7\u00e3o n\u00e3o realiza o pagamento.</p></div>'
+    +(ehRH?'<span class="chip '+(dpLiberado()?'c-ok':'c-mute')+'">'+(dpLiberado()?'Liberado aos colaboradores':'Em teste (oculto)')+'</span>':'')+'</div>';
+  var test=ehRH?'<div style="padding:10px 16px;border-bottom:1px solid var(--line)"><button class="btn btn-sm" data-dpteste="1">+ Criar despesa de teste</button></div>':'';
+  if(!list.length)return cab+test+'<div class="empty" style="padding:22px 16px">Nenhuma despesa pendente.</div></div>';
+  var rows=list.map(function(p){var d=p.dados||{};var fase=p.etapa_atual===1?"Gerente":"Financeiro";
+    var comp=(d.comprovante&&d.comprovante.caminho&&ehRH)?' <button class="btn btn-sm" data-dpcomp="'+esc(d.comprovante.caminho)+'">Ver comprovante</button>':(d.comprovante&&d.comprovante.caminho?' <span class="small muted">com comprovante</span>':' <span class="small" style="color:var(--bad,#b23)">sem comprovante</span>');
+    return '<tr><td><b>'+dpVal(d.valor)+'</b> \u2014 '+esc(dpNome(p))+'<div class="small muted">'+esc(d.categoria||"")+' \u00b7 '+dpFmt(d.data)+(d.desc?' \u00b7 '+esc(d.desc):'')+'</div></td>'
+      +'<td><span class="small muted">etapa '+p.etapa_atual+'/2 \u00b7 '+fase+'</span>'+comp+'</td>'
+      +'<td class="r" style="white-space:nowrap"><button class="btn btn-sm btn-primary" data-dpaprovar="'+p.id+'">Aprovar</button> '
+      +'<button class="btn btn-sm" data-dpdevolver="'+p.id+'">Devolver</button> '
+      +'<button class="btn btn-sm btn-ghost" data-dpreprovar="'+p.id+'">Recusar</button></td></tr>';
+  }).join("");
+  return cab+test+'<div class="table-wrap"><table><thead><tr><th>Despesa</th><th>Etapa</th><th class="r">A\u00e7\u00e3o</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
+async function dpAbrirComprovante(caminho){
+  var w=window.open("","_blank");
+  try{ var r=await SB.storage.from("chamados").createSignedUrl(caminho,300);
+    if(r.error||!r.data){ if(w)w.close(); toast("N\u00e3o foi poss\u00edvel abrir o comprovante."); return; }
+    if(w)w.location.href=r.data.signedUrl; else window.open(r.data.signedUrl,"_blank");
+  }catch(e){ if(w)w.close(); toast("Falha ao abrir o comprovante."); }
+}
+
+function dpAgir(id,acao){
+  var coment=null;
+  if(acao==="reprovar"){ coment=window.prompt("Motivo da recusa (o colaborador vai ver):")||""; }
+  else if(acao==="devolver"){ coment=window.prompt("O que ajustar? (mensagem ao colaborador):")||""; }
+  SB.rpc("aprovacao_agir",{p_pedido:id,p_acao:acao,p_comentario:coment}).then(function(r){
+    if(r.error){toast(r.error.message||"N\u00e3o foi poss\u00edvel concluir.");return;}
+    var ped=r.data;
+    if(ped&&ped.status==="aprovado"){ toast("Despesa aprovada para reembolso."); try{ if(typeof pushNotificar==="function"&&ped.solicitante)pushNotificar({colaboradores:[ped.solicitante],title:"Despesa aprovada",body:"Seu reembolso de "+dpVal(ped.dados&&ped.dados.valor)+" foi aprovado."}); }catch(e){} }
+    else { toast(acao==="aprovar"?"Aprovada. Segue para a pr\u00f3xima etapa.":acao==="devolver"?"Devolvida ao colaborador.":"Recusada."); }
+    window.__DP2.ap=null;window.__DP2.min=null;dpCarregarAprov(true);render();
+  },function(e){toast("Falha na a\u00e7\u00e3o.");});
+}
+
+/* R.despesas (novo) */
+R.despesas=function(){ try{
+  if(ROLE==="colaborador") return dpColabView();
+  return dpColabView()+dpAprovSec();
+}catch(e){ return '<div class="card empty">Despesas indispon\u00edvel.</div>'; } };
+
+/* teste (RH) */
+function dpTesteCriar(){
+  var lista=[];try{lista=ativos().slice().sort(function(a,b){return String(a.nome).localeCompare(b.nome)});}catch(e){}
+  if(!lista.length){toast("Sem colaboradores carregados.");return;}
+  var opts=lista.slice(0,400).map(function(e){return '<option value="'+esc(e.id)+'">'+esc(e.nome)+'</option>'}).join("");
+  var cats=DESP_CATS.map(function(t){return '<option>'+esc(t)+'</option>'}).join("");
+  var hoje=new Date().toISOString().slice(0,10);
+  modal("Despesa de teste (RH)",
+    '<div class="form-grid"><label>Colaborador<select class="input" id="dp-colab-sel">'+opts+'</select></label>'
+    +'<label>Data<input class="input" type="date" id="dp-data" value="'+hoje+'"></label>'
+    +'<label>Categoria<select class="input" id="dp-cat">'+cats+'</select></label>'
+    +'<label>Valor (R$)<input class="input" type="number" step="0.01" id="dp-valor" value="50"></label>'
+    +'<label>Descri\u00e7\u00e3o<input class="input" id="dp-desc" value="teste"></label>'
+    +'<label>Comprovante (opcional)<input class="input" type="file" id="dp-file" accept="application/pdf,image/jpeg,image/png"></label></div>'
+    +'<p class="small muted">Cria a despesa em nome do colaborador para testar o fluxo gerente \u2192 financeiro.</p>',
+    '<button class="btn" data-close="1">Cancelar</button><button class="btn btn-primary" data-dptenv="1">Criar e enviar</button>');
+}
+
+document.addEventListener("click",function(ev){
+  var t=ev.target&&ev.target.closest&&ev.target.closest("[data-dpsolic],[data-dpenviar],[data-dpcancel],[data-dpaprovar],[data-dpreprovar],[data-dpdevolver],[data-dpteste],[data-dptenv],[data-dpcomp]");
+  if(!t)return;
+  if(t.hasAttribute("data-dpsolic")){ dpSolicitarModal(); return; }
+  if(t.hasAttribute("data-dpenviar")){ dpEnviar(); return; }
+  if(t.hasAttribute("data-dpcancel")){ dpAgir(Number(t.getAttribute("data-dpcancel")),"cancelar"); return; }
+  if(t.hasAttribute("data-dpaprovar")){ dpAgir(Number(t.getAttribute("data-dpaprovar")),"aprovar"); return; }
+  if(t.hasAttribute("data-dpreprovar")){ dpAgir(Number(t.getAttribute("data-dpreprovar")),"reprovar"); return; }
+  if(t.hasAttribute("data-dpdevolver")){ dpAgir(Number(t.getAttribute("data-dpdevolver")),"devolver"); return; }
+  if(t.hasAttribute("data-dpcomp")){ dpAbrirComprovante(t.getAttribute("data-dpcomp")); return; }
+  if(t.hasAttribute("data-dpteste")){ dpTesteCriar(); return; }
+  if(t.hasAttribute("data-dptenv")){ var c=(document.getElementById("dp-colab-sel")||{}).value; if(c){var h=document.createElement("input");h.id="dp-colab";h.type="hidden";h.value=c;document.body.appendChild(h);} dpEnviar(); return; }
+});
+
+
 /* ===== MURAL ===== */
 window.__MURAL = window.__MURAL || {posts:null,load:false,dest:null,destLoad:false,uid:null,coment:{},open:{}};
 var IC_HEART='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.8 5.6a5.4 5.4 0 0 0-7.7 0L12 6.7l-1.1-1.1a5.4 5.4 0 1 0-7.7 7.7L12 22l8.8-8.7a5.4 5.4 0 0 0 0-7.7z"/></svg>';
@@ -10540,7 +10720,13 @@ var TUT_DEF={
     "Escolha o tipo (vínculo, remuneração, abertura de conta...) e descreva a finalidade.",
     "Acompanhe a situação por aqui: Em análise, Pronto ou Recusado.",
     "Se for do RH: na fila, use Marcar pronto, Pedir info ou Recusar cada pedido."],
-    dica:"O RH pode deixar uma mensagem (ex.: retirar no RH ou enviado por e-mail) ao concluir."}
+    dica:"O RH pode deixar uma mensagem (ex.: retirar no RH ou enviado por e-mail) ao concluir."},
+  despesas:{titulo:"Despesas e reembolsos",passos:[
+    "Lance a despesa pelo botão Lançar despesa: data, categoria, valor e descrição.",
+    "Anexe o comprovante (PDF, JPG ou PNG) para agilizar a aprovação.",
+    "Acompanhe a situação: a despesa passa pelo gerente e depois pelo financeiro.",
+    "Se for gerente ou RH: aprove, devolva ou recuse na fila; o RH vê o comprovante."],
+    dica:"A aprovação autoriza o reembolso, mas não realiza o pagamento."}
 };
 function tutPodeEditar(){ try{ return ROLE==="rh"; }catch(e){ return false; } }
 function tutGet(pg){ try{ var o=(ST&&ST.cfg&&ST.cfg.tutoriais&&ST.cfg.tutoriais[pg]); if(o)return o; }catch(e){} return TUT_DEF[pg]||null; }
