@@ -1147,6 +1147,7 @@ const ehTransf=e=>!!e.desligado&&INICIATIVA[e.desligado.tipo]==="transferencia";
 
 /* ============ navegação ============ */
 const ICON={
+  implantacao:'<path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-3M9 9v.01M9 12v.01M9 15v.01"/>',
   checklist:'<path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
   comunicados:'<path d="M3 11l18-5v12L3 14v-3zM3 11v3M8 12v6a2 2 0 0 0 4 0v-5"/>',
   mural:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h7M7 16h5"/>',
@@ -1224,6 +1225,7 @@ const PAGES=[
   {id:"clima",t:"Clima e eNPS"},
   {id:"remessas",t:"Remessa de Aprovação Financeira"},
   {id:"checklist",t:"Checklist"},
+  {id:"implantacao",t:"Implantação de lojas"},
   {g:"Departamento Pessoal"},
   {id:"ponto",t:"Ponto e escalas"},
   {id:"ferias",t:"Férias"},
@@ -11298,6 +11300,110 @@ document.addEventListener("change",function(ev){ var t=ev.target; if(t&&t.hasAtt
 function ckSyncRunIfAny(){ try{ if(window.__CK.run)ckRunSync(); }catch(e){} }
 
 
+/* ===== Implantação de lojas ===== */
+window.__IM = window.__IM || {proj:null, projLoad:false, tar:{}, tarLoad:{}, open:null};
+var IMPL_MODELO=[
+  {fase:"Planejamento",titulo:"Definir ponto e contrato"},
+  {fase:"Planejamento",titulo:"Projeto da loja aprovado"},
+  {fase:"Planejamento",titulo:"Or\u00e7amento aprovado"},
+  {fase:"Obra e montagem",titulo:"Obra civil"},
+  {fase:"Obra e montagem",titulo:"Mobili\u00e1rio e vitrine"},
+  {fase:"Obra e montagem",titulo:"Equipamentos e TI"},
+  {fase:"RH e contrata\u00e7\u00e3o",titulo:"Quadro de pessoal definido"},
+  {fase:"RH e contrata\u00e7\u00e3o",titulo:"Vagas abertas"},
+  {fase:"RH e contrata\u00e7\u00e3o",titulo:"Contrata\u00e7\u00f5es conclu\u00eddas"},
+  {fase:"RH e contrata\u00e7\u00e3o",titulo:"Documenta\u00e7\u00e3o admissional"},
+  {fase:"Treinamento",titulo:"Treinamento de produto"},
+  {fase:"Treinamento",titulo:"Treinamento de sistema e caixa"},
+  {fase:"Treinamento",titulo:"C\u00f3digo de \u00e9tica assinado"},
+  {fase:"Inaugura\u00e7\u00e3o",titulo:"Estoque inicial"},
+  {fase:"Inaugura\u00e7\u00e3o",titulo:"Comunica\u00e7\u00e3o de abertura"},
+  {fase:"Inaugura\u00e7\u00e3o",titulo:"Inaugura\u00e7\u00e3o"}
+];
+function imFmt(d){ try{ return d?new Date(d).toLocaleDateString("pt-BR"):""; }catch(e){ return d||""; } }
+function imLojaNome(id){ try{ if(id&&typeof store==="function"){var s=store(id); if(s&&s.nome)return s.nome;} }catch(e){} return id||"Nova unidade"; }
+function imLojaOpts(sel){ var o='<option value="">(sem loja vinculada ainda)</option>'; try{ (ST.stores||[]).forEach(function(s){ o+='<option value="'+esc(s.id)+'" '+(s.id===sel?'selected':'')+'>'+esc(s.nome)+'</option>'; }); }catch(e){} return o; }
+
+function imCarregar(force){ if(window.__IM.projLoad)return; if(window.__IM.proj&&!force)return;
+  if(typeof SB==="undefined"||!SB){window.__IM.proj=[];return;} window.__IM.projLoad=true;
+  SB.from("implantacao_projetos").select("*").order("criado_em",{ascending:false}).then(function(r){
+    window.__IM.proj=(r&&!r.error&&r.data)?r.data:[]; window.__IM.projLoad=false; if(page==="implantacao")render();
+  },function(){window.__IM.projLoad=false;}); }
+function imCarregarTar(pid,force){ if(window.__IM.tarLoad[pid])return; if(window.__IM.tar[pid]&&!force)return; window.__IM.tarLoad[pid]=true;
+  SB.from("implantacao_tarefas").select("*").eq("projeto_id",pid).order("ordem",{ascending:true}).then(function(r){
+    window.__IM.tar[pid]=(r&&!r.error&&r.data)?r.data:[]; window.__IM.tarLoad[pid]=false; if(page==="implantacao")render();
+  },function(){window.__IM.tarLoad[pid]=false;}); }
+
+R.implantacao=function(){ try{
+  imCarregar(); var list=window.__IM.proj;
+  var top=header("Opera\u00e7\u00e3o","Implanta\u00e7\u00e3o de lojas",'<button class="btn btn-primary" data-imnovo="1">Nova implanta\u00e7\u00e3o</button>');
+  if(list===null)return top+'<div class="card empty">Carregando\u2026</div>';
+  if(!list.length)return top+'<div class="card empty">Nenhuma loja em implanta\u00e7\u00e3o. Clique em <b>Nova implanta\u00e7\u00e3o</b>.</div>';
+  var open=window.__IM.open;
+  var cards=list.map(function(p){
+    var tar=window.__IM.tar[p.id]; var prog="";
+    if(open===p.id){ imCarregarTar(p.id); }
+    if(tar){ var tot=tar.length,fe=tar.filter(function(t){return t.concluida;}).length; var pct=tot?Math.round(fe/tot*100):0; prog=' \u00b7 '+pct+'% ('+fe+'/'+tot+')'; }
+    var st=p.status==="concluido"?'<span class="chip c-ok">Conclu\u00edda</span>':'<span class="chip c-warn">Em andamento</span>';
+    var head='<div class="card"><div class="card-head"><div><h2 style="margin:0">'+esc(p.nome)+'</h2><p class="small muted" style="margin:2px 0 0">'+esc(imLojaNome(p.loja_id))+(p.responsavel?' \u00b7 '+esc(p.responsavel):'')+(p.previsto?' \u00b7 previsto '+imFmt(p.previsto):'')+prog+'</p></div><div style="text-align:right">'+st+'</div></div>'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-sm" data-imabrir="'+p.id+'">'+(open===p.id?"Ocultar":"Abrir")+'</button>'+(p.status!=="concluido"?'<button class="btn btn-sm btn-ghost" data-imconcluir="'+p.id+'">Marcar conclu\u00edda</button>':'<button class="btn btn-sm btn-ghost" data-imreabrir="'+p.id+'">Reabrir</button>')+' <button class="btn btn-sm btn-ghost" data-imexcluir="'+p.id+'">Excluir</button></div>';
+    var corpo=(open===p.id)?imTarefasHTML(p):"";
+    return head+corpo+'</div>';
+  }).join("");
+  return top+cards;
+};
+function imTarefasHTML(p){ var tar=window.__IM.tar[p.id]; if(!tar)return '<div class="empty" style="padding:14px 0">Carregando tarefas\u2026</div>';
+  var fases={}; tar.forEach(function(t){ (fases[t.fase||"Geral"]=fases[t.fase||"Geral"]||[]).push(t); });
+  var body=Object.keys(fases).map(function(f){
+    var itens=fases[f].map(function(t){ var atras=(!t.concluida&&t.prazo&&new Date(t.prazo)<new Date());
+      return '<label style="display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)"><input type="checkbox" data-imtar="'+t.id+'" '+(t.concluida?'checked':'')+'><span style="flex:1;'+(t.concluida?'text-decoration:line-through;color:var(--mut,#64748b)':'')+'">'+esc(t.titulo)+'</span>'+(t.responsavel?'<span class="small muted">'+esc(t.responsavel)+'</span>':'')+(t.prazo?'<span class="small '+(atras?'':'muted')+'" style="'+(atras?'color:var(--bad,#b23)':'')+'">'+imFmt(t.prazo)+'</span>':'')+'<button type="button" class="btn btn-sm btn-ghost" data-imdeltar="'+t.id+'" title="Remover">\u00d7</button></label>';
+    }).join("");
+    return '<div style="margin-top:12px"><b>'+esc(f)+'</b>'+itens+'</div>';
+  }).join("");
+  return '<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:6px">'+body
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><input class="input" id="im-nt-'+p.id+'" placeholder="Nova tarefa\u2026" style="flex:2;min-width:150px"><input class="input" id="im-nf-'+p.id+'" placeholder="Fase" style="flex:1;min-width:110px"><button class="btn btn-sm" data-imaddtar="'+p.id+'">Adicionar</button></div></div>';
+}
+function imNovoModal(){
+  modal("Nova implanta\u00e7\u00e3o de loja",
+    '<div class="form-grid"><label>Nome do projeto<input class="input" id="im-nome" placeholder="Ex.: Abertura Loja Aeroporto XYZ"></label>'
+    +'<label>Loja (se j\u00e1 cadastrada)<select class="input" id="im-loja">'+imLojaOpts("")+'</select></label>'
+    +'<label>Respons\u00e1vel<input class="input" id="im-resp" value="'+esc((PERFIL&&PERFIL.nome)||"")+'"></label>'
+    +'<label>Previs\u00e3o de abertura<input class="input" type="date" id="im-prev"></label>'
+    +'<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="im-modelo" checked> Come\u00e7ar com o roteiro padr\u00e3o (fases e tarefas)</label></div>',
+    '<button class="btn" data-close="1">Cancelar</button><button class="btn btn-primary" data-imcriar="1">Criar</button>');
+}
+function imCriar(){ var nome=((document.getElementById("im-nome")||{}).value||"").trim(); if(!nome){toast("Informe o nome do projeto.");return;}
+  var loja=(document.getElementById("im-loja")||{}).value||null; var resp=(document.getElementById("im-resp")||{}).value||null; var prev=(document.getElementById("im-prev")||{}).value||null; var usarModelo=!!(document.getElementById("im-modelo")||{}).checked;
+  var marca=""; try{ marca=(window.__MARCAS&&loja&&window.__MARCAS[loja])||"brasil"; }catch(e){ marca="brasil"; }
+  SB.from("implantacao_projetos").insert({nome:nome,loja_id:loja,marca:marca,responsavel:resp,inicio:new Date().toISOString().slice(0,10),previsto:prev,criado_nome:(PERFIL&&PERFIL.nome)||"RH"}).select().single().then(function(r){
+    if(r.error||!r.data){toast("Falha ao criar: "+((r.error&&r.error.message)||""));return;}
+    var pid=r.data.id;
+    var fim=function(){ toast("Projeto criado."); closeModal&&closeModal(); window.__IM.proj=null; window.__IM.tar={}; window.__IM.open=pid; imCarregar(true); render(); };
+    if(usarModelo){ var tarefas=IMPL_MODELO.map(function(m,i){ return {projeto_id:pid,fase:m.fase,titulo:m.titulo,ordem:i}; }); SB.from("implantacao_tarefas").insert(tarefas).then(fim,fim); }
+    else fim();
+  },function(){ toast("Falha ao criar o projeto."); });
+}
+function imAddTar(pid){ var ti=document.getElementById("im-nt-"+pid); var fi=document.getElementById("im-nf-"+pid); var t=(ti&&ti.value||"").trim(); if(!t)return; var f=(fi&&fi.value||"").trim()||"Geral";
+  var tar=window.__IM.tar[pid]||[]; var ord=tar.length?Math.max.apply(null,tar.map(function(x){return x.ordem||0;}))+1:0;
+  SB.from("implantacao_tarefas").insert({projeto_id:pid,fase:f,titulo:t,ordem:ord}).then(function(r){ if(r&&r.error){toast("Falha.");return;} window.__IM.tar[pid]=null; imCarregarTar(pid,true); render(); }); }
+function imTarToggle(id,ok){ SB.from("implantacao_tarefas").update({concluida:ok,concluida_em:ok?new Date().toISOString():null}).eq("id",Number(id)).then(function(r){ if(r&&r.error){toast("Falha.");return;} for(var k in window.__IM.tar){ window.__IM.tar[k]=null; } imCarregar(true); var o=window.__IM.open; if(o)imCarregarTar(o,true); render(); }); }
+function imDelTar(id){ SB.from("implantacao_tarefas").delete().eq("id",Number(id)).then(function(r){ if(r&&r.error){toast("Falha.");return;} var o=window.__IM.open; if(o){window.__IM.tar[o]=null;imCarregarTar(o,true);} render(); }); }
+function imProjStatus(id,st){ SB.from("implantacao_projetos").update({status:st,atualizado_em:new Date().toISOString()}).eq("id",Number(id)).then(function(r){ if(r&&r.error){toast("Falha.");return;} window.__IM.proj=null; imCarregar(true); render(); }); }
+function imExcluir(id){ SB.from("implantacao_projetos").delete().eq("id",Number(id)).then(function(r){ if(r&&r.error){toast("N\u00e3o foi poss\u00edvel excluir.");return;} toast("Projeto exclu\u00eddo."); window.__IM.proj=null; imCarregar(true); render(); }); }
+
+document.addEventListener("click",function(ev){ var t=ev.target&&ev.target.closest&&ev.target.closest("[data-imnovo],[data-imcriar],[data-imabrir],[data-imconcluir],[data-imreabrir],[data-imexcluir],[data-imaddtar],[data-imdeltar]"); if(!t)return;
+  if(t.hasAttribute("data-imnovo")){ imNovoModal(); return; }
+  if(t.hasAttribute("data-imcriar")){ imCriar(); return; }
+  if(t.hasAttribute("data-imabrir")){ var id=Number(t.getAttribute("data-imabrir")); window.__IM.open=(window.__IM.open===id)?null:id; if(window.__IM.open)imCarregarTar(window.__IM.open); render(); return; }
+  if(t.hasAttribute("data-imconcluir")){ imProjStatus(t.getAttribute("data-imconcluir"),"concluido"); return; }
+  if(t.hasAttribute("data-imreabrir")){ imProjStatus(t.getAttribute("data-imreabrir"),"andamento"); return; }
+  if(t.hasAttribute("data-imexcluir")){ if(confirm("Excluir este projeto de implanta\u00e7\u00e3o?"))imExcluir(t.getAttribute("data-imexcluir")); return; }
+  if(t.hasAttribute("data-imaddtar")){ imAddTar(t.getAttribute("data-imaddtar")); return; }
+  if(t.hasAttribute("data-imdeltar")){ imDelTar(t.getAttribute("data-imdeltar")); return; }
+});
+document.addEventListener("change",function(ev){ var t=ev.target; if(t&&t.hasAttribute&&t.hasAttribute("data-imtar")){ imTarToggle(t.getAttribute("data-imtar"),t.checked); } });
+
+
 /* ===== Notificacoes push ===== */
 function pushSuportado(){ return ("serviceWorker" in navigator) && ("PushManager" in window) && ("Notification" in window); }
 function pushB64(base64){ var pad="=".repeat((4-base64.length%4)%4); var b=(base64+pad).replace(/\-/g,"+").replace(/_/g,"/"); var raw=atob(b); var arr=new Uint8Array(raw.length); for(var i=0;i<raw.length;i++)arr[i]=raw.charCodeAt(i); return arr; }
@@ -11555,6 +11661,12 @@ var TUT_DEF={
     "Acompanhe a situação: a despesa passa pelo gerente e depois pelo financeiro.",
     "Se for gerente ou RH: aprove, devolva ou recuse na fila; o RH vê o comprovante."],
     dica:"A aprovação autoriza o reembolso, mas não realiza o pagamento."},
+  implantacao:{titulo:"Implantação de lojas",passos:[
+    "Crie uma nova implantação; comece com o roteiro padrão (fases e tarefas) ou do zero.",
+    "Abra o projeto para ver as fases; marque cada tarefa concluída e acompanhe o progresso.",
+    "Defina responsável e prazo nas tarefas; prazos vencidos aparecem destacados.",
+    "Marque o projeto como concluído na inauguração."],
+    dica:"Reaproveite o roteiro padrão para padronizar a abertura de cada unidade."},
   checklist:{titulo:"Checklist / Auditorias",passos:[
     "Em Modelos, crie um checklist com seções e itens; por item escolha Conforme/Não conforme ou Nota, o peso e se exige foto/observação.",
     "Em Aplicar, escolha o modelo e a loja e responda item a item; o % de conformidade aparece em tempo real.",
