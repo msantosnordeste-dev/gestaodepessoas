@@ -1109,6 +1109,7 @@ const ehTransf=e=>!!e.desligado&&INICIATIVA[e.desligado.tipo]==="transferencia";
 
 /* ============ navegação ============ */
 const ICON={
+  ferias:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M8 15h3"/>',
   remessas:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   assinaturas:'<path d="M4 4h16v16H4z"/><path d="M8 13c1.5-2.5 3 2.5 4.5 0M8 17h8"/>',
   assinar:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>',
@@ -1185,7 +1186,7 @@ const PAGES=[
   {id:"usuarios",t:"Usuários e acessos"},
   {id:"config",t:"Configurações"}
 ];
-const pagesBase=()=>ROLE==="colaborador"?PAGES_C.filter(p=>(p.id!=="integracao"||ibLiberada())&&(!p.lid||souLider())&&(p.id!=="meuschamados"||chamadosColabVisivel())):ROLE==="gerente"?(visaoGestora()?PAGES_G.filter(p=>["headcount","td","premiacoes","painel","colaboradores","matriz","recrutamento"].includes(p.id)||(PERFIL.perfil==="supervisor"&&["experiencia","medidas"].includes(p.id))||p.g==="Minha loja"):soConsulta()?PAGES_G.filter(p=>p.id!=="solicitacoes"&&p.g!=="RH"):PAGES_G.filter(p=>["headcount","td","premiacoes","painel","colaboradores","matriz","recrutamento"].concat(["correio","experiencia","medidas","solicitacoes"]).includes(p.id)||p.g==="Minha loja"||p.g==="RH")):acFiltrar(PAGES);
+const pagesBase=()=>ROLE==="colaborador"?PAGES_C.filter(p=>(p.id!=="integracao"||ibLiberada())&&(p.id!=="ferias"||fpFeriasLiberado())&&(!p.lid||souLider())&&(p.id!=="meuschamados"||chamadosColabVisivel())):ROLE==="gerente"?(visaoGestora()?PAGES_G.filter(p=>["headcount","td","premiacoes","painel","colaboradores","matriz","recrutamento"].includes(p.id)||(PERFIL.perfil==="supervisor"&&["experiencia","medidas"].includes(p.id))||p.g==="Minha loja"):soConsulta()?PAGES_G.filter(p=>p.id!=="solicitacoes"&&p.g!=="RH"):PAGES_G.filter(p=>["headcount","td","premiacoes","painel","colaboradores","matriz","recrutamento"].concat(["correio","experiencia","medidas","solicitacoes"]).includes(p.id)||p.g==="Minha loja"||p.g==="RH")):acFiltrar(PAGES);
 const pages=()=>{const b=chGerAjustaPaginas(pagesBase());if(typeof PERFIL!=="undefined"&&PERFIL&&PERFIL.colaborador_id==="p:2hnolok"&&!b.some(function(p){return p.id==="remessas"}))b.push({id:"remessas",t:"Remessa de Aprovação Financeira"});if(ROLE==="rh")return acMeuEspaco(b);if(ROLE!=="gerente")return b;const esp=[{id:"assinar",t:"Documentos para assinar"}];if(window.__IB_LIB)esp.push({id:"meustd",t:"Meus treinamentos"},{id:"integracao",t:"Integração"});return [...b,{g:"Meu espaço"},...esp]};
 const visaoGestora=()=>!!PERFIL&&(PERFIL.perfil==="supervisor"||PERFIL.perfil==="comercial");
 const G=()=>ROLE==="gerente";
@@ -5615,7 +5616,7 @@ const IB_HTML="<!doctype html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"u
    O colaborador cria o login com CPF + data de nascimento (função "colaborador") e entra com CPF e senha.
    Ele não lê tabelas de pessoas: os próprios dados vêm de meus_dados(), e o menu dele é só o "Meu espaço". */
 let MEU=null,MEU_ORG=null,TDP=[];
-const PAGES_C=[{g:"Meu espaço"},{id:"assinar",t:"Documentos para assinar"},{id:"meustd",t:"Treinamentos"},{id:"integracao",t:"Integração"},{id:"minhaequipe",t:"Minha equipe"},{id:"recrutamento",t:"Recrutamento",lid:true},{id:"premiacoes",t:"Meu prêmio"},{id:"meusdados",t:"Meus dados"}];
+const PAGES_C=[{g:"Meu espaço"},{id:"assinar",t:"Documentos para assinar"},{id:"meustd",t:"Treinamentos"},{id:"integracao",t:"Integração"},{id:"minhaequipe",t:"Minha equipe"},{id:"recrutamento",t:"Recrutamento",lid:true},{id:"premiacoes",t:"Meu prêmio"},{id:"ferias",t:"Férias"},{id:"meusdados",t:"Meus dados"}];
 ICON.meustd='<path d="M2 8l10-4 10 4-10 4z"/><path d="M6 10v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/>';
 ICON.minhaequipe='<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>';
 ICON.integracao='<path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M9 21v-6h6v6"/>';
@@ -9796,6 +9797,173 @@ function pdfRemessaApur(){
   doc.autoTable({startY:32,head:[["Loja / Beneficiário","Meta mês","Venda mês","% meta","Prêmio","% s/ fat"]],body:rows,styles:{fontSize:8,cellPadding:1.5},headStyles:{fillColor:[11,127,74]},columnStyles:{1:{halign:"right"},2:{halign:"right"},3:{halign:"right"},4:{halign:"right"},5:{halign:"right"}},foot:[["Total geral","","","",rfBrl(d.total),rfPct(d.pctFat)]],footStyles:{fillColor:[231,244,236],textColor:[7,94,54],fontStyle:"bold"}});
   try{doc.save("apuracao-premiacoes-2026-11.pdf");if(typeof toast==="function")toast("PDF gerado")}catch(e){if(typeof toast==="function")toast("Não foi possível salvar o PDF aqui.")}
 }
+
+/* ===== Férias · autoatendimento + aprovação (motor aprovacao_*) ===== */
+window.__FP = window.__FP || {min:null, minLoad:false, ap:null, apLoad:false, fluxoAtivo:null, hist:{}};
+function fpFmt(d){ try{ return (typeof fdate==="function")?fdate(d):d; }catch(e){ return d||""; } }
+function fpMinhaLoja(){ try{ return (PERFIL.lojas&&PERFIL.lojas[0])||null; }catch(e){ return null; } }
+function fpMarca(){ try{ return (window.marcaAtual&&window.marcaAtual())||null; }catch(e){ return null; } }
+function fpNome(ped){ try{ var e=(typeof emp==="function")?emp(ped.solicitante):null; if(e&&e.nome)return e.nome; }catch(e){} return (ped.titulo||"Colaborador").replace(/^F\u00e9rias \u00b7 /,"").split(" \u00b7 ")[0]; }
+function fpStatusChip(p){
+  var m={rascunho:["Rascunho","c-mute"],em_aprovacao:["Em aprova\u00e7\u00e3o","c-warn"],aprovado:["Aprovada","c-ok"],reprovado:["Reprovada","c-bad"],cancelado:["Cancelada","c-mute"]}[p.status]||[p.status,"c-mute"];
+  return '<span class="chip '+m[1]+'">'+m[0]+'</span>';
+}
+function fpEtapaTxt(p){ if(p.status!=="em_aprovacao")return ""; return '<span class="small muted">etapa '+p.etapa_atual+' de 2 ('+(p.etapa_atual===1?"Gerente":"RH")+')</span>'; }
+
+/* ---- Carregar fluxo (saber se liberado p/ colaborador) ---- */
+function fpCarregarFluxo(){
+  if(window.__FP.fluxoAtivo!==null||window.__FP._fxLoad)return;
+  if(typeof SB==="undefined"||!SB)return;  /* tenta de novo quando SB existir */
+  window.__FP._fxLoad=true;
+  try{ SB.from("aprovacao_fluxos").select("chave,ativo").eq("chave","ferias").maybeSingle().then(function(r){
+    window.__FP.fluxoAtivo = !!(r&&r.data&&r.data.ativo); window.__FP._fxLoad=false;
+    if(typeof render==="function")render();
+  },function(){window.__FP._fxLoad=false;}); }catch(e){window.__FP._fxLoad=false;}
+}
+function fpFeriasLiberado(){ if(window.__FP.fluxoAtivo===null)fpCarregarFluxo(); return window.__FP.fluxoAtivo===true; }
+
+/* ---- Colaborador: minhas solicitações ---- */
+function fpCarregarMinhas(force){
+  if(window.__FP.minLoad)return; if(window.__FP.min&&!force)return;
+  if(typeof SB==="undefined"||!SB||!PERFIL||!PERFIL.colaborador_id){window.__FP.min=[];return;}
+  window.__FP.minLoad=true;
+  SB.from("aprovacao_pedidos").select("*").eq("fluxo","ferias").eq("solicitante",PERFIL.colaborador_id).order("criado_em",{ascending:false}).then(function(r){
+    window.__FP.min=(r&&!r.error&&r.data)?r.data:[]; window.__FP.minLoad=false; if(page==="ferias")render();
+  },function(){window.__FP.minLoad=false;});
+}
+function feriasColabView(){
+  fpCarregarMinhas();
+  var list=window.__FP.min;
+  var top=header("Meu espa\u00e7o","F\u00e9rias",'<button class="btn btn-primary" data-fpsolic="1">Solicitar f\u00e9rias</button>');
+  if(list===null||list===undefined)return top+'<div class="card empty">Carregando\u2026</div>';
+  if(!list.length)return top+'<div class="card empty">Voc\u00ea ainda n\u00e3o tem solicita\u00e7\u00f5es de f\u00e9rias. Clique em <b>Solicitar f\u00e9rias</b>.</div>';
+  var rows=list.map(function(p){var d=p.dados||{};return '<tr><td><b>'+fpFmt(d.inicio)+'</b><div class="small muted">'+(d.dias||30)+' dias'+(d.obs?' \u00b7 '+esc(d.obs):'')+'</div></td><td>'+fpStatusChip(p)+' '+fpEtapaTxt(p)+'</td><td class="r">'+(p.status==="rascunho"||p.status==="em_aprovacao"?'<button class="btn btn-sm btn-ghost" data-fpcancel="'+p.id+'">Cancelar</button>':'')+'</td></tr>';}).join("");
+  return top+'<div class="card"><div class="table-wrap"><table><thead><tr><th>In\u00edcio</th><th>Situa\u00e7\u00e3o</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
+function fpSolicitarModal(nomeColab, idColab){
+  var hoje=new Date();var min=new Date(hoje.getTime()+30*86400000).toISOString().slice(0,10);
+  modal("Solicitar f\u00e9rias",
+   '<div class="form-grid">'
+   +'<label>In\u00edcio<input class="input" type="date" id="fp-ini" min="'+min+'"></label>'
+   +'<label>Dura\u00e7\u00e3o<select class="input" id="fp-dias"><option value="30">30 dias</option><option value="20">20 dias + 10 de abono</option><option value="15">15 dias</option></select></label>'
+   +'<label>Observa\u00e7\u00e3o (opcional)<input class="input" id="fp-obs" maxlength="140" placeholder="Ex.: viagem em fam\u00edlia"></label>'
+   +(idColab?'<input type="hidden" id="fp-colab" value="'+esc(idColab)+'">':'')
+   +'</div><p class="small muted">O aviso de f\u00e9rias deve ter 30 dias de anteced\u00eancia (art. 134 CLT). Ap\u00f3s enviar, segue para o gerente e depois o RH.</p>',
+   '<button class="btn" data-close="1">Cancelar</button><button class="btn btn-primary" data-fpenviar="1">Enviar solicita\u00e7\u00e3o</button>');
+}
+function fpEnviar(){
+  var ini=(document.getElementById("fp-ini")||{}).value;
+  var dias=Number((document.getElementById("fp-dias")||{}).value||30);
+  var obs=((document.getElementById("fp-obs")||{}).value||"").trim();
+  var colabId=(document.getElementById("fp-colab")||{}).value||PERFIL.colaborador_id;
+  if(!ini){toast("Escolha a data de in\u00edcio.");return;}
+  var nome=""; try{var e=emp(colabId); if(e)nome=e.nome;}catch(e){} if(!nome&&PERFIL)nome=PERFIL.nome||"";
+  var reg={fluxo:"ferias",titulo:"F\u00e9rias \u00b7 "+(nome||"Colaborador")+" \u00b7 "+dias+"d a partir de "+fpFmt(ini),
+    solicitante:colabId, loja_id:fpMinhaLoja(), marca:fpMarca(), status:"rascunho",
+    dados:{tipo:"ferias",inicio:ini,dias:dias,obs:obs}};
+  SB.from("aprovacao_pedidos").insert(reg).select().single().then(function(r){
+    if(r.error||!r.data){toast("N\u00e3o foi poss\u00edvel registrar: "+((r.error&&r.error.message)||"erro"));return;}
+    SB.rpc("aprovacao_agir",{p_pedido:r.data.id,p_acao:"enviar"}).then(function(){
+      toast("Solicita\u00e7\u00e3o enviada para aprova\u00e7\u00e3o."); closeModal&&closeModal();
+      window.__FP.min=null;window.__FP.ap=null;fpCarregarMinhas(true);render();
+    },function(e){toast("Registrada, mas falhou ao enviar.");});
+  },function(e){toast("Falha ao registrar a solicita\u00e7\u00e3o.");});
+}
+
+/* ---- Aprovador (gerente/RH): pend\u00eancias, acoplado ao painel ---- */
+function fpCarregarAprov(force){
+  if(window.__FP.apLoad)return; if(window.__FP.ap&&!force)return;
+  if(typeof SB==="undefined"||!SB){window.__FP.ap=[];return;}
+  window.__FP.apLoad=true;
+  SB.from("aprovacao_pedidos").select("*").eq("fluxo","ferias").eq("status","em_aprovacao").order("criado_em",{ascending:true}).then(function(r){
+    window.__FP.ap=(r&&!r.error&&r.data)?r.data:[]; window.__FP.apLoad=false; if(page==="ferias")render();
+  },function(){window.__FP.apLoad=false;});
+}
+function feriasAprovSec(){
+  fpCarregarAprov(); fpCarregarFluxo();
+  var list=window.__FP.ap||[];
+  var ehRH=(ROLE==="rh");
+  var cab='<div class="card" style="margin-top:16px"><div class="card-head"><div><h2>Solicita\u00e7\u00f5es de f\u00e9rias</h2><p>Pedidos dos colaboradores aguardando aprova\u00e7\u00e3o.</p></div>'
+    +(ehRH?'<span class="chip '+(fpFeriasLiberado()?'c-ok':'c-mute')+'">'+(fpFeriasLiberado()?'Liberado aos colaboradores':'Em teste (oculto)')+'</span>':'')+'</div>';
+  var test=ehRH?'<div style="padding:10px 16px;border-bottom:1px solid var(--line)"><button class="btn btn-sm" data-fpteste="1">+ Criar solicita\u00e7\u00e3o de teste</button></div>':'';
+  if(!list.length)return cab+test+'<div class="empty" style="padding:22px 16px">Nenhuma solicita\u00e7\u00e3o pendente.</div></div>';
+  var rows=list.map(function(p){var d=p.dados||{};var fase=p.etapa_atual===1?"Gerente":"RH";
+    return '<tr><td><b>'+esc(fpNome(p))+'</b><div class="small muted">in\u00edcio '+fpFmt(d.inicio)+' \u00b7 '+(d.dias||30)+' dias'+(d.obs?' \u00b7 '+esc(d.obs):'')+'</div></td>'
+      +'<td><span class="small muted">etapa '+p.etapa_atual+'/2 \u00b7 '+fase+'</span></td>'
+      +'<td class="r" style="white-space:nowrap"><button class="btn btn-sm btn-primary" data-fpaprovar="'+p.id+'">Aprovar</button> '
+      +'<button class="btn btn-sm" data-fpdevolver="'+p.id+'">Devolver</button> '
+      +'<button class="btn btn-sm btn-ghost" data-fpreprovar="'+p.id+'">Reprovar</button></td></tr>';
+  }).join("");
+  return cab+test+'<div class="table-wrap"><table><thead><tr><th>Colaborador</th><th>Etapa</th><th class="r">A\u00e7\u00e3o</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
+
+/* ---- Ação no pedido (aprovar/reprovar/devolver) ---- */
+function fpAgir(id,acao){
+  var coment=null;
+  if(acao==="reprovar"||acao==="devolver"){ coment=window.prompt(acao==="reprovar"?"Motivo da reprova\u00e7\u00e3o:":"Mensagem ao devolver (o colaborador reenvia):")||""; }
+  SB.rpc("aprovacao_agir",{p_pedido:id,p_acao:acao,p_comentario:coment}).then(function(r){
+    if(r.error){toast(r.error.message||"N\u00e3o foi poss\u00edvel concluir.");return;}
+    var ped=r.data;
+    if(ped&&ped.status==="aprovado"){ fpAplicarPrograma(ped); }
+    else { toast(acao==="aprovar"?"Aprovado. Segue para a pr\u00f3xima etapa.":acao==="devolver"?"Devolvido ao colaborador.":"Reprovado."); }
+    window.__FP.ap=null;window.__FP.min=null;fpCarregarAprov(true);render();
+  },function(e){toast("Falha na a\u00e7\u00e3o.");});
+}
+/* Aprovação final do RH -> grava programação no painel existente (reaproveita CLT/commit) */
+function fpAplicarPrograma(ped){
+  try{
+    var d=ped.dados||{}; var e=(typeof emp==="function")?emp(ped.solicitante):null;
+    if(!e){toast("Aprovado. (Colaborador n\u00e3o carregado nesta vis\u00e3o para programar automaticamente.)");return;}
+    if((e.ferias||[]).some(function(f){return f.inicio===d.inicio})){toast("Aprovado. J\u00e1 havia f\u00e9rias nessa data.");return;}
+    if(!e.ferias)e.ferias=[];
+    e.ferias.push({inicio:d.inicio,dias:Number(d.dias)||30,abono:Number(d.dias)===20,
+      aquisitivo:(typeof situacaoFerias==="function")?situacaoFerias(e).aquisIni:null,
+      programadoEm:(typeof TODAY!=="undefined"?TODAY:new Date().toISOString().slice(0,10)),
+      programadoPor:"Solicita\u00e7\u00e3o aprovada", pedido:ped.id});
+    if(typeof logEvento==="function")logEvento("F\u00e9rias aprovadas (solicita\u00e7\u00e3o)",e.nome+" \u00b7 "+fpFmt(d.inicio)+" \u00b7 "+(d.dias||30)+" dias");
+    if(typeof commit==="function")commit();
+    toast("Aprovado e programado no painel de f\u00e9rias.");
+  }catch(err){ toast("Aprovado. Falha ao programar automaticamente: "+((err&&err.message)||err)); }
+}
+
+/* ---- Envolve o R.ferias existente: colaborador vê autoatendimento; gestor/RH vê painel + seção ---- */
+(function(){ var _orig=R.ferias;
+  R.ferias=function(){ try{
+    if(ROLE==="colaborador") return feriasColabView();
+    var base=_orig?_orig():"";
+    return base+feriasAprovSec();
+  }catch(e){ return _orig?_orig():'<div class="card empty">F\u00e9rias indispon\u00edvel.</div>'; } };
+})();
+
+/* ---- Handlers ---- */
+document.addEventListener("click",function(ev){
+  var t=ev.target&&ev.target.closest&&ev.target.closest("[data-fpsolic],[data-fpenviar],[data-fpcancel],[data-fpaprovar],[data-fpreprovar],[data-fpdevolver],[data-fpteste]");
+  if(!t)return;
+  if(t.hasAttribute("data-fpsolic")){ fpSolicitarModal(); return; }
+  if(t.hasAttribute("data-fpenviar")){ fpEnviar(); return; }
+  if(t.hasAttribute("data-fpcancel")){ fpAgir(Number(t.getAttribute("data-fpcancel")),"cancelar"); return; }
+  if(t.hasAttribute("data-fpaprovar")){ fpAgir(Number(t.getAttribute("data-fpaprovar")),"aprovar"); return; }
+  if(t.hasAttribute("data-fpreprovar")){ fpAgir(Number(t.getAttribute("data-fpreprovar")),"reprovar"); return; }
+  if(t.hasAttribute("data-fpdevolver")){ fpAgir(Number(t.getAttribute("data-fpdevolver")),"devolver"); return; }
+  if(t.hasAttribute("data-fpteste")){ fpTesteCriar(); return; }
+});
+/* RH: criar solicitação de teste escolhendo um colaborador */
+function fpTesteCriar(){
+  var lista=[];try{lista=ativos().slice().sort(function(a,b){return String(a.nome).localeCompare(b.nome)});}catch(e){}
+  if(!lista.length){toast("Sem colaboradores carregados.");return;}
+  var opts=lista.slice(0,400).map(function(e){return '<option value="'+esc(e.id)+'">'+esc(e.nome)+'</option>'}).join("");
+  modal("Solicita\u00e7\u00e3o de teste (RH)",
+    '<div class="form-grid"><label>Colaborador<select class="input" id="fpt-colab">'+opts+'</select></label>'
+    +'<label>In\u00edcio<input class="input" type="date" id="fp-ini"></label>'
+    +'<label>Dura\u00e7\u00e3o<select class="input" id="fp-dias"><option value="30">30 dias</option><option value="20">20 + 10 abono</option></select></label>'
+    +'<input id="fp-obs" type="hidden" value="teste"></div>'
+    +'<p class="small muted">Cria a solicita\u00e7\u00e3o em nome do colaborador para voc\u00ea testar o fluxo gerente \u2192 RH.</p>',
+    '<button class="btn" data-close="1">Cancelar</button><button class="btn btn-primary" data-fptenv="1">Criar e enviar</button>');
+}
+document.addEventListener("click",function(ev){var t=ev.target&&ev.target.closest&&ev.target.closest("[data-fptenv]");if(!t)return;
+  var colab=(document.getElementById("fpt-colab")||{}).value; if(colab){var h=document.createElement("input");h.id="fp-colab";h.type="hidden";h.value=colab;document.body.appendChild(h);}
+  fpEnviar(); });
+
 R.remessas=function(){
   const ok=ROLE==="rh"||(ROLE==="gerente"&&typeof PERFIL!=="undefined"&&PERFIL&&PERFIL.colaborador_id==="p:2hnolok");
   if(!ok)return '<div class="card empty">Acesso restrito ao Financeiro.</div>';
