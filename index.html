@@ -2101,7 +2101,7 @@ function fichaSecao(e){
   const d=dadosDoColab(e);
   const val=([k,,tp])=>{const x=d[k];if(x===""||x===null||x===undefined)return "";if(tp==="d")return fdate(x);if(tp==="n")return k==="salario"?brl(x):String(x).replace(".",",");if(tp==="b")return x?"Sim":"Não";if(tp==="loja")return store(x).nome;return x};
   return `<div><h3 style="margin-bottom:10px">Ficha de registro${f.importadoEm?` <span class="chip c-info">importada em ${fdate(f.importadoEm)}</span>`:""}</h3>
-    ${(function(){var _t=(typeof soDig==="function"?soDig(d.whatsapp||d.telefone||""):"");if(!_t)return"";var _p=(_t.length<=11?"55":"")+_t;return '<div style="display:flex;gap:8px;margin:2px 0 14px;flex-wrap:wrap"><a class="btn btn-sm" target="_blank" rel="noopener" href="https://wa.me/'+_p+'">WhatsApp</a><a class="btn btn-sm" href="tel:+'+_p+'">Ligar</a></div>';})()}${FICHA.filter(s=>s.s!=="Contrato de trabalho").map((sec,i)=>{const itens=sec.c.map(c=>[c[1],val(c)]).filter(x=>x[1]);return `<details class="fx-view" ${i===0?"open":""}><summary>${sec.s} <span class="muted small">${itens.length} de ${sec.c.length}</span></summary><div class="kv">${itens.map(([t,x])=>`<div><span>${t}</span><b>${esc(x)}</b></div>`).join("")||`<p class="small muted">Sem dados.</p>`}</div></details>`}).join("")}
+    ${(function(){var _t=(typeof soDig==="function"?soDig(d.whatsapp||d.telefone||""):"");var _p=_t?((_t.length<=11?"55":"")+_t):"";var _asn=(typeof ROLE!=="undefined"&&ROLE==="rh")?('<button class="btn btn-sm" data-asnpara="'+e.id+'" data-asntipo="avulso">Enviar para assinar</button>'):"";var _wa=_p?('<a class="btn btn-sm" target="_blank" rel="noopener" href="https://wa.me/'+_p+'">WhatsApp</a><a class="btn btn-sm" href="tel:+'+_p+'">Ligar</a>'):"";if(!_asn&&!_wa)return"";return '<div style="display:flex;gap:8px;margin:2px 0 14px;flex-wrap:wrap">'+_asn+_wa+'</div>';})()}${FICHA.filter(s=>s.s!=="Contrato de trabalho").map((sec,i)=>{const itens=sec.c.map(c=>[c[1],val(c)]).filter(x=>x[1]);return `<details class="fx-view" ${i===0?"open":""}><summary>${sec.s} <span class="muted small">${itens.length} de ${sec.c.length}</span></summary><div class="kv">${itens.map(([t,x])=>`<div><span>${t}</span><b>${esc(x)}</b></div>`).join("")||`<p class="small muted">Sem dados.</p>`}</div></details>`}).join("")}
     ${(f.dependentesLista||[]).length?`<details class="fx-view"><summary>Dependentes <span class="muted small">${f.dependentesLista.length}</span></summary><div class="kv">${f.dependentesLista.map(x=>`<div><span>${esc(x.parentesco||"Dependente")}${x.ir?" · IR":""}</span><b>${esc(x.nome)}</b>${x.nascimento?`<span style="text-transform:none;letter-spacing:0">${fdate(x.nascimento)}</span>`:""}</div>`).join("")}</div></details>`:""}
     ${[["Tipo de contrato",d.tipoContrato],["Jornada",d.jornada],["Horário",d.horario],["CBO",d.cbo],["Matrícula",d.matricula]].some(x=>x[1])?`<details class="fx-view"><summary>Contrato de trabalho</summary><div class="kv">${[["Tipo de contrato",d.tipoContrato],["Matrícula",d.matricula],["CBO",d.cbo],["Jornada",d.jornada],["Horário",d.horario],["Intervalo",d.intervalo]].filter(x=>x[1]).map(([t,x])=>`<div><span>${t}</span><b>${esc(x)}</b></div>`).join("")}</div></details>`:""}
     ${(e.ferias||[]).length?`<details class="fx-view"><summary>Férias gozadas e programadas <span class="muted small">${e.ferias.length}</span></summary><div class="table-wrap"><table><thead><tr><th>Período aquisitivo</th><th>Gozo</th><th class="r">Dias</th><th>Abono</th></tr></thead><tbody>${e.ferias.slice().sort((a,b)=>b.inicio.localeCompare(a.inicio)).map(x=>`<tr><td class="num">${x.aquisitivo?fdate(x.aquisitivo)+" a "+fdate(addDays(addMonths(x.aquisitivo,12),-1)):"—"}</td><td class="num">${x.perda?"Perda por afastamento":fdate(x.inicio)+" a "+fdate(addDays(x.inicio,x.dias-1))}</td><td class="r num">${x.dias}</td><td>${x.abono?"10 dias":"—"}</td></tr>`).join("")}</tbody></table></div></details>`:""}
@@ -10529,6 +10529,88 @@ document.addEventListener("click",function(ev){
 });
 
 
+/* ===== Autentique: atalho enviar p/ assinar + baixa com PDF ===== */
+function asnEnviarPara(id,tipo,titulo){
+  var e=null; try{ e=(typeof emp==="function")?emp(id):null; }catch(_){}
+  try{ asnNovo(); }catch(_){ return; }
+  setTimeout(function(){ try{
+    var colab=document.getElementById("asn-colab"), nome=document.getElementById("asn-nome"),
+        selT=document.getElementById("asn-tipo"), tit=document.getElementById("asn-tit");
+    if(e){ if(colab)colab.value=e.nome; if(nome&&!nome.value)nome.value=e.nome; }
+    if(selT&&tipo)selT.value=tipo;
+    if(tit&&titulo)tit.value=titulo;
+    if(tit)tit.focus();
+  }catch(_){} }, 20);
+}
+function asnBaixaModal(id){
+  var x=null; try{ x=(ASN.itens||[]).find(function(i){return i.id===id}); }catch(_){}
+  modal("Registrar assinatura conclu\u00edda",
+    '<p class="small muted" style="margin:0 0 10px">Confirme que o documento foi assinado na Autentique. Opcionalmente, guarde o <b>PDF assinado</b> e/ou o link \u2014 o link da Autentique pode expirar.</p>'
+    +'<div class="form-grid">'
+    +'<label>PDF assinado (opcional)<input class="input" type="file" id="asn-pdf" accept="application/pdf,image/jpeg,image/png"></label>'
+    +'<label>Link do documento assinado (opcional)<input class="input" id="asn-linkass" value="'+esc((x&&x.link_assinado)||"")+'" placeholder="https://..."></label>'
+    +'</div>',
+    '<button class="btn" data-close="1">Cancelar</button><button class="btn btn-primary" data-asnbaixaconf="'+esc(id)+'">Confirmar assinado</button>');
+}
+async function asnBaixaConf(id){
+  var fi=document.getElementById("asn-pdf"); var f=fi&&fi.files&&fi.files[0];
+  var linkass=((document.getElementById("asn-linkass")||{}).value||"").trim();
+  var arquivo=null;
+  if(f){
+    if(typeof anxPreparar!=="function"){ toast("Anexo indispon\u00edvel aqui."); return; }
+    var p=await anxPreparar(f,"assinado"); if(!p)return;
+    var caminho="assinaturas/"+((window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now().toString(36))+"."+p.ext;
+    toast("Anexando PDF\u2026");
+    var up=await SB.storage.from("anexos").upload(caminho,p.blob,{contentType:p.mime});
+    if(up.error){ console.error(up.error); toast("N\u00e3o foi poss\u00edvel anexar o PDF."); return; }
+    arquivo={caminho:caminho,nome:p.nome,mime:p.mime};
+  }
+  var ext={status:"assinado",assinado_em:new Date().toISOString(),atualizado_em:new Date().toISOString()};
+  if(linkass)ext.link_assinado=linkass.slice(0,1000);
+  if(arquivo)ext.arquivo=arquivo;
+  var r=await SB.from("assinaturas").update(ext).eq("id",id);
+  if(r&&r.error){ toast("N\u00e3o foi poss\u00edvel registrar: "+(r.error.message||"")); return; }
+  closeModal&&closeModal(); ASN.itens=null; await asnCarregar(); toast("Assinatura registrada.");
+}
+async function asnVerPdf(caminho){
+  var w=window.open("","_blank");
+  try{ var r=await SB.storage.from("anexos").createSignedUrl(caminho,300);
+    if(r.error||!r.data){ if(w)w.close(); toast("N\u00e3o foi poss\u00edvel abrir o PDF."); return; }
+    if(w)w.location.href=r.data.signedUrl; else window.open(r.data.signedUrl,"_blank");
+  }catch(e){ if(w)w.close(); toast("Falha ao abrir o PDF."); }
+}
+
+/* reescreve asnLinha: sem emojis, baixa com PDF, botão Ver PDF assinado */
+asnLinha=function(x){
+  var tp=ASN_TIPO[x.tipo]||ASN_TIPO.avulso, st=ASN_ST[x.status]||ASN_ST.pendente;
+  var quando=x.criado_em?new Date(x.criado_em).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"";
+  var num=String(x.signatario_contato||"").replace(/\D/g,"");
+  var ac=['<button class="btn btn-sm btn-primary" data-asn="abrir" data-v="'+esc(x.link)+'" data-t="'+esc(x.titulo)+'">Abrir</button>',
+          '<button class="btn btn-sm" data-asn="copiar" data-v="'+esc(x.link)+'">Copiar link</button>'];
+  if(num.length>=10&&typeof rsWaEnviar==="function")ac.push('<button class="btn btn-sm" data-asn="zap" data-id="'+x.id+'">WhatsApp</button>');
+  if(x.status==="validacao"){ ac.push('<button class="btn btn-sm btn-primary" data-asnbaixa="'+esc(x.id)+'">Validar assinatura</button>'); ac.push('<button class="btn btn-sm btn-ghost" data-asn="voltarpend" data-id="'+x.id+'">Voltar p/ pendente</button>'); }
+  else if(x.status==="pendente") ac.push('<button class="btn btn-sm" data-asnbaixa="'+esc(x.id)+'">Marcar assinado</button>');
+  if(x.arquivo&&x.arquivo.caminho) ac.push('<button class="btn btn-sm btn-ghost" data-asnverpdf="'+esc(x.arquivo.caminho)+'">Ver PDF assinado</button>');
+  if(x.link_assinado) ac.push('<a class="btn btn-sm btn-ghost" href="'+esc(x.link_assinado)+'" target="_blank" rel="noopener">Doc. assinado (link)</a>');
+  ac.push('<button class="btn btn-sm btn-ghost" data-asn="excluir" data-id="'+x.id+'">Excluir</button>');
+  var dot=x.status==="assinado"?"OK":x.status==="validacao"?"\u00b7\u00b7":x.status==="cancelado"?"X":"\u00b7\u00b7";
+  return '<div class="alert"><div class="dot '+st.c+'">'+dot+'</div><div style="min-width:0">'
+    +'<b style="white-space:normal">'+esc(x.titulo)+' <span class="chip '+tp.c+'" style="margin-left:4px">'+tp.t+'</span> <span class="chip '+st.c+'">'+st.t+'</span></b>'
+    +'<span style="white-space:normal">'+(x.signatario_nome?"Assina: "+esc(x.signatario_nome):"Sem signat\u00e1rio definido")+(x.loja_id?" \u00b7 "+esc(store(x.loja_id).nome):"")+(x.obs?" \u00b7 "+esc(x.obs):"")+'</span>'
+    +'<span class="small muted">'+quando+(x.criado_nome?" \u00b7 por "+esc(x.criado_nome):"")+'</span></div>'
+    +'<div class="tabs-inline" style="flex-wrap:wrap">'+ac.join("")+'</div></div>';
+};
+
+document.addEventListener("click",function(ev){
+  var t=ev.target&&ev.target.closest&&ev.target.closest("[data-asnpara],[data-asnbaixa],[data-asnbaixaconf],[data-asnverpdf]");
+  if(!t)return;
+  if(t.hasAttribute("data-asnpara")){ asnEnviarPara(t.getAttribute("data-asnpara"), t.getAttribute("data-asntipo")||"avulso", t.getAttribute("data-asntit")||""); return; }
+  if(t.hasAttribute("data-asnbaixa")){ asnBaixaModal(t.getAttribute("data-asnbaixa")); return; }
+  if(t.hasAttribute("data-asnbaixaconf")){ asnBaixaConf(t.getAttribute("data-asnbaixaconf")); return; }
+  if(t.hasAttribute("data-asnverpdf")){ asnVerPdf(t.getAttribute("data-asnverpdf")); return; }
+});
+
+
 /* ===== MURAL ===== */
 window.__MURAL = window.__MURAL || {posts:null,load:false,dest:null,destLoad:false,uid:null,coment:{},open:{}};
 var IC_HEART='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.8 5.6a5.4 5.4 0 0 0-7.7 0L12 6.7l-1.1-1.1a5.4 5.4 0 1 0-7.7 7.7L12 22l8.8-8.7a5.4 5.4 0 0 0 0-7.7z"/></svg>';
@@ -10739,8 +10821,11 @@ function offResumo(r){ r=r||{}; function li(t,v){return v?('<div><span class="mu
 
 function offPanel(id){ var e=emp(id); if(!e){return;} offSeed(e);
   var entHTML='<div id="off-ent"><p class="small muted">Carregando entrevista\u2026</p></div>';
-  modal("Offboarding \u00b7 "+e.nome.split(" ").slice(0,2).join(" "),
-    offChkHTML(e)+'<hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><div><b>Entrevista de desligamento</b>'+entHTML+'</div>',
+  var _rnome=e.nome.split(" ").slice(0,2).join(" ");
+  modal("Offboarding \u00b7 "+_rnome,
+    offChkHTML(e)
+    +'<div style="margin-top:12px"><button type="button" class="btn btn-sm" data-asnpara="'+e.id+'" data-asntipo="avulso" data-asntit="Termo de rescis\u00e3o \u00b7 '+esc(_rnome)+'">Enviar termo de rescis\u00e3o para assinar</button></div>'
+    +'<hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><div><b>Entrevista de desligamento</b>'+entHTML+'</div>',
     '<button class="btn" data-close="1">Fechar</button><button class="btn btn-primary" data-offchksalvar="'+e.id+'">Salvar checklist</button>');
   window.__OFF_ID=e.id;
   SB.from("desligamento_entrevistas").select("*").eq("colaborador_id",e.id).maybeSingle().then(function(r){
