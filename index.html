@@ -1147,6 +1147,9 @@ const ehTransf=e=>!!e.desligado&&INICIATIVA[e.desligado.tipo]==="transferencia";
 
 /* ============ navegação ============ */
 const ICON={
+  disco:'<path d="M4 7h16M4 7a2 2 0 0 1 2-2h5l2 2h5a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',
+  termos:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/>',
+  politicas:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/>',
   enquetes:'<path d="M9 11l3 3 8-8M4 6h4M4 12h4M4 18h4M12 18h8M12 12h3"/>',
   implantacao:'<path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-3M9 9v.01M9 12v.01M9 15v.01"/>',
   checklist:'<path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
@@ -1235,6 +1238,8 @@ const PAGES=[
   {id:"despesas",t:"Despesas"},
   {id:"folha",t:"Folha de pagamento"},
   {id:"beneficios",t:"Benefícios"},
+  {id:"termos",t:"Termos e políticas"},
+  {id:"disco",t:"Biblioteca"},
   {id:"desligamentos",t:"Desligamentos"},
   {id:"medidas",t:"Medidas disciplinares"},
   {g:"Sistema"},
@@ -1242,7 +1247,7 @@ const PAGES=[
   {id:"usuarios",t:"Usuários e acessos"},
   {id:"config",t:"Configurações"}
 ];
-const pagesBase=()=>ROLE==="colaborador"?PAGES_C.filter(p=>(p.id!=="integracao"||ibLiberada())&&(p.id!=="ferias"||fpFeriasLiberado())&&(p.id!=="documentos"||dcLiberado())&&(p.id!=="despesas"||dpLiberado())&&(p.id!=="clima"||clTemAberta())&&(p.id!=="enquetes"||eqTemPendente())&&(!p.lid||souLider())&&(p.id!=="meuschamados"||chamadosColabVisivel())):ROLE==="gerente"?(visaoGestora()?PAGES_G.filter(p=>["headcount","td","premiacoes","painel","colaboradores","matriz","recrutamento"].includes(p.id)||(PERFIL.perfil==="supervisor"&&["experiencia","medidas"].includes(p.id))||p.g==="Minha loja"):soConsulta()?PAGES_G.filter(p=>p.id!=="solicitacoes"&&p.g!=="RH"):PAGES_G.filter(p=>["headcount","td","premiacoes","painel","colaboradores","matriz","recrutamento"].concat(["correio","experiencia","medidas","solicitacoes"]).includes(p.id)||p.g==="Minha loja"||p.g==="RH")):acFiltrar(PAGES);
+const pagesBase=()=>ROLE==="colaborador"?PAGES_C.filter(p=>(p.id!=="integracao"||ibLiberada())&&(p.id!=="ferias"||fpFeriasLiberado())&&(p.id!=="documentos"||dcLiberado())&&(p.id!=="despesas"||dpLiberado())&&(p.id!=="clima"||clTemAberta())&&(p.id!=="enquetes"||eqTemPendente())&&(p.id!=="politicas"||tmPendentes())&&(!p.lid||souLider())&&(p.id!=="meuschamados"||chamadosColabVisivel())):ROLE==="gerente"?(visaoGestora()?PAGES_G.filter(p=>["headcount","td","premiacoes","painel","colaboradores","matriz","recrutamento"].includes(p.id)||(PERFIL.perfil==="supervisor"&&["experiencia","medidas"].includes(p.id))||p.g==="Minha loja"):soConsulta()?PAGES_G.filter(p=>p.id!=="solicitacoes"&&p.g!=="RH"):PAGES_G.filter(p=>["headcount","td","premiacoes","painel","colaboradores","matriz","recrutamento"].concat(["correio","experiencia","medidas","solicitacoes"]).includes(p.id)||p.g==="Minha loja"||p.g==="RH")):acFiltrar(PAGES);
 const pages=()=>{const b=chGerAjustaPaginas(pagesBase());if(typeof PERFIL!=="undefined"&&PERFIL&&PERFIL.colaborador_id==="p:2hnolok"&&!b.some(function(p){return p.id==="remessas"}))b.push({id:"remessas",t:"Remessa de Aprovação Financeira"});if(ROLE==="rh")return acMeuEspaco(b);if(ROLE!=="gerente")return b;const esp=[{id:"assinar",t:"Documentos para assinar"}];if(window.__IB_LIB)esp.push({id:"meustd",t:"Meus treinamentos"},{id:"integracao",t:"Integração"});return [...b,{g:"Meu espaço"},...esp]};
 const visaoGestora=()=>!!PERFIL&&(PERFIL.perfil==="supervisor"||PERFIL.perfil==="comercial");
 const G=()=>ROLE==="gerente";
@@ -5672,7 +5677,7 @@ const IB_HTML="<!doctype html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"u
    O colaborador cria o login com CPF + data de nascimento (função "colaborador") e entra com CPF e senha.
    Ele não lê tabelas de pessoas: os próprios dados vêm de meus_dados(), e o menu dele é só o "Meu espaço". */
 let MEU=null,MEU_ORG=null,TDP=[];
-const PAGES_C=[{g:"Meu espaço"},{id:"mural",t:"Mural"},{id:"comunicados",t:"Comunicados"},{id:"enquetes",t:"Enquetes"},{id:"assinar",t:"Documentos para assinar"},{id:"meustd",t:"Treinamentos"},{id:"integracao",t:"Integração"},{id:"minhaequipe",t:"Minha equipe"},{id:"recrutamento",t:"Recrutamento",lid:true},{id:"premiacoes",t:"Meu prêmio"},{id:"ferias",t:"Férias"},{id:"documentos",t:"Documentos"},{id:"despesas",t:"Despesas"},{id:"clima",t:"Clima"},{id:"meusdados",t:"Meus dados"}];
+const PAGES_C=[{g:"Meu espaço"},{id:"mural",t:"Mural"},{id:"comunicados",t:"Comunicados"},{id:"enquetes",t:"Enquetes"},{id:"assinar",t:"Documentos para assinar"},{id:"politicas",t:"Políticas"},{id:"disco",t:"Biblioteca"},{id:"meustd",t:"Treinamentos"},{id:"integracao",t:"Integração"},{id:"minhaequipe",t:"Minha equipe"},{id:"recrutamento",t:"Recrutamento",lid:true},{id:"premiacoes",t:"Meu prêmio"},{id:"ferias",t:"Férias"},{id:"documentos",t:"Documentos"},{id:"despesas",t:"Despesas"},{id:"clima",t:"Clima"},{id:"meusdados",t:"Meus dados"}];
 ICON.meustd='<path d="M2 8l10-4 10 4-10 4z"/><path d="M6 10v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/>';
 ICON.minhaequipe='<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>';
 ICON.integracao='<path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M9 21v-6h6v6"/>';
@@ -11569,6 +11574,169 @@ document.addEventListener("click",function(ev){ var t=ev.target&&ev.target.close
 });
 
 
+/* ===== Termos e políticas ===== */
+window.__TM = window.__TM || {rh:null, rhLoad:false, colab:null, colabLoad:false, meus:null, edit:null, rep:{}};
+var TM_CATS=["C\u00f3digo de \u00e9tica","Pol\u00edtica interna","Regulamento","Termo de uso","Compliance"];
+/* ---- colaborador ---- */
+function tmCarregarColab(force){ if(window.__TM.colabLoad)return; if(window.__TM.colab&&!force)return;
+  if(typeof SB==="undefined"||!SB||!PERFIL||!PERFIL.colaborador_id){window.__TM.colab=[];return;} window.__TM.colabLoad=true;
+  SB.from("termos").select("*").eq("status","publicado").order("criado_em",{ascending:false}).then(function(r){
+    var ts=(r&&!r.error&&r.data)?r.data:[];
+    SB.from("termo_aceites").select("termo_id,versao").eq("colaborador_id",PERFIL.colaborador_id).then(function(ra){
+      var ac={}; ((ra&&ra.data)||[]).forEach(function(x){ ac[x.termo_id+"|"+x.versao]=1; });
+      ts.forEach(function(t){ t._aceito=!!ac[t.id+"|"+t.versao]; });
+      window.__TM.colab=ts; window.__TM.colabLoad=false; if(page==="politicas")render();
+    },function(){ window.__TM.colab=ts; window.__TM.colabLoad=false; if(page==="politicas")render(); });
+  },function(){window.__TM.colabLoad=false;}); }
+function tmPendentes(){ if(window.__TM.colab===null)tmCarregarColab(); return (window.__TM.colab||[]).filter(function(t){return t.obrigatorio&&!t._aceito;}).length; }
+function tmColabView(){ tmCarregarColab(); var list=window.__TM.colab;
+  var top=header("Minha empresa","Pol\u00edticas e termos","");
+  if(list===null)return top+'<div class="card empty">Carregando\u2026</div>';
+  if(!list.length)return top+'<div class="card empty">Nenhuma pol\u00edtica publicada.</div>';
+  return top+list.map(function(t){
+    var st=t._aceito?'<span class="chip c-ok">Aceito</span>':(t.obrigatorio?'<span class="chip c-warn">Aceite pendente</span>':'<span class="chip c-mute">Opcional</span>');
+    return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><h3 style="margin:0">'+esc(t.titulo)+' <span class="small muted">v'+t.versao+'</span></h3>'+(t.categoria?'<div class="small muted">'+esc(t.categoria)+'</div>':'')+'</div>'+st+'</div>'
+      +'<div style="line-height:1.6;margin-top:10px;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:12px">'+esc(t.conteudo||"").replace(/\n/g,"<br>")+'</div>'
+      +(t._aceito?'':'<button class="btn btn-primary" data-tmaceito="'+t.id+'" data-tmv="'+t.versao+'" style="margin-top:12px">Li e aceito</button>')+'</div>';
+  }).join("");
+}
+function tmAceitar(id,v){ SB.from("termo_aceites").insert({termo_id:Number(id),versao:Number(v)}).then(function(r){
+    if(r&&r.error){ toast("N\u00e3o foi poss\u00edvel registrar o aceite."); return; }
+    toast("Aceite registrado."); window.__TM.colab=null; tmCarregarColab(true); render();
+  },function(){ toast("Falha ao aceitar."); }); }
+
+/* ---- RH ---- */
+function tmCarregarRH(force){ if(window.__TM.rhLoad)return; if(window.__TM.rh&&!force)return;
+  if(typeof SB==="undefined"||!SB){window.__TM.rh=[];return;} window.__TM.rhLoad=true;
+  SB.from("termos").select("*").order("criado_em",{ascending:false}).then(function(r){ window.__TM.rh=(r&&!r.error&&r.data)?r.data:[]; window.__TM.rhLoad=false; if(page==="termos")render(); },function(){window.__TM.rhLoad=false;}); }
+function tmAdminView(){ tmCarregarRH(); var list=window.__TM.rh;
+  var top=header("Recursos Humanos","Termos e pol\u00edticas",'<button class="btn btn-primary" data-tmnovo="1">Nova pol\u00edtica</button>');
+  if(list===null)return top+'<div class="card empty">Carregando\u2026</div>';
+  if(!list.length)return top+'<div class="card empty">Nenhuma pol\u00edtica criada. Clique em <b>Nova pol\u00edtica</b>.</div>';
+  var sel=window.__TM._rep; var tot=0; try{tot=ativos().length;}catch(e){}
+  var rows=list.map(function(t){ var st=t.status==="publicado"?'<span class="chip c-ok">Publicada</span>':'<span class="chip c-warn">Rascunho</span>';
+    var acoes=(t.status==="rascunho")?'<button class="btn btn-sm" data-tmeditar="'+t.id+'">Editar</button> <button class="btn btn-sm btn-primary" data-tmpublicar="'+t.id+'">Publicar</button>'
+      :'<button class="btn btn-sm" data-tmrep="'+t.id+'">'+(sel===t.id?"Ocultar":"Aceites")+'</button> <button class="btn btn-sm" data-tmeditar="'+t.id+'">Nova vers\u00e3o</button>';
+    var linha='<tr><td><b>'+esc(t.titulo)+'</b> <span class="small muted">v'+t.versao+'</span><div class="small muted">'+(t.categoria?esc(t.categoria)+' \u00b7 ':'')+(t.obrigatorio?'obrigat\u00f3ria':'opcional')+'</div></td><td>'+st+'</td><td class="r" style="white-space:nowrap">'+acoes+' <button class="btn btn-sm btn-ghost" data-tmexcluir="'+t.id+'">Excluir</button></td></tr>';
+    if(sel===t.id&&t.status==="publicado")linha+='<tr><td colspan="3">'+tmRepHTML(t,tot)+'</td></tr>';
+    return linha;
+  }).join("");
+  return top+'<div class="card"><div class="table-wrap"><table><thead><tr><th>Pol\u00edtica</th><th>Status</th><th class="r"></th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
+function tmRepHTML(t,tot){ var rep=window.__TM.rep[t.id];
+  if(!rep){ tmCarregarRep(t.id,t.versao); return '<div class="empty" style="padding:12px 0">Carregando aceites\u2026</div>'; }
+  var n=rep.length; var pct=tot?Math.round(n/tot*100):0;
+  function nome(cid){ try{var e=emp(cid);return (e&&e.nome)||cid;}catch(e){return cid;} }
+  return '<div style="padding:8px 2px"><p><b>'+n+'</b> aceitaram a vers\u00e3o '+t.versao+(tot?' de '+tot+' ('+pct+'%)':'')+'. <button class="btn btn-sm" data-tmexport="'+t.id+'">Exportar CSV</button></p>'
+    +'<div class="small" style="columns:2">'+rep.slice(0,200).map(function(a){return '<div>'+esc(nome(a.colaborador_id))+' \u00b7 '+(a.aceito_em?new Date(a.aceito_em).toLocaleDateString("pt-BR"):"")+'</div>';}).join("")+'</div></div>';
+}
+function tmCarregarRep(id,versao){ if(window.__TM.rep[id]==="loading")return; window.__TM.rep[id]="loading";
+  SB.from("termo_aceites").select("colaborador_id,aceito_em,versao").eq("termo_id",id).eq("versao",versao).then(function(r){ window.__TM.rep[id]=(r&&!r.error&&r.data)?r.data:[]; if(page==="termos")render(); },function(){window.__TM.rep[id]=[];}); }
+function tmExport(id){ var rep=window.__TM.rep[id]||[]; if(!rep.length){toast("Sem dados.");return;}
+  function nome(cid){ try{var e=emp(cid);return (e&&e.nome)||cid;}catch(e){return cid;} }
+  var linhas=[["Colaborador","Aceito em"]].concat(rep.map(function(a){return [nome(a.colaborador_id),a.aceito_em?new Date(a.aceito_em).toLocaleString("pt-BR"):""];}));
+  var csv=linhas.map(function(l){return l.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(";");}).join("\n");
+  try{ var b=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}); var a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="aceites-"+id+".csv"; document.body.appendChild(a); a.click(); a.remove(); }catch(e){} }
+function tmEditar(t){ t=t||{}; var novaVersao=!!(t.id&&t.status==="publicado");
+  window.__TM.edit={ id:t.id||null, titulo:t.titulo||"", categoria:t.categoria||TM_CATS[0], conteudo:t.conteudo||"", obrigatorio:(t.obrigatorio!==false), versaoAtual:t.versao||0, novaVersao:novaVersao };
+  var e=window.__TM.edit; var cats=TM_CATS.map(function(x){return '<option '+(e.categoria===x?'selected':'')+'>'+esc(x)+'</option>';}).join("");
+  modal(e.id?(novaVersao?"Nova vers\u00e3o da pol\u00edtica":"Editar pol\u00edtica"):"Nova pol\u00edtica",
+    '<div class="form-grid"><label>T\u00edtulo<input class="input" id="tm-tit" value="'+esc(e.titulo)+'"></label>'
+    +'<label>Categoria<select class="input" id="tm-cat">'+cats+'</select></label>'
+    +'<label>Conte\u00fado<textarea class="input" id="tm-conteudo" rows="10">'+esc(e.conteudo)+'</textarea></label>'
+    +'<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="tm-obrig" '+(e.obrigatorio?'checked':'')+'> Aceite obrigat\u00f3rio</label></div>'
+    +(novaVersao?'<p class="small muted">Publicar criar\u00e1 a vers\u00e3o '+(e.versaoAtual+1)+' e os colaboradores precisar\u00e3o aceitar novamente.</p>':''),
+    '<button class="btn" data-close="1">Cancelar</button><button class="btn" data-tmsalvar="rascunho">Salvar rascunho</button><button class="btn btn-primary" data-tmsalvar="publicar">Publicar</button>');
+}
+function tmSalvar(acao){ var e=window.__TM.edit;
+  var tit=((document.getElementById("tm-tit")||{}).value||"").trim(); if(!tit){toast("Informe o t\u00edtulo.");return;}
+  var reg={titulo:tit,categoria:(document.getElementById("tm-cat")||{}).value,conteudo:(document.getElementById("tm-conteudo")||{}).value,obrigatorio:!!(document.getElementById("tm-obrig")||{}).checked,criado_nome:(PERFIL&&PERFIL.nome)||"RH",atualizado_em:new Date().toISOString()};
+  var done=function(){ toast("Pol\u00edtica salva."); closeModal&&closeModal(); window.__TM.rh=null; window.__TM.rep={}; tmCarregarRH(true); render(); };
+  if(acao==="publicar"){ reg.status="publicado"; reg.publicado_em=new Date().toISOString(); }
+  if(e.id&&!e.novaVersao){ SB.from("termos").update(reg).eq("id",e.id).then(function(r){ if(r&&r.error){toast("Falha.");return;} done(); }); }
+  else if(e.id&&e.novaVersao){ reg.versao=(e.versaoAtual||1)+1; SB.from("termos").update(reg).eq("id",e.id).then(function(r){ if(r&&r.error){toast("Falha.");return;} done(); }); }
+  else { reg.versao=1; if(!reg.status)reg.status="rascunho"; SB.from("termos").insert(reg).then(function(r){ if(r&&r.error){toast("Falha ao criar: "+(r.error.message||""));return;} done(); }); }
+}
+function tmPublicarDireto(id){ var t=(window.__TM.rh||[]).find(function(x){return x.id===Number(id);}); if(!t)return;
+  SB.from("termos").update({status:"publicado",publicado_em:new Date().toISOString(),atualizado_em:new Date().toISOString()}).eq("id",Number(id)).then(function(r){ if(r&&r.error){toast("Falha.");return;} toast("Pol\u00edtica publicada."); window.__TM.rh=null; tmCarregarRH(true); render(); }); }
+function tmExcluir(id){ SB.from("termos").delete().eq("id",Number(id)).then(function(r){ if(r&&r.error){toast("N\u00e3o foi poss\u00edvel excluir.");return;} toast("Pol\u00edtica exclu\u00edda."); window.__TM.rh=null; tmCarregarRH(true); render(); }); }
+
+R.termos=function(){ try{ return (ROLE==="rh")?tmAdminView():tmColabView(); }catch(e){ return '<div class="card empty">Pol\u00edticas indispon\u00edvel.</div>'; } };
+R.politicas=function(){ return tmColabView(); };
+
+document.addEventListener("click",function(ev){ var t=ev.target&&ev.target.closest&&ev.target.closest("[data-tmnovo],[data-tmeditar],[data-tmsalvar],[data-tmpublicar],[data-tmexcluir],[data-tmrep],[data-tmexport],[data-tmaceito]"); if(!t)return;
+  if(t.hasAttribute("data-tmnovo")){ tmEditar(); return; }
+  if(t.hasAttribute("data-tmeditar")){ var x=(window.__TM.rh||[]).find(function(y){return y.id===Number(t.getAttribute("data-tmeditar"));}); tmEditar(x); return; }
+  if(t.hasAttribute("data-tmsalvar")){ tmSalvar(t.getAttribute("data-tmsalvar")); return; }
+  if(t.hasAttribute("data-tmpublicar")){ tmPublicarDireto(t.getAttribute("data-tmpublicar")); return; }
+  if(t.hasAttribute("data-tmexcluir")){ if(confirm("Excluir esta pol\u00edtica?"))tmExcluir(t.getAttribute("data-tmexcluir")); return; }
+  if(t.hasAttribute("data-tmrep")){ var rid=Number(t.getAttribute("data-tmrep")); window.__TM._rep=(window.__TM._rep===rid)?null:rid; render(); return; }
+  if(t.hasAttribute("data-tmexport")){ tmExport(t.getAttribute("data-tmexport")); return; }
+  if(t.hasAttribute("data-tmaceito")){ tmAceitar(t.getAttribute("data-tmaceito"),t.getAttribute("data-tmv")); return; }
+});
+
+
+/* ===== Disco Virtual / Biblioteca ===== */
+window.__DV = window.__DV || {docs:null, load:false, cat:"todas"};
+var DV_CATS=["Manuais","Procedimentos","Treinamento","Financeiro","Marketing","RH","Geral"];
+function dvCarregar(force){ if(window.__DV.load)return; if(window.__DV.docs&&!force)return;
+  if(typeof SB==="undefined"||!SB){window.__DV.docs=[];return;} window.__DV.load=true;
+  SB.from("documentos_repo").select("*").order("criado_em",{ascending:false}).then(function(r){ window.__DV.docs=(r&&!r.error&&r.data)?r.data:[]; window.__DV.load=false; if(page==="disco")render(); },function(){window.__DV.load=false;}); }
+function dvEscNome(e){ return ({publico:"P\u00fablico",matriz:"Matriz",unidade:"Unidade"})[e]||e; }
+function R_disco_impl(){ dvCarregar(); var list=window.__DV.docs; var ehRH=(ROLE==="rh");
+  var top=header("Documentos","Biblioteca", ehRH?'<button class="btn btn-primary" data-dvnovo="1">Adicionar documento</button>':'');
+  if(list===null)return top+'<div class="card empty">Carregando\u2026</div>';
+  var cats=["todas"].concat(DV_CATS);
+  var bar='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">'+cats.map(function(c){return '<button class="btn btn-sm '+(window.__DV.cat===c?"btn-primary":"")+'" data-dvcat="'+esc(c)+'">'+(c==="todas"?"Todas":esc(c))+'</button>';}).join("")+'</div>';
+  var vis=list.filter(function(d){ return window.__DV.cat==="todas"||d.categoria===window.__DV.cat; });
+  if(!vis.length)return top+bar+'<div class="card empty">'+(ehRH?'Nenhum documento. Clique em <b>Adicionar documento</b>.':'Nenhum documento dispon\u00edvel.')+'</div>';
+  var rows=vis.map(function(d){ var a=d.arquivo||{};
+    return '<tr><td><b>'+esc(d.nome)+'</b><div class="small muted">'+(d.categoria?esc(d.categoria)+' \u00b7 ':'')+'<span class="chip c-mute">'+dvEscNome(d.escopo)+(d.escopo==="unidade"&&d.loja_id?' \u00b7 '+esc((typeof store==="function"?store(d.loja_id).nome:d.loja_id)):'')+'</span></div></td>'
+      +'<td class="r" style="white-space:nowrap">'+(a.caminho?'<button class="btn btn-sm btn-primary" data-dvbaixar="'+esc(a.caminho)+'">Abrir</button>':'')+(ehRH?' <button class="btn btn-sm btn-ghost" data-dvexcluir="'+d.id+'">Excluir</button>':'')+'</td></tr>';
+  }).join("");
+  return top+bar+'<div class="card"><div class="table-wrap"><table><tbody>'+rows+'</tbody></table></div></div>';
+}
+R.disco=function(){ try{ return R_disco_impl(); }catch(e){ return '<div class="card empty">Biblioteca indispon\u00edvel.</div>'; } };
+
+function dvNovoModal(){ var cats=DV_CATS.map(function(c){return '<option>'+esc(c)+'</option>';}).join("");
+  var lojas=''; try{ lojas=(ST.stores||[]).map(function(s){return '<option value="'+esc(s.id)+'">'+esc(s.nome)+'</option>';}).join(""); }catch(e){}
+  modal("Adicionar documento",
+    '<div class="form-grid"><label>Nome<input class="input" id="dv-nome"></label>'
+    +'<label>Categoria<select class="input" id="dv-cat">'+cats+'</select></label>'
+    +'<label>Vis\u00edvel para<select class="input" id="dv-esc"><option value="publico">Todos (p\u00fablico)</option><option value="matriz">Somente matriz/RH</option><option value="unidade">Uma unidade</option></select></label>'
+    +'<div id="dv-lojabox" style="display:none"><label>Unidade<select class="input" id="dv-loja">'+lojas+'</select></label></div>'
+    +'<label>Arquivo (PDF, JPG ou PNG)<input class="input" type="file" id="dv-file" accept="application/pdf,image/jpeg,image/png"></label></div>',
+    '<button class="btn" data-close="1">Cancelar</button><button class="btn btn-primary" data-dvsalvar="1">Enviar</button>');
+  setTimeout(function(){ var es=document.getElementById("dv-esc"); if(es)es.addEventListener("change",function(){ var b=document.getElementById("dv-lojabox"); if(b)b.style.display=(es.value==="unidade")?"block":"none"; }); },10);
+}
+async function dvSalvar(){ var nome=((document.getElementById("dv-nome")||{}).value||"").trim(); if(!nome){toast("Informe o nome.");return;}
+  var cat=(document.getElementById("dv-cat")||{}).value; var esc_=(document.getElementById("dv-esc")||{}).value||"publico"; var loja=(document.getElementById("dv-loja")||{}).value||null;
+  var fi=document.getElementById("dv-file"); var f=fi&&fi.files&&fi.files[0]; if(!f){toast("Selecione um arquivo.");return;}
+  if(typeof anxPreparar!=="function"){toast("Upload indispon\u00edvel aqui.");return;}
+  var p=await anxPreparar(f,"documento"); if(!p)return;
+  var base = esc_==="unidade"&&loja ? (loja+"/documentos/") : esc_==="matriz" ? "matriz/documentos/" : "documentos/";
+  var caminho=base+((window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now().toString(36))+"."+p.ext;
+  toast("Enviando\u2026"); var up=await SB.storage.from("anexos").upload(caminho,p.blob,{contentType:p.mime});
+  if(up.error){ console.error(up.error); toast("N\u00e3o foi poss\u00edvel enviar o arquivo."); return; }
+  var marca=""; try{ marca=(window.__MARCAS&&loja&&window.__MARCAS[loja])||"brasil"; }catch(e){ marca="brasil"; }
+  SB.from("documentos_repo").insert({nome:nome,categoria:cat,escopo:esc_,loja_id:(esc_==="unidade"?loja:null),marca:marca,arquivo:{caminho:caminho,nome:p.nome,mime:p.mime},criado_nome:(PERFIL&&PERFIL.nome)||"RH"}).then(function(r){
+    if(r&&r.error){ toast("Falha ao salvar: "+(r.error.message||"")); return; }
+    toast("Documento adicionado."); closeModal&&closeModal(); window.__DV.docs=null; dvCarregar(true); render();
+  },function(){ toast("Falha ao salvar."); });
+}
+function dvBaixar(caminho){ var w=window.open("","_blank");
+  SB.storage.from("anexos").createSignedUrl(caminho,300).then(function(r){ if(r.error||!r.data){ if(w)w.close(); toast("N\u00e3o foi poss\u00edvel abrir."); return; } if(w)w.location.href=r.data.signedUrl; else window.open(r.data.signedUrl,"_blank"); },function(){ if(w)w.close(); }); }
+function dvExcluir(id){ SB.from("documentos_repo").delete().eq("id",Number(id)).then(function(r){ if(r&&r.error){toast("N\u00e3o foi poss\u00edvel excluir.");return;} toast("Documento removido."); window.__DV.docs=null; dvCarregar(true); render(); }); }
+
+document.addEventListener("click",function(ev){ var t=ev.target&&ev.target.closest&&ev.target.closest("[data-dvnovo],[data-dvsalvar],[data-dvbaixar],[data-dvexcluir],[data-dvcat]"); if(!t)return;
+  if(t.hasAttribute("data-dvnovo")){ dvNovoModal(); return; }
+  if(t.hasAttribute("data-dvsalvar")){ dvSalvar(); return; }
+  if(t.hasAttribute("data-dvbaixar")){ dvBaixar(t.getAttribute("data-dvbaixar")); return; }
+  if(t.hasAttribute("data-dvexcluir")){ if(confirm("Remover este documento?"))dvExcluir(t.getAttribute("data-dvexcluir")); return; }
+  if(t.hasAttribute("data-dvcat")){ window.__DV.cat=t.getAttribute("data-dvcat"); render(); return; }
+});
+
+
 /* ===== Notificacoes push ===== */
 function pushSuportado(){ return ("serviceWorker" in navigator) && ("PushManager" in window) && ("Notification" in window); }
 function pushB64(base64){ var pad="=".repeat((4-base64.length%4)%4); var b=(base64+pad).replace(/\-/g,"+").replace(/_/g,"/"); var raw=atob(b); var arr=new Uint8Array(raw.length); for(var i=0;i<raw.length;i++)arr[i]=raw.charCodeAt(i); return arr; }
@@ -11826,6 +11994,22 @@ var TUT_DEF={
     "Acompanhe a situação: a despesa passa pelo gerente e depois pelo financeiro.",
     "Se for gerente ou RH: aprove, devolva ou recuse na fila; o RH vê o comprovante."],
     dica:"A aprovação autoriza o reembolso, mas não realiza o pagamento."},
+  termos:{titulo:"Termos e políticas",passos:[
+    "Crie a política com título, categoria e conteúdo; marque se o aceite é obrigatório.",
+    "Publique; os colaboradores veem em Políticas e registram o aceite.",
+    "Para mudar o texto, use Nova versão: a nova versão exige novo aceite de todos.",
+    "Em Aceites veja quem já aceitou (por versão) e exporte em CSV."],
+    dica:"Use versões para manter o histórico de quem aceitou cada texto."},
+  politicas:{titulo:"Políticas e termos",passos:[
+    "Leia cada política publicada pela empresa.",
+    "Nas obrigatórias, confirme em \\u201cLi e aceito\\u201d; o aceite fica registrado.",
+    "Se uma política for atualizada, você precisa aceitar a nova versão."],
+    dica:"As pendentes ficam marcadas como \\u201cAceite pendente\\u201d."},
+  disco:{titulo:"Biblioteca de documentos",passos:[
+    "Navegue pelos documentos por categoria e clique em Abrir para ver.",
+    "Se for do RH: use Adicionar documento, escolha a visibilidade (todos, matriz ou uma unidade) e envie o arquivo.",
+    "Documentos de unidade só aparecem para a loja escolhida e para o RH."],
+    dica:"Use a biblioteca para manuais, procedimentos e materiais oficiais."},
   enquetes:{titulo:"Enquetes / Formulários",passos:[
     "Responda a enquete aberta: cada pergunta tem seu formato (nota, escala, sim/não, múltipla ou texto).",
     "Se for do RH: em Nova enquete, monte as perguntas, escolha para quem e marque se é obrigatória.",
