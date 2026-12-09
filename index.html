@@ -7628,6 +7628,10 @@ async function vcMontar(id,Pf){
     D.chamados=await ler(SB.from("chamados").select("*").eq("colaborador_id",id));
     D.chamados_msgs=D.chamados.length?(await ler(SB.from("chamados_msgs").select("*").in("chamado_id",D.chamados.map(c=>c.id)))).filter(m=>m.tipo!=="interna"):[];
   }
+  // fluxos de aprovação (despesa/férias/documento): as da própria pessoa + fila em aprovação no escopo do gestor
+  let apRows=await ler(SB.from("aprovacao_pedidos").select("*").eq("solicitante",id));
+  if(gestor&&minhas.length){ const apLoja=await ler(SB.from("aprovacao_pedidos").select("*").in("loja_id",minhas).eq("status","em_aprovacao")); const seen=new Set(apRows.map(r=>r.id)); apLoja.forEach(r=>{if(!seen.has(r.id)){seen.add(r.id);apRows.push(r);}}); }
+  D.aprovacao_pedidos=apRows;
   const realSB=SB,numsVC=minhas.map(l=>{const m=String(l).match(/^lj-0*(\d+)/);return m?+m[1]:null}).filter(n=>n!=null);
   if(gestor){
     D.premiacoes_lojas=numsVC.length?await ler(realSB.from("premiacoes_lojas").select("loja_id,loja_num,dados,comp").in("loja_num",numsVC)):[];
