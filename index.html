@@ -5392,6 +5392,7 @@ function candRender(){
   if(["oferta","documentos","conferencia","cartas","admitido"].includes(c.etapa))acoes.unshift(`<button class="btn" data-cdacao="pdfoferta">Carta oferta (PDF)</button>`);
   if(!fim&&c.etapa!=="analise")acoes.unshift(`<button class="btn btn-ghost" data-cdacao="excluir" style="color:var(--bad)">Excluir</button>`);
   if(!fim&&candEtapasAnteriores(c.etapa).length)acoes.unshift(`<button class="btn btn-ghost" data-cdacao="voltar">\u21ba Voltar etapa</button>`);
+  if(c.etapa==="admitido"&&ROLE==="rh")acoes.push(`<button class="btn btn-ghost" data-cdacao="desadmitir" style="color:var(--bad)">Remover candidato (desfazer admiss\u00e3o)</button>`);
   modal(c.nome,`
     <div class="who"><div class="avatar" style="width:48px;height:48px">${esc(initials(c.nome))}</div><div><b>${esc(c.cargo||"")}</b><span>${c.loja_id?esc(store(c.loja_id).nome):""}</span></div><span class="chip ${et[1]}" style="margin-left:auto">${et[0]}</span></div>
     ${c.motivo&&!fim?`<div class="note"><b>Último aviso ao candidato:</b> ${esc(c.motivo)}</div>`:""}
@@ -5436,6 +5437,19 @@ async function candAcao(a,btn){
   if(a==="correcao"){const m=prompt("O que o candidato precisa corrigir?");if(!m||m.trim().length<3)return;await candAtualizar({etapa:"correcao",motivo:m.trim().slice(0,300)},"Correção pedida",m.trim(),"Correção pedida. Avise o candidato pelo WhatsApp.");return}
   if(a==="excluir"){const m=prompt("Motivo da exclusão (o candidato verá que o processo foi encerrado; os dados pessoais e documentos serão apagados):");if(!m||m.trim().length<3)return;
     await candRemoverArquivos(c.id);await candAtualizar({etapa:"excluido",motivo:m.trim().slice(0,300),cpf:null,email:null,telefone:null,dados:{}},"Processo encerrado",m.trim(),"Candidato excluído e dados apagados");closeModal();return}
+  if(a==="desadmitir"){if(c.etapa!=="admitido"){toast("Só dá para desfazer um candidato já admitido.");return}
+    const m=prompt("Desfazer a admissão de "+primeiro(c.nome)+"? Isso REMOVE a ficha de registro criada na admissão e encerra o candidato (dados e documentos são apagados). Digite o motivo:");
+    if(!m||m.trim().length<3)return;
+    const e=c.colaborador_id?emp(c.colaborador_id):null;
+    if(e){const reg=(typeof nomeRegistro==="function")?nomeRegistro(e):e.nome;
+      ST.emps=ST.emps.filter(x=>x.id!==e.id);
+      try{ST.eventos=(ST.eventos||[]).filter(ev=>!(ev&&ev.codigo==="S-2200"&&ev.status==="Pendente"&&(ev.ref===reg||ev.ref===e.nome)));}catch(_){}
+      logEvento("Admissão desfeita",e.nome+" · ficha de registro removida · "+m.trim().slice(0,200));
+      commit("Admissão desfeita: "+primeiro(e.nome));
+    }
+    await candRemoverArquivos(c.id);
+    await candAtualizar({etapa:"excluido",colaborador_id:null,motivo:m.trim().slice(0,300),cpf:null,email:null,telefone:null,dados:{}},"Admissão desfeita",m.trim(),"Admissão desfeita e candidato removido.");
+    closeModal();return}
   if(a==="concluir"){await candAtualizar({etapa:"cartas",motivo:null},"Conferência concluída","Carta do banco liberada","Conferência concluída. Avise o candidato pelo WhatsApp.");return}
   if(a==="pdfoferta"){const d=cartaOfertaPDF(c,cartasCfg(),c.loja_id?store(c.loja_id).nome:"");if(d)salvarPDF(d,"carta-oferta-"+slugArq(c.nome)+".pdf");return}
   if(a==="pdfbanco"){const d=cartaBancoPDF(c,cartasCfg(),c.loja_id?store(c.loja_id).nome:"");if(d)salvarPDF(d,"carta-conta-salario-"+slugArq(c.nome)+".pdf");return}
