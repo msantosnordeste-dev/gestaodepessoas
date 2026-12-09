@@ -11035,7 +11035,7 @@ function comNovoModal(c){ c=c||{}; var seg=c.segmentacao||{tipo:"todos"};
     +'<div id="cm-cargos" style="display:none">'+cargosOpts+'</div>'
     +'<div id="cm-pessoas" style="display:none">'+pessoasOpts+'</div>'
     +'<p class="small muted">Vale para todas as empresas conforme a segmenta\u00e7\u00e3o. Voc\u00ea pode salvar como rascunho e publicar depois.</p>',
-    '<button class="btn" data-close="1">Cancelar</button><button class="btn" data-comsalvar="rascunho">Salvar rascunho</button><button class="btn btn-primary" data-comsalvar="publicar">Publicar</button>');
+    '<button class="btn" data-close="1">Cancelar</button><button class="btn" data-comsalvar="rascunho">Salvar rascunho</button><button class="btn" data-compreview="1">Pr\u00e9-visualizar</button><button class="btn btn-primary" data-comsalvar="publicar">Publicar</button>');
   setTimeout(comSegRender,10);
 }
 function comSegRender(){ var t=(document.getElementById("cm-segtipo")||{}).value||"todos"; var box=document.getElementById("cm-segbox"); if(!box)return;
@@ -11110,13 +11110,48 @@ function comPublicarExistente(id){ var c=null; try{c=(window.__CM.rh||[]).find(f
 function comEncerrar(id){ SB.from("comunicados").update({status:"encerrado",atualizado_em:new Date().toISOString()}).eq("id",Number(id)).then(function(r){ if(r&&r.error){toast("Falha.");return;} toast("Comunicado encerrado."); window.__CM.rh=null; comCarregarRH(true); render(); }); }
 function comExcluir(id){ SB.from("comunicados").delete().eq("id",Number(id)).then(function(r){ if(r&&r.error){toast("N\u00e3o foi poss\u00edvel excluir.");return;} toast("Comunicado exclu\u00eddo."); window.__CM.rh=null;window.__CM.cont=null; comCarregarRH(true); render(); }); }
 
+/* ----- pré-visualização (antes de publicar) ----- */
+function comPreview(){
+  var d=comColeta();
+  if(!d.titulo){ toast("Informe o t\u00edtulo para pr\u00e9-visualizar."); return; }
+  var ids=comResolve(d.segmentacao);
+  var nomes=[]; var inp=document.getElementById("cm-file"); if(inp&&inp.files){ for(var i=0;i<inp.files.length;i++)nomes.push(inp.files[i].name); }
+  try{ var cur=(window.__CM.rh||[]).find(function(x){return String(x.id)===String(d.id);}); if(cur&&cur.anexos)cur.anexos.forEach(function(a){nomes.push(a.nome);}); }catch(e){}
+  var anexHtml=nomes.length?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">'+nomes.map(function(n){return '<span class="btn btn-sm" style="pointer-events:none;opacity:.85">Baixar: '+esc(n)+'</span>';}).join(" ")+'</div>':'';
+  var flags=[]; if(d.leitura_obrigatoria)flags.push("Leitura obrigat\u00f3ria"); if(d.bloqueia_tela)flags.push("Trava a entrada do app");
+  var corpo=(d.corpo||"").trim()?comCorpoHTML(d.corpo):'<span class="muted">(sem mensagem)</span>';
+  var ov=document.getElementById("com-prev"); if(ov)ov.remove();
+  ov=document.createElement("div"); ov.id="com-prev";
+  ov.setAttribute("style","position:fixed;inset:0;z-index:100000;background:rgba(10,20,16,.72);display:flex;align-items:center;justify-content:center;padding:18px");
+  ov.innerHTML='<div style="background:var(--surface,#fff);color:var(--ink,#17201c);max-width:560px;width:100%;max-height:88vh;overflow:auto;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.3)">'
+    +'<div style="background:var(--surface-2,#f6f9f7);border-bottom:1px solid var(--line);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px">'
+      +'<span style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800">Pr\u00e9-visualiza\u00e7\u00e3o \u00b7 como o colaborador v\u00ea</span>'
+      +'<button type="button" class="btn btn-sm" data-comprevfechar="1">Voltar a editar</button>'
+    +'</div>'
+    +'<div style="padding:22px 24px">'
+      +(d.leitura_obrigatoria?'<div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-ink,#075E36);font-weight:700;margin-bottom:2px">Leitura obrigat\u00f3ria</div>':'')
+      +'<h2 style="margin:2px 0 2px">'+esc(d.titulo)+'</h2>'
+      +'<div class="small muted" style="margin-bottom:12px">'+esc(d.categoria||"")+' \u00b7 agora</div>'
+      +'<div style="line-height:1.6">'+corpo+'</div>'+anexHtml
+    +'</div>'
+    +'<div style="border-top:1px solid var(--line);padding:14px 18px;background:var(--surface-2,#f6f9f7)">'
+      +'<div class="small muted" style="margin-bottom:10px">Destinat\u00e1rios: <b>'+comSegTxt(d.segmentacao)+'</b> \u00b7 '+ids.length+' pessoa(s)'+(flags.length?' \u00b7 '+flags.join(" \u00b7 "):'')+'</div>'
+      +'<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-comprevfechar="1">Voltar</button><button type="button" class="btn btn-primary" data-comprevpublicar="1">Publicar agora</button></div>'
+    +'</div></div>';
+  document.body.appendChild(ov);
+}
+function comPrevFechar(){ var ov=document.getElementById("com-prev"); if(ov)ov.remove(); }
+
 /* R.comunicados */
 R.comunicados=function(){ try{ return (ROLE==="rh")?comAdminView():comColabView(); }catch(e){ return '<div class="card empty">Comunicados indispon\u00edvel.</div>'; } };
 
 document.addEventListener("change",function(ev){ var t=ev.target; if(t&&t.id==="cm-segtipo")comSegRender(); });
 document.addEventListener("click",function(ev){
-  var t=ev.target&&ev.target.closest&&ev.target.closest("[data-comabrir],[data-comconfirmar],[data-combaixar],[data-comgateok],[data-comnovo],[data-comsalvar],[data-comeditar],[data-compublicar],[data-comrel],[data-comencerrar],[data-comexcluir],[data-comexport]");
+  var t=ev.target&&ev.target.closest&&ev.target.closest("[data-comabrir],[data-comconfirmar],[data-combaixar],[data-comgateok],[data-comnovo],[data-comsalvar],[data-compreview],[data-comprevfechar],[data-comprevpublicar],[data-comeditar],[data-compublicar],[data-comrel],[data-comencerrar],[data-comexcluir],[data-comexport]");
   if(!t)return;
+  if(t.hasAttribute("data-compreview")){ comPreview(); return; }
+  if(t.hasAttribute("data-comprevfechar")){ comPrevFechar(); return; }
+  if(t.hasAttribute("data-comprevpublicar")){ comPrevFechar(); comSalvar("publicar"); return; }
   if(t.hasAttribute("data-comabrir")){ comAbrir(t.getAttribute("data-comabrir")); return; }
   if(t.hasAttribute("data-comconfirmar")){ comMarcarLido(t.getAttribute("data-comconfirmar"),false); return; }
   if(t.hasAttribute("data-combaixar")){ comBaixarAnexo(t.getAttribute("data-combaixar")); return; }
