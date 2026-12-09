@@ -10374,15 +10374,54 @@ function dpAgir(id,acao){
     var ped=r.data;
     if(ped&&ped.status==="aprovado"){ toast("Despesa aprovada para reembolso."); try{ if(typeof pushNotificar==="function"&&ped.solicitante)pushNotificar({colaboradores:[ped.solicitante],title:"Despesa aprovada",body:"Seu reembolso de "+dpVal(ped.dados&&ped.dados.valor)+" foi aprovado."}); }catch(e){} }
     else { toast(acao==="aprovar"?"Aprovada. Segue para a pr\u00f3xima etapa.":acao==="devolver"?"Devolvida ao colaborador.":"Recusada."); }
-    window.__DP2.ap=null;window.__DP2.min=null;dpCarregarAprov(true);render();
+    window.__DP2.ap=null;window.__DP2.min=null;window.__DP2.sel=null;dpCarregarAprov(true);render();
   },function(e){toast("Falha na a\u00e7\u00e3o.");});
 }
 
-/* R.despesas (novo) */
+/* R.despesas (novo) \u2014 lista estilo Chamados + tela de detalhe */
 R.despesas=function(){ try{
-  if(ROLE==="colaborador") return dpColabView();
-  return dpColabView()+dpAprovSec();
+  if(window.__DP2.sel) return dpDetalhe(window.__DP2.sel);
+  return dpLista();
 }catch(e){ return '<div class="card empty">Despesas indispon\u00edvel.</div>'; } };
+function dpLista(){
+  var ehRH=(ROLE==="rh");
+  dpCarregarMinhas(); if(ehRH){ dpCarregarAprov(); dpCarregarFluxo(); }
+  var acoes=(ehRH?'<button class="btn btn-sm" data-dpteste="1">+ Criar despesa de teste</button>':'<button class="btn btn-primary" data-dpsolic="1">Lan\u00e7ar despesa</button>');
+  var head=header(ehRH?"Financeiro":"Meu espa\u00e7o","Despesas",acoes);
+  var list=ehRH?window.__DP2.ap:window.__DP2.min;
+  if(list===null||list===undefined) return head+'<div class="card empty">Carregando\u2026</div>';
+  var chip=ehRH?'<span class="chip '+(dpLiberado()?'c-ok':'c-mute')+'" style="margin-left:auto">'+(dpLiberado()?'Liberado aos colaboradores':'Em teste (oculto)')+'</span>':'';
+  var sub=ehRH?'Reembolsos aguardando an\u00e1lise. A aprova\u00e7\u00e3o n\u00e3o realiza o pagamento.':'Seus pedidos de reembolso. Clique para ver os detalhes.';
+  var topo='<div class="card-head"><div><h2>'+(ehRH?'Despesas para aprova\u00e7\u00e3o':'Minhas despesas')+'</h2><p>'+sub+'</p></div>'+chip+'</div>';
+  if(!list.length) return head+'<div class="card">'+topo+'<div class="empty" style="padding:22px 16px">'+(ehRH?'Nenhuma despesa pendente.':'Voc\u00ea ainda n\u00e3o lan\u00e7ou despesas. Clique em <b>Lan\u00e7ar despesa</b>.')+'</div></div>';
+  var rows=list.map(function(p){ var d=p.dados||{};
+    var nome=dpNome(p); var proto=d.protocolo||("#"+p.id); var numCurto=d.protocolo?String(d.protocolo).split("_").pop():("#"+p.id);
+    var meta=esc(proto)+' \u00b7 '+esc(d.categoria||"")+' \u00b7 '+dpFmt(d.data)+(d.rateio&&d.rateio.length?' \u00b7 '+dpRatTxt(d.rateio):'');
+    var dir=ehRH?(dpComps(d).length?dpComps(d).length+' anexo(s)':'<span style="color:var(--bad,#b23)">sem anexo</span>'):dpEtapaTxt(p);
+    var act=(ehRH&&p.status==="em_aprovacao");
+    return '<div class="sl-row" data-dpcard="'+p.id+'"><div class="sl-dot'+(act?'':' read')+'"></div><div class="sl-n">'+esc(numCurto)+'</div><div class="sl-main"><div class="sl-as">'+dpVal(d.valor)+' \u2014 '+esc(nome)+'</div><div class="sl-sub">'+meta+'</div></div><div class="sl-right">'+dpStatusChip(p)+'<div class="sl-prz">'+dir+'</div></div><div class="sl-go">\u203a</div></div>';
+  }).join("");
+  return head+'<div class="card">'+topo+rows+'</div>';
+}
+function dpDetalhe(id){
+  var ehRH=(ROLE==="rh");
+  var p=(window.__DP2.ap||[]).concat(window.__DP2.min||[]).find(function(x){return String(x.id)===String(id);});
+  var voltar='<button class="btn" data-dpvoltar="1">\u2190 Voltar</button>';
+  if(!p){ dpCarregarMinhas(true); if(ehRH)dpCarregarAprov(true); return header("Despesas","Despesa",voltar)+'<div class="card empty">Carregando\u2026</div>'; }
+  var d=p.dados||{};
+  var head=header("Despesas",(d.protocolo||("Despesa #"+id)),voltar);
+  var cps=dpComps(d);
+  var compHTML=cps.length?('<div style="display:flex;gap:8px;flex-wrap:wrap">'+cps.map(function(x,i){return '<button class="btn btn-sm" data-dpcomp="'+esc(x.caminho)+'">Ver '+(x.nome?esc(x.nome):("comprovante "+(i+1)))+'</button>';}).join("")+'</div>'):'<p class="small muted" style="margin:0;color:var(--bad,#b23)">Nenhum comprovante anexado.</p>';
+  var anexar=ehRH?'<div style="margin-top:8px"><button class="btn btn-sm" data-dpanexar="'+p.id+'">+ Anexar comprovante</button></div>':'';
+  var rateioHTML=(d.rateio&&d.rateio.length)?('<table style="width:100%;border-collapse:collapse"><tbody>'+d.rateio.map(function(x){return '<tr><td style="padding:3px 0;border-top:1px solid var(--line)">'+esc(x.nome)+'</td><td class="r" style="padding:3px 0;border-top:1px solid var(--line)"><b>'+(Math.round(x.pct*100)/100)+'%</b></td></tr>';}).join("")+'</tbody></table>'):'<span class="small muted">Sem rateio informado.</span>';
+  var kv=[["N\u00famero",esc(d.protocolo||("#"+id))],["Valor",dpVal(d.valor)],["Colaborador",esc(dpNome(p))],["Categoria",esc(d.categoria||"")],["Data",dpFmt(d.data)],["Descri\u00e7\u00e3o",esc(d.desc||"")],["Situa\u00e7\u00e3o",dpStatusChip(p)+' '+dpEtapaTxt(p)]];
+  var kvHTML='<div class="kv">'+kv.filter(function(x){return x[1];}).map(function(x){return '<div><span>'+x[0]+'</span><b style="white-space:normal">'+x[1]+'</b></div>';}).join("")+'</div>';
+  var acoes=(ehRH&&p.status==="em_aprovacao")?'<div class="tabs-inline" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><button class="btn btn-primary" data-dpaprovar="'+p.id+'">Aprovar</button><button class="btn" data-dpdevolver="'+p.id+'">Devolver</button><button class="btn btn-ghost" data-dpreprovar="'+p.id+'" style="color:var(--bad,#b23)">Recusar</button></div>':'';
+  return head+'<div class="card">'+kvHTML
+    +'<div style="margin-top:18px"><h3 style="margin:0 0 6px;font-size:1rem">Rateio por centro de custo</h3>'+rateioHTML+'</div>'
+    +'<div style="margin-top:18px"><h3 style="margin:0 0 6px;font-size:1rem">Comprovantes</h3>'+compHTML+anexar+'</div>'
+    +acoes+'</div>';
+}
 
 /* teste (RH) */
 function dpTesteCriar(){
@@ -10404,8 +10443,10 @@ function dpTesteCriar(){
 }
 
 document.addEventListener("click",function(ev){
-  var t=ev.target&&ev.target.closest&&ev.target.closest("[data-dpsolic],[data-dpenviar],[data-dpcancel],[data-dpaprovar],[data-dpreprovar],[data-dpdevolver],[data-dpteste],[data-dptenv],[data-dpcomp],[data-dpanexar],[data-dpanxenv]");
+  var t=ev.target&&ev.target.closest&&ev.target.closest("[data-dpsolic],[data-dpenviar],[data-dpcancel],[data-dpaprovar],[data-dpreprovar],[data-dpdevolver],[data-dpteste],[data-dptenv],[data-dpcomp],[data-dpanexar],[data-dpanxenv],[data-dpcard],[data-dpvoltar]");
   if(!t)return;
+  if(t.hasAttribute("data-dpcard")){ window.__DP2.sel=t.getAttribute("data-dpcard"); render(); return; }
+  if(t.hasAttribute("data-dpvoltar")){ window.__DP2.sel=null; render(); return; }
   if(t.hasAttribute("data-dpsolic")){ dpSolicitarModal(); return; }
   if(t.hasAttribute("data-dpenviar")){ dpEnviar(); return; }
   if(t.hasAttribute("data-dpcancel")){ dpAgir(Number(t.getAttribute("data-dpcancel")),"cancelar"); return; }
