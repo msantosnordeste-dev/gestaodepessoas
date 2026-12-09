@@ -10233,10 +10233,26 @@ function dpColabView(){
 /* ---- centro de custo + rateio + numero de controle ---- */
 function dpCCativos(){ try{ return (ST.centrosCusto||[]).filter(function(c){return c&&c.ativo!==false;}).slice().sort(function(a,b){return String(a.codigo||a.nome||"").localeCompare(String(b.codigo||b.nome||""),undefined,{numeric:true});}); }catch(e){ return []; } }
 function dpCCopts(sel){ return '<option value="">Centro de custo…</option>'+dpCCativos().map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===sel?' selected':'')+'>'+esc(c.nome)+'</option>';}).join(""); }
-function dpRatRowHTML(sel,pct){ return '<div class="dp-rat-row" style="display:flex;gap:8px;margin-bottom:6px"><select class="input dp-rat-cc" style="flex:1;min-width:0">'+dpCCopts(sel)+'</select><input class="input dp-rat-pct" type="number" min="0" max="100" step="0.01" value="'+(pct!=null&&pct!==""?pct:"")+'" placeholder="%" style="width:84px"><button type="button" class="btn btn-sm btn-ghost dp-rat-del" title="Remover">×</button></div>'; }
-function dpRatUI(rows){ rows=(rows&&rows.length)?rows:[{cc:"",pct:100}]; return '<div style="grid-column:1/-1"><label style="display:block;margin-bottom:4px">Centro de custo e rateio (%)</label><div id="dp-rat">'+rows.map(function(r){return dpRatRowHTML(r.cc,r.pct);}).join("")+'</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px"><button type="button" class="btn btn-sm" data-dpratadd="1">+ Centro de custo</button><span class="small muted">Soma: <b id="dp-rat-soma">0</b>%</span></div></div>'; }
-function dpRatSoma(){ var s=0; var ps=document.querySelectorAll("#dp-rat .dp-rat-pct"); for(var i=0;i<ps.length;i++){ s+=parseFloat(ps[i].value)||0; } var el=document.getElementById("dp-rat-soma"); if(el){ el.textContent=String(Math.round(s*100)/100); el.style.color=(Math.abs(s-100)<0.01)?"var(--brand-ink,#075E36)":"var(--bad,#b23)"; } return s; }
-function dpRatColeta(){ var out=[]; var rows=document.querySelectorAll("#dp-rat .dp-rat-row"); for(var i=0;i<rows.length;i++){ var cc=((rows[i].querySelector(".dp-rat-cc")||{}).value)||""; var pct=parseFloat((rows[i].querySelector(".dp-rat-pct")||{}).value)||0; if(cc&&pct>0){ var c=dpCCativos().find(function(x){return x.id===cc;})||{}; out.push({cc:cc,nome:c.nome||"",pct:Math.round(pct*100)/100}); } } return out; }
+function dpRatTotal(){ var v=parseFloat((document.getElementById("dp-valor")||{}).value)||0; return Math.round(v*100)/100; }
+function dpRatModo(){ var b=document.getElementById("dp-rat"); return (b&&b.getAttribute("data-modo"))||"pct"; }
+function dpRatRowHTML(sel,amt){ return '<div class="dp-rat-row" style="display:flex;gap:8px;margin-bottom:6px"><select class="input dp-rat-cc" style="flex:1;min-width:0">'+dpCCopts(sel)+'</select><input class="input dp-rat-amt" type="number" min="0" step="0.01" value="'+(amt!=null&&amt!==""?amt:"")+'" placeholder="qtd" style="width:96px"><button type="button" class="btn btn-sm btn-ghost dp-rat-del" title="Remover">×</button></div>'; }
+function dpRatUI(rows,modo){ modo=modo||"pct"; rows=(rows&&rows.length)?rows:[{cc:"",amt:100}];
+  function tb(m,l){ var on=(modo===m); return '<button type="button" data-dpratmodo="'+m+'" style="padding:4px 12px;border:0;font:inherit;font-size:12px;font-weight:600;cursor:pointer;background:'+(on?'var(--brand)':'transparent')+';color:'+(on?'#fff':'var(--muted)')+'">'+l+'</button>'; }
+  var tog='<span style="display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden">'+tb("pct","%")+tb("valor","R$")+'</span>';
+  return '<div style="grid-column:1/-1"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:5px"><label style="margin:0">Centro de custo e rateio</label>'+tog+'</div><div id="dp-rat" data-modo="'+modo+'">'+rows.map(function(r){return dpRatRowHTML(r.cc,r.amt);}).join("")+'</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px"><button type="button" class="btn btn-sm" data-dpratadd="1">+ Centro de custo</button><span class="small muted" id="dp-rat-soma">Soma: 0</span></div></div>'; }
+function dpRatSoma(){ var modo=dpRatModo(),tot=dpRatTotal(),s=0; var ps=document.querySelectorAll("#dp-rat .dp-rat-amt"); for(var i=0;i<ps.length;i++){ s+=parseFloat(ps[i].value)||0; } s=Math.round(s*100)/100;
+  var el=document.getElementById("dp-rat-soma"); if(el){ var ok,txt; if(modo==="pct"){ ok=Math.abs(s-100)<0.01; txt="Soma: "+s+"% (fechar em 100%)"; } else { ok=tot>0&&Math.abs(s-tot)<0.01; txt="Soma: "+brl(s)+(tot>0?(" / "+brl(tot)):" (informe o valor)"); } el.textContent=txt; el.style.color=ok?"var(--brand-ink,#075E36)":"var(--bad,#b23)"; } return s; }
+function dpRatColeta(){ var modo=dpRatModo(),tot=dpRatTotal(),out=[]; var rows=document.querySelectorAll("#dp-rat .dp-rat-row");
+  for(var i=0;i<rows.length;i++){ var cc=((rows[i].querySelector(".dp-rat-cc")||{}).value)||""; var amt=parseFloat((rows[i].querySelector(".dp-rat-amt")||{}).value)||0; if(cc&&amt>0){ var c=dpCCativos().find(function(x){return x.id===cc;})||{}; var pct,val; if(modo==="pct"){ pct=amt; val=tot>0?Math.round(tot*pct)/100:0; } else { val=amt; pct=tot>0?Math.round(amt/tot*10000)/100:0; } out.push({cc:cc,nome:c.nome||"",pct:Math.round(pct*100)/100,valor:Math.round(val*100)/100}); } } return out; }
+function dpRatValido(rateio){ var modo=dpRatModo(),tot=dpRatTotal();
+  if(!rateio.length)return {ok:false,msg:"Informe ao menos um centro de custo para o rateio."};
+  if(modo==="valor"){ if(!(tot>0))return {ok:false,msg:"Informe o valor da despesa para ratear por R$."}; var sv=rateio.reduce(function(a,b){return a+(b.valor||0);},0); if(Math.abs(sv-tot)>0.01)return {ok:false,msg:"O rateio por valor deve fechar em "+brl(tot)+". Está em "+brl(sv)+"."}; }
+  else { var sp=rateio.reduce(function(a,b){return a+(b.pct||0);},0); if(Math.abs(sp-100)>0.01)return {ok:false,msg:"O rateio deve fechar em 100%. Está em "+(Math.round(sp*100)/100)+"%."}; }
+  return {ok:true}; }
+document.addEventListener("click",function(ev){ var tm=ev.target&&ev.target.closest&&ev.target.closest("[data-dpratmodo]"); if(!tm)return;
+  var box=document.getElementById("dp-rat"); if(!box)return; var novo=tm.getAttribute("data-dpratmodo"),atual=box.getAttribute("data-modo")||"pct"; var tot=dpRatTotal();
+  if(novo!==atual){ var amts=box.querySelectorAll(".dp-rat-amt"); for(var i=0;i<amts.length;i++){ var v=parseFloat(amts[i].value); if(!(v>0))continue; if(novo==="valor"&&tot>0)amts[i].value=(Math.round(tot*v)/100).toFixed(2); else if(novo==="pct"&&tot>0)amts[i].value=Math.round(v/tot*10000)/100; } box.setAttribute("data-modo",novo); }
+  var btns=document.querySelectorAll("[data-dpratmodo]"); for(var j=0;j<btns.length;j++){ var on=btns[j].getAttribute("data-dpratmodo")===novo; btns[j].style.background=on?"var(--brand)":"transparent"; btns[j].style.color=on?"#fff":"var(--muted)"; } dpRatSoma(); });
 function dpRatTxt(r){ if(!r||!r.length)return ""; return r.map(function(x){return esc(x.nome)+" "+(Math.round(x.pct*100)/100)+"%";}).join(" · "); }
 async function dpProximoProtocolo(){ try{ var r=await SB.from("aprovacao_pedidos").select("id",{count:"exact",head:true}).eq("fluxo","despesa"); var n=((r&&typeof r.count==="number")?r.count:0)+1; return "RB_"+String(n).padStart(4,"0"); }catch(e){ return "RB_"+String(Date.now()).slice(-4); } }
 document.addEventListener("click",function(ev){
@@ -10303,7 +10319,7 @@ function dpEditarModal(id){
   var p=(window.__DP2.ap||[]).concat(window.__DP2.min||[]).find(function(x){return String(x.id)===String(id);}); if(!p){toast("Despesa não encontrada.");return;}
   var d=p.dados||{};
   var cats=DESP_CATS.map(function(t){return '<option'+(d.categoria===t?' selected':'')+'>'+esc(t)+'</option>';}).join("");
-  var ratRows=(d.rateio&&d.rateio.length)?d.rateio.map(function(x){return {cc:x.cc,pct:x.pct};}):[{cc:"",pct:100}];
+  var ratRows=(d.rateio&&d.rateio.length)?d.rateio.map(function(x){return {cc:x.cc,amt:x.pct};}):[{cc:"",amt:100}];
   modal("Editar lançamento · "+(d.protocolo||("#"+id)),
     '<div class="form-grid">'
     +'<label>Data<input class="input" type="date" id="dp-data" value="'+esc(String(d.data||"").slice(0,10))+'"></label>'
@@ -10324,9 +10340,7 @@ async function dpEditarSalvar(){
   var desc=((document.getElementById("dp-desc")||{}).value||"").trim();
   var rateio=dpRatColeta();
   if(!(valor>0)){toast("Informe um valor maior que zero.");return;}
-  if(!rateio.length){toast("Informe ao menos um centro de custo para o rateio.");return;}
-  var _rs=rateio.reduce(function(a,b){return a+b.pct;},0);
-  if(Math.abs(_rs-100)>0.01){toast("O rateio deve somar 100%. Está em "+(Math.round(_rs*100)/100)+"%.");return;}
+  var _rv=dpRatValido(rateio); if(!_rv.ok){ toast(_rv.msg); return; }
   var nd=Object.assign({},p.dados||{},{data:data,categoria:cat,valor:valor,desc:desc,rateio:rateio});
   var r=await SB.from("aprovacao_pedidos").update({dados:nd,atualizado_em:new Date().toISOString()}).eq("id",id);
   if(r&&r.error){toast("Não foi possível salvar: "+(r.error.message||""));return;}
@@ -10342,9 +10356,7 @@ async function dpEnviar(){
   if(!data){toast("Informe a data.");return;}
   if(!(valor>0)){toast("Informe um valor maior que zero.");return;}
   var rateio=dpRatColeta();
-  if(!rateio.length){toast("Informe ao menos um centro de custo para o rateio.");return;}
-  var _rs=rateio.reduce(function(a,b){return a+b.pct;},0);
-  if(Math.abs(_rs-100)>0.01){toast("O rateio dos centros de custo deve somar 100%. Está em "+(Math.round(_rs*100)/100)+"%.");return;}
+  var _rv=dpRatValido(rateio); if(!_rv.ok){ toast(_rv.msg); return; }
   var protocolo=await dpProximoProtocolo();
   var comps=null; try{ comps=await dpUpload(colabId); }catch(e){ comps=null; }
   if(document.getElementById("dp-file")&&document.getElementById("dp-file").files.length&&(!comps||!comps.length)){ /* upload falhou */ return; }
@@ -10446,7 +10458,7 @@ function dpDetalhe(id){
   var cps=dpComps(d);
   var compHTML=cps.length?('<div style="display:flex;gap:8px;flex-wrap:wrap">'+cps.map(function(x,i){return '<button class="btn btn-sm" data-dpcomp="'+esc(x.caminho)+'">Ver '+(x.nome?esc(x.nome):("comprovante "+(i+1)))+'</button>';}).join("")+'</div>'):'<p class="small muted" style="margin:0;color:var(--bad,#b23)">Nenhum comprovante anexado.</p>';
   var anexar=ehRH?'<div style="margin-top:8px"><button class="btn btn-sm" data-dpanexar="'+p.id+'">+ Anexar comprovante</button></div>':'';
-  var rateioHTML=(d.rateio&&d.rateio.length)?('<table style="width:100%;border-collapse:collapse"><tbody>'+d.rateio.map(function(x){return '<tr><td style="padding:3px 0;border-top:1px solid var(--line)">'+esc(x.nome)+'</td><td class="r" style="padding:3px 0;border-top:1px solid var(--line)"><b>'+(Math.round(x.pct*100)/100)+'%</b></td></tr>';}).join("")+'</tbody></table>'):'<span class="small muted">Sem rateio informado.</span>';
+  var rateioHTML=(d.rateio&&d.rateio.length)?('<table style="width:100%;border-collapse:collapse"><tbody>'+d.rateio.map(function(x){ var vv=(x.valor!=null)?x.valor:((Number(d.valor)||0)*(x.pct||0)/100); return '<tr><td style="padding:3px 0;border-top:1px solid var(--line)">'+esc(x.nome)+'</td><td class="r" style="padding:3px 0;border-top:1px solid var(--line)">'+(Math.round((x.pct||0)*100)/100)+'%</td><td class="r" style="padding:3px 0;border-top:1px solid var(--line)"><b>'+dpVal(vv)+'</b></td></tr>';}).join("")+'</tbody></table>'):'<span class="small muted">Sem rateio informado.</span>';
   var kv=[["N\u00famero",esc(d.protocolo||("#"+id))],["Valor",dpVal(d.valor)],["Colaborador",esc(dpNome(p))],["Categoria",esc(d.categoria||"")],["Data",dpFmt(d.data)],["Descri\u00e7\u00e3o",esc(d.desc||"")],["Situa\u00e7\u00e3o",dpStatusChip(p)+' '+dpEtapaTxt(p)]];
   var kvHTML='<div class="kv">'+kv.filter(function(x){return x[1];}).map(function(x){return '<div><span>'+x[0]+'</span><b style="white-space:normal">'+x[1]+'</b></div>';}).join("")+'</div>';
   var acoes=((ROLE==="rh"||ROLE==="gerente")&&p.status==="em_aprovacao")?'<div class="tabs-inline" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><button class="btn btn-primary" data-dpaprovar="'+p.id+'">Aprovar</button><button class="btn" data-dpdevolver="'+p.id+'">Devolver</button><button class="btn btn-ghost" data-dpreprovar="'+p.id+'" style="color:var(--bad,#b23)">Recusar</button></div>':'';
