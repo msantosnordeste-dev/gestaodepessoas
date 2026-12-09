@@ -10528,21 +10528,25 @@ R.despesas=function(){ try{
 function dpLista(){
   var ehRH=(ROLE==="rh"); var ehAprov=(ROLE==="rh"||ROLE==="gerente");
   dpCarregarMinhas(); if(ehAprov){ dpCarregarAprov(); dpCarregarFluxo(); }
-  var acoes=(ehRH?'<button class="btn btn-sm btn-primary" data-dpabrir="1">+ Abrir despesa</button>':(ehAprov?'':'<button class="btn btn-primary" data-dpabrir="1">+ Abrir despesa</button>'));
-  var head=header(ehRH?"Financeiro":(ehAprov?"Gest\u00e3o":"Meu espa\u00e7o"),"Despesas",acoes);
-  var list=ehAprov?window.__DP2.ap:window.__DP2.min;
-  if(list===null||list===undefined) return head+'<div class="card empty">Carregando\u2026</div>';
+  var acoes='<button class="btn '+(ehRH?'btn-sm btn-primary':'btn-primary')+'" data-dpabrir="1">+ Abrir despesa</button>';
+  var head=header(ehRH?"Financeiro":(ehAprov?"Gestão":"Meu espaço"),"Despesas",acoes);
+  function rowHTML(p){ var d=p.dados||{}; var nome=dpNome(p); var numCurto=d.protocolo?String(d.protocolo).split("_").pop():("#"+p.id);
+    var cps=dpComps(d); var nc=cps.length; var tv=nc?dpRecalc(cps).valor:(Number(d.valor)||0);
+    var meta=(nc?nc+' comprovante(s)':'sem comprovantes')+' · '+dpFmt(d.data);
+    var act=(p.status==="em_aprovacao")||(p.status==="rascunho"&&d.devolucao);
+    return '<div class="sl-row" data-dpcard="'+p.id+'"><div class="sl-dot'+(act?'':' read')+'"></div><div class="sl-n">'+esc(numCurto)+'</div><div class="sl-main"><div class="sl-as">'+dpVal(tv)+' — '+esc(nome)+'</div><div class="sl-sub">'+meta+'</div></div><div class="sl-right">'+dpStatusChip(p)+'<div class="sl-prz">'+dpEtapaTxt(p)+'</div></div><div class="sl-go">›</div></div>';
+  }
+  function cardSec(titulo,sub,extra,lista,vazio){
+    var topo='<div class="card-head"><div><h2>'+titulo+'</h2><p>'+sub+'</p></div>'+(extra||'')+'</div>';
+    if(lista===null||lista===undefined) return '<div class="card">'+topo+'<div class="empty" style="padding:22px 16px">Carregando…</div></div>';
+    if(!lista.length) return '<div class="card">'+topo+'<div class="empty" style="padding:22px 16px">'+vazio+'</div></div>';
+    return '<div class="card">'+topo+lista.map(rowHTML).join("")+'</div>';
+  }
   var chip=ehRH?('<span style="margin-left:auto;display:inline-flex;gap:8px;align-items:center"><span class="chip '+(dpLiberado()?'c-ok':'c-mute')+'">'+(dpLiberado()?'Liberado aos colaboradores':'Em teste (oculto)')+'</span><button class="btn btn-sm '+(dpLiberado()?'':'btn-primary')+'" data-dpflowtoggle="1">'+(dpLiberado()?'Suspender':'Liberar aos colaboradores')+'</button></span>'):'';
-  var sub=ehAprov?'Reembolsos aguardando an\u00e1lise. A aprova\u00e7\u00e3o n\u00e3o realiza o pagamento.':'Seus pedidos de reembolso. Abra para lan\u00e7ar os comprovantes e acompanhar.';
-  var topo='<div class="card-head"><div><h2>'+(ehAprov?'Despesas para aprova\u00e7\u00e3o':'Minhas despesas')+'</h2><p>'+sub+'</p></div>'+chip+'</div>';
-  if(!list.length) return head+'<div class="card">'+topo+'<div class="empty" style="padding:22px 16px">'+(ehAprov?'Nenhuma despesa pendente.':'Voc\u00ea ainda n\u00e3o abriu despesas. Clique em <b>Nova despesa</b> para come\u00e7ar a lan\u00e7ar os comprovantes da viagem.')+'</div></div>';
-  var rows=list.map(function(p){ var d=p.dados||{};
-    var nome=dpNome(p); var numCurto=d.protocolo?String(d.protocolo).split("_").pop():("#"+p.id);
-    var nc=dpComps(d).length; var meta=(nc?nc+' comprovante(s)':'sem comprovantes')+' \u00b7 '+dpFmt(d.data);
-    var act=(ehAprov&&p.status==="em_aprovacao");
-    return '<div class="sl-row" data-dpcard="'+p.id+'"><div class="sl-dot'+(act?'':' read')+'"></div><div class="sl-n">'+esc(numCurto)+'</div><div class="sl-main"><div class="sl-as">'+dpVal(d.valor)+' \u2014 '+esc(nome)+'</div><div class="sl-sub">'+meta+'</div></div><div class="sl-right">'+dpStatusChip(p)+'<div class="sl-prz">'+dpEtapaTxt(p)+'</div></div><div class="sl-go">\u203a</div></div>';
-  }).join("");
-  return head+'<div class="card">'+topo+rows+'</div>';
+  var out=head;
+  if(ehAprov){ out+=cardSec('Despesas para aprovação','Reembolsos aguardando análise. A aprovação não realiza o pagamento.',chip,window.__DP2.ap,'Nenhuma despesa pendente.'); }
+  out+=cardSec('Minhas despesas','Seus pedidos de reembolso. Abra para lançar os comprovantes e acompanhar.',(ehAprov?'':chip),window.__DP2.min,'Você ainda não abriu despesas. Clique em <b>+ Abrir despesa</b> para começar.');
+  return out;
 }
 function dpDetalhe(id){
   var ehRH=(ROLE==="rh"); var ehAprov=(ROLE==="rh"||ROLE==="gerente");
