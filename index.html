@@ -10277,6 +10277,28 @@ async function dpUpload(colabId){
   }
   return out;
 }
+function dpAnexarModal(id){
+  var p=(window.__DP2.ap||[]).find(function(x){return String(x.id)===String(id);}); if(!p){toast("Despesa não encontrada.");return;}
+  var pr=(p.dados&&p.dados.protocolo)?p.dados.protocolo:("#"+id);
+  modal("Anexar comprovantes · "+pr,
+    '<div class="form-grid"><label>Comprovantes (PDF, JPG ou PNG — pode vários)<input class="input" type="file" id="dp-file" accept="application/pdf,image/jpeg,image/png" multiple></label></div>'
+    +'<input type="hidden" id="dp-anx-id" value="'+esc(String(id))+'"><input type="hidden" id="dp-anx-colab" value="'+esc(p.solicitante||"")+'">'
+    +'<p class="small muted">Os arquivos são anexados a esta despesa. Dá para anexar vários de uma vez.</p>',
+    '<button class="btn" data-close="1">Cancelar</button><button class="btn btn-primary" data-dpanxenv="1">Anexar</button>');
+}
+async function dpAnexarEnviar(){
+  var id=(document.getElementById("dp-anx-id")||{}).value; var colab=(document.getElementById("dp-anx-colab")||{}).value;
+  var inp=document.getElementById("dp-file"); if(!inp||!inp.files||!inp.files.length){ toast("Selecione ao menos um arquivo."); return; }
+  var novos=null; try{ novos=await dpUpload(colab); }catch(e){ novos=null; }
+  if(!novos||!novos.length){ return; }
+  var p=(window.__DP2.ap||[]).find(function(x){return String(x.id)===String(id);}); var d=(p&&p.dados)?p.dados:{};
+  var todos=dpComps(d).slice().concat(novos);
+  var nd=Object.assign({},d,{comprovantes:todos,comprovante:(todos[0]||null)}); if(nd.recibos_pendentes)delete nd.recibos_pendentes;
+  var r=await SB.from("aprovacao_pedidos").update({dados:nd,atualizado_em:new Date().toISOString()}).eq("id",id);
+  if(r&&r.error){ toast("Não foi possível anexar: "+(r.error.message||"")); return; }
+  toast(novos.length+" comprovante(s) anexado(s)."); closeModal&&closeModal();
+  window.__DP2.ap=null; dpCarregarAprov(true); render();
+}
 async function dpEnviar(){
   var data=(document.getElementById("dp-data")||{}).value;
   var cat=(document.getElementById("dp-cat")||{}).value||DESP_CATS[0];
@@ -10326,6 +10348,7 @@ function dpAprovSec(){
   var rows=list.map(function(p){var d=p.dados||{};var fase=p.etapa_atual===1?"Gerente":"Financeiro";
     var _cps=dpComps(d);
     var comp=_cps.length?(ehRH?' '+_cps.map(function(x,i){return '<button class="btn btn-sm" data-dpcomp="'+esc(x.caminho)+'">Ver '+(_cps.length>1?("comprov. "+(i+1)):"comprovante")+'</button>';}).join(" "):' <span class="small muted">'+_cps.length+' comprovante(s)</span>'):' <span class="small" style="color:var(--bad,#b23)">sem comprovante</span>';
+    if(ehRH)comp+=' <button class="btn btn-sm btn-ghost" data-dpanexar="'+p.id+'">+ Anexar</button>';
     return '<tr><td>'+(d.protocolo?'<span class="small muted">'+esc(d.protocolo)+'</span> ':'')+'<b>'+dpVal(d.valor)+'</b> \u2014 '+esc(dpNome(p))+'<div class="small muted">'+esc(d.categoria||"")+' \u00b7 '+dpFmt(d.data)+(d.desc?' \u00b7 '+esc(d.desc):'')+(d.rateio&&d.rateio.length?' \u00b7 '+dpRatTxt(d.rateio):'')+'</div></td>'
       +'<td><span class="small muted">etapa '+p.etapa_atual+'/2 \u00b7 '+fase+'</span>'+comp+'</td>'
       +'<td class="r" style="white-space:nowrap"><button class="btn btn-sm btn-primary" data-dpaprovar="'+p.id+'">Aprovar</button> '
@@ -10381,7 +10404,7 @@ function dpTesteCriar(){
 }
 
 document.addEventListener("click",function(ev){
-  var t=ev.target&&ev.target.closest&&ev.target.closest("[data-dpsolic],[data-dpenviar],[data-dpcancel],[data-dpaprovar],[data-dpreprovar],[data-dpdevolver],[data-dpteste],[data-dptenv],[data-dpcomp]");
+  var t=ev.target&&ev.target.closest&&ev.target.closest("[data-dpsolic],[data-dpenviar],[data-dpcancel],[data-dpaprovar],[data-dpreprovar],[data-dpdevolver],[data-dpteste],[data-dptenv],[data-dpcomp],[data-dpanexar],[data-dpanxenv]");
   if(!t)return;
   if(t.hasAttribute("data-dpsolic")){ dpSolicitarModal(); return; }
   if(t.hasAttribute("data-dpenviar")){ dpEnviar(); return; }
@@ -10390,6 +10413,8 @@ document.addEventListener("click",function(ev){
   if(t.hasAttribute("data-dpreprovar")){ dpAgir(Number(t.getAttribute("data-dpreprovar")),"reprovar"); return; }
   if(t.hasAttribute("data-dpdevolver")){ dpAgir(Number(t.getAttribute("data-dpdevolver")),"devolver"); return; }
   if(t.hasAttribute("data-dpcomp")){ dpAbrirComprovante(t.getAttribute("data-dpcomp")); return; }
+  if(t.hasAttribute("data-dpanexar")){ dpAnexarModal(t.getAttribute("data-dpanexar")); return; }
+  if(t.hasAttribute("data-dpanxenv")){ dpAnexarEnviar(); return; }
   if(t.hasAttribute("data-dpteste")){ dpTesteCriar(); return; }
   if(t.hasAttribute("data-dptenv")){ var c=(document.getElementById("dp-colab-sel")||{}).value; if(c){var h=document.createElement("input");h.id="dp-colab";h.type="hidden";h.value=c;document.body.appendChild(h);} dpEnviar(); return; }
 });
