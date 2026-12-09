@@ -10204,6 +10204,28 @@ function dpStatusChip(p){
   return '<span class="chip '+m[1]+'">'+m[0]+'</span>';
 }
 function dpEtapaTxt(p){ if(p.status!=="em_aprovacao")return ""; return '<span class="small muted">etapa '+p.etapa_atual+'/2 \u00b7 '+(p.etapa_atual===1?"Gerente":"Financeiro")+'</span>'; }
+function dpDataHora(iso){ try{ return new Date(iso).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}); }catch(e){ return iso||""; } }
+function dpHistLabel(a){ var c=a.comentario||"";
+  if(a.acao==="comentou"&&/^\[DEVOLVIDA\]/.test(c)) return {tit:"Devolvida para ajuste",cor:"var(--bad,#b23)"};
+  var m={enviado:{tit:"Enviada para aprova\u00e7\u00e3o",cor:"var(--brand)"},aprovado:{tit:"Aprovada",cor:"var(--brand-ink,#075E36)"},reprovado:{tit:"Recusada",cor:"var(--bad,#b23)"},devolvido:{tit:"Devolvida para ajuste",cor:"var(--bad,#b23)"},cancelado:{tit:"Cancelada",cor:"var(--muted)"},comentou:{tit:"Coment\u00e1rio",cor:"var(--muted)"}};
+  return m[a.acao]||{tit:a.acao,cor:"var(--muted)"}; }
+function dpHistComent(a){ return (a.comentario||"").replace(/^\[DEVOLVIDA\]\s*/,""); }
+function dpCarregarHist(id,force){ window.__DP2.hist=window.__DP2.hist||{}; window.__DP2._histLoad=window.__DP2._histLoad||{};
+  if(!force&&window.__DP2.hist[id]!==undefined)return; if(window.__DP2._histLoad[id])return;
+  if(typeof SB==="undefined"||!SB){ window.__DP2.hist[id]=[]; return; }
+  window.__DP2._histLoad[id]=true;
+  SB.from("aprovacao_acoes").select("*").eq("pedido_id",id).order("em",{ascending:true}).then(function(r){
+    window.__DP2.hist[id]=(r&&!r.error&&r.data)?r.data:[]; window.__DP2._histLoad[id]=false; if(page==="despesas")render();
+  },function(){ window.__DP2._histLoad[id]=false; window.__DP2.hist[id]=[]; }); }
+function dpTimeline(id){ var hist=window.__DP2.hist&&window.__DP2.hist[id];
+  if(hist===undefined) return '<div class="small muted">Carregando linha do tempo\u2026</div>';
+  var p=dpFindPed(id); var itens=[];
+  if(p&&p.criado_em) itens.push({em:p.criado_em,tit:"Despesa aberta",cor:"var(--muted)",quem:dpNome(p),coment:""});
+  hist.forEach(function(a){ var L=dpHistLabel(a); itens.push({em:a.em,tit:L.tit,cor:L.cor,quem:a.ator_nome||"",coment:dpHistComent(a)}); });
+  if(!itens.length) return '<div class="small muted">Sem movimenta\u00e7\u00f5es ainda.</div>';
+  return '<ol style="list-style:none;margin:0;padding:0">'+itens.map(function(x,i){ var last=(i===itens.length-1);
+    return '<li style="position:relative;padding:0 0 '+(last?'0':'16px')+' 22px"><span style="position:absolute;left:3px;top:3px;width:11px;height:11px;border-radius:50%;background:'+x.cor+';box-shadow:0 0 0 3px var(--card,#fff)"></span>'+(last?'':'<span style="position:absolute;left:8px;top:14px;bottom:0;width:2px;background:var(--line)"></span>')+'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>'+esc(x.tit)+'</b><span class="small muted">'+dpDataHora(x.em)+'</span></div>'+(x.quem?'<div class="small muted">'+esc(x.quem)+'</div>':'')+(x.coment?'<div class="small" style="margin-top:2px">\u201c'+esc(x.coment)+'\u201d</div>':'')+'</li>';
+  }).join("")+'</ol>'; }
 
 function dpCarregarFluxo(){
   if(window.__DP2.fluxoAtivo!==null||window.__DP2._fxLoad)return;
@@ -10410,7 +10432,7 @@ function dpEnviarRH(id){
   SB.rpc("aprovacao_agir",{p_pedido:id,p_acao:"enviar"}).then(function(r){
     if(r&&r.error){ toast(r.error.message||"Não foi possível enviar."); return; }
     toast("Despesa enviada para o RH.");
-    window.__DP2.min=null;window.__DP2.ap=null;window.__DP2.sel=null;dpCarregarMinhas(true);render();
+    window.__DP2.hist={};window.__DP2.min=null;window.__DP2.ap=null;window.__DP2.sel=null;dpCarregarMinhas(true);render();
   },function(){ toast("Falha ao enviar."); });
 }
 function dpAprovarModal(id){
@@ -10503,12 +10525,12 @@ function dpDevolver(id){
   motivo=(motivo||"").trim();
   var d=p.dados||{};
   var nd=Object.assign({},d,{devolucao:{motivo:motivo,quando:new Date().toISOString()}});
-  SB.from("aprovacao_pedidos").update({status:"rascunho",etapa_atual:0,dados:nd,atualizado_em:new Date().toISOString()}).eq("id",id).then(function(r){
+  SB.from("aprovacao_pedidos").update({status:"rascunho",etapa_atual:0,dados:nd,atualizado_em:new Date().toISOString()}).eq("id",id).then(async function(r){
     if(r&&r.error){ toast("Não foi possível devolver: "+(r.error.message||"")); return; }
-    try{ SB.rpc("aprovacao_agir",{p_pedido:id,p_acao:"comentar",p_comentario:"Devolvida para ajuste do colaborador"+(motivo?": "+motivo:"")}); }catch(e){}
+    try{ await SB.rpc("aprovacao_agir",{p_pedido:id,p_acao:"comentar",p_comentario:"[DEVOLVIDA] "+motivo}); }catch(e){}
     try{ if(typeof pushNotificar==="function"&&p.solicitante)pushNotificar({colaboradores:[p.solicitante],title:"Despesa devolvida para ajuste",body:(motivo||"Revise os comprovantes e reenvie para o RH.")}); }catch(e){}
     toast("Devolvida ao colaborador para edição.");
-    window.__DP2.ap=null;window.__DP2.min=null;window.__DP2.sel=null;dpCarregarAprov(true);render();
+    window.__DP2.hist={};window.__DP2.ap=null;window.__DP2.min=null;window.__DP2.sel=null;dpCarregarAprov(true);render();
   },function(){ toast("Falha ao devolver."); });
 }
 function dpAgir(id,acao,coment){
@@ -10520,7 +10542,7 @@ function dpAgir(id,acao,coment){
     var ped=r.data;
     if(ped&&ped.status==="aprovado"){ toast("Despesa aprovada para reembolso."); try{ if(typeof pushNotificar==="function"&&ped.solicitante)pushNotificar({colaboradores:[ped.solicitante],title:"Despesa aprovada",body:"Seu reembolso de "+dpVal(ped.dados&&ped.dados.valor)+" foi aprovado."}); }catch(e){} }
     else { toast(acao==="aprovar"?"Aprovada. Segue para a pr\u00f3xima etapa.":acao==="devolver"?"Devolvida ao colaborador.":"Recusada."); }
-    window.__DP2.ap=null;window.__DP2.min=null;window.__DP2.sel=null;dpCarregarAprov(true);render();
+    window.__DP2.hist={};window.__DP2.ap=null;window.__DP2.min=null;window.__DP2.sel=null;dpCarregarAprov(true);render();
   },function(e){toast("Falha na a\u00e7\u00e3o.");});
 }
 
@@ -10558,6 +10580,7 @@ function dpDetalhe(id){
   var voltar='<button class="btn" data-dpvoltar="1">← Voltar</button>';
   if(!p){ dpCarregarMinhas(true); if(ehAprov)dpCarregarAprov(true); return header("Despesas","Despesa",voltar)+'<div class="card empty">Carregando…</div>'; }
   var d=p.dados||{}; var cps=dpComps(d); var pode=dpPodeEditar(p);
+  dpCarregarHist(id);
   var rc=dpRecalc(cps); var totalV=cps.length?rc.valor:(Number(d.valor)||0); var ratList=cps.length?rc.rateio:((d.rateio&&d.rateio.length)?d.rateio:[]);
   var ehDono=(String(p.solicitante)===String(PERFIL&&PERFIL.colaborador_id));
   var devBanner=(p.status==="rascunho"&&d.devolucao)?('<div class="note" style="margin-top:14px;border-left:3px solid var(--bad,#b23)"><b>Devolvida pelo RH para ajuste.</b>'+(d.devolucao.motivo?' '+esc(d.devolucao.motivo):' Revise os comprovantes e reenvie para o RH.')+'</div>'):'';
@@ -10578,6 +10601,7 @@ function dpDetalhe(id){
   return head+'<div class="card">'+kvHTML+devBanner
     +'<div style="margin-top:18px"><h3 style="margin:0 0 6px;font-size:1rem">Comprovantes e rateio por unidade</h3>'+compTable+addBtn+'</div>'
     +'<div style="margin-top:18px"><h3 style="margin:0 0 6px;font-size:1rem">Rateio consolidado</h3>'+rateioHTML+'</div>'
+    +'<div style="margin-top:18px"><h3 style="margin:0 0 10px;font-size:1rem">Linha do tempo</h3>'+dpTimeline(id)+'</div>'
     +hist+enviar+acoes+'</div>';
 }
 
