@@ -10227,9 +10227,25 @@ function dpColabView(){
   if(list===null||list===undefined)return top+'<div class="card empty">Carregando\u2026</div>';
   if(!list.length)return top+'<div class="card empty">Voc\u00ea ainda n\u00e3o lan\u00e7ou despesas. Clique em <b>Lan\u00e7ar despesa</b> para pedir um reembolso.</div>';
   var rows=list.map(function(p){var d=p.dados||{};
-    return '<tr><td><b>'+dpVal(d.valor)+'</b><div class="small muted">'+esc(d.categoria||"")+' \u00b7 '+dpFmt(d.data)+(d.desc?' \u00b7 '+esc(d.desc):'')+'</div></td><td>'+dpStatusChip(p)+' '+dpEtapaTxt(p)+'</td><td class="r">'+((p.status==="rascunho"||p.status==="em_aprovacao")?'<button class="btn btn-sm btn-ghost" data-dpcancel="'+p.id+'">Cancelar</button>':'')+'</td></tr>';}).join("");
+    return '<tr><td>'+(d.protocolo?'<span class="small muted">'+esc(d.protocolo)+'</span><br>':'')+'<b>'+dpVal(d.valor)+'</b><div class="small muted">'+esc(d.categoria||"")+' \u00b7 '+dpFmt(d.data)+(d.desc?' \u00b7 '+esc(d.desc):'')+(d.rateio&&d.rateio.length?' \u00b7 '+dpRatTxt(d.rateio):'')+'</div></td><td>'+dpStatusChip(p)+' '+dpEtapaTxt(p)+'</td><td class="r">'+((p.status==="rascunho"||p.status==="em_aprovacao")?'<button class="btn btn-sm btn-ghost" data-dpcancel="'+p.id+'">Cancelar</button>':'')+'</td></tr>';}).join("");
   return top+'<div class="card"><div class="table-wrap"><table><thead><tr><th>Despesa</th><th>Situa\u00e7\u00e3o</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
 }
+/* ---- centro de custo + rateio + numero de controle ---- */
+function dpCCativos(){ try{ return (ST.centrosCusto||[]).filter(function(c){return c&&c.ativo!==false;}).slice().sort(function(a,b){return String(a.codigo||a.nome||"").localeCompare(String(b.codigo||b.nome||""),undefined,{numeric:true});}); }catch(e){ return []; } }
+function dpCCopts(sel){ return '<option value="">Centro de custo…</option>'+dpCCativos().map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===sel?' selected':'')+'>'+esc(c.nome)+'</option>';}).join(""); }
+function dpRatRowHTML(sel,pct){ return '<div class="dp-rat-row" style="display:flex;gap:8px;margin-bottom:6px"><select class="input dp-rat-cc" style="flex:1;min-width:0">'+dpCCopts(sel)+'</select><input class="input dp-rat-pct" type="number" min="0" max="100" step="0.01" value="'+(pct!=null&&pct!==""?pct:"")+'" placeholder="%" style="width:84px"><button type="button" class="btn btn-sm btn-ghost dp-rat-del" title="Remover">×</button></div>'; }
+function dpRatUI(rows){ rows=(rows&&rows.length)?rows:[{cc:"",pct:100}]; return '<div style="grid-column:1/-1"><label style="display:block;margin-bottom:4px">Centro de custo e rateio (%)</label><div id="dp-rat">'+rows.map(function(r){return dpRatRowHTML(r.cc,r.pct);}).join("")+'</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px"><button type="button" class="btn btn-sm" data-dpratadd="1">+ Centro de custo</button><span class="small muted">Soma: <b id="dp-rat-soma">0</b>%</span></div></div>'; }
+function dpRatSoma(){ var s=0; var ps=document.querySelectorAll("#dp-rat .dp-rat-pct"); for(var i=0;i<ps.length;i++){ s+=parseFloat(ps[i].value)||0; } var el=document.getElementById("dp-rat-soma"); if(el){ el.textContent=String(Math.round(s*100)/100); el.style.color=(Math.abs(s-100)<0.01)?"var(--brand-ink,#075E36)":"var(--bad,#b23)"; } return s; }
+function dpRatColeta(){ var out=[]; var rows=document.querySelectorAll("#dp-rat .dp-rat-row"); for(var i=0;i<rows.length;i++){ var cc=((rows[i].querySelector(".dp-rat-cc")||{}).value)||""; var pct=parseFloat((rows[i].querySelector(".dp-rat-pct")||{}).value)||0; if(cc&&pct>0){ var c=dpCCativos().find(function(x){return x.id===cc;})||{}; out.push({cc:cc,nome:c.nome||"",pct:Math.round(pct*100)/100}); } } return out; }
+function dpRatTxt(r){ if(!r||!r.length)return ""; return r.map(function(x){return esc(x.nome)+" "+(Math.round(x.pct*100)/100)+"%";}).join(" · "); }
+async function dpProximoProtocolo(){ try{ var r=await SB.from("aprovacao_pedidos").select("id",{count:"exact",head:true}).eq("fluxo","despesa"); var n=((r&&typeof r.count==="number")?r.count:0)+1; return "RB_VG_"+String(n).padStart(4,"0"); }catch(e){ return "RB_VG_"+String(Date.now()).slice(-4); } }
+document.addEventListener("click",function(ev){
+  var add=ev.target&&ev.target.closest&&ev.target.closest("[data-dpratadd]");
+  if(add){ var box=document.getElementById("dp-rat"); if(box){ box.insertAdjacentHTML("beforeend",dpRatRowHTML("","")); dpRatSoma(); } return; }
+  var del=ev.target&&ev.target.closest&&ev.target.closest(".dp-rat-del");
+  if(del){ var row=del.closest(".dp-rat-row"); if(row){ row.remove(); dpRatSoma(); } return; }
+});
+document.addEventListener("input",function(ev){ if(ev.target&&ev.target.closest&&ev.target.closest("#dp-rat"))dpRatSoma(); });
 function dpSolicitarModal(idColab){
   var hoje=new Date().toISOString().slice(0,10);
   var ops=DESP_CATS.map(function(t){return '<option>'+esc(t)+'</option>'}).join("");
@@ -10240,9 +10256,11 @@ function dpSolicitarModal(idColab){
    +'<label>Valor (R$)<input class="input" type="number" step="0.01" min="0" id="dp-valor" placeholder="0,00"></label>'
    +'<label>Descri\u00e7\u00e3o<input class="input" id="dp-desc" maxlength="160" placeholder="Ex.: t\u00e1xi aeroporto a reuni\u00e3o"></label>'
    +'<label>Comprovante (PDF, JPG ou PNG)<input class="input" type="file" id="dp-file" accept="application/pdf,image/jpeg,image/png"></label>'
+   +dpRatUI()
    +(idColab?'<input type="hidden" id="dp-colab" value="'+esc(idColab)+'">':'')
    +'</div><p class="small muted">A aprova\u00e7\u00e3o passa pelo gerente e pelo financeiro. A aprova\u00e7\u00e3o <b>n\u00e3o realiza o pagamento</b> \u2014 registra o reembolso autorizado.</p>',
    '<button class="btn" data-close="1">Cancelar</button><button class="btn btn-primary" data-dpenviar="1">Enviar</button>');
+  setTimeout(dpRatSoma,10);
 }
 async function dpUpload(colabId){
   var inp=document.getElementById("dp-file"); var f=inp&&inp.files&&inp.files[0]; if(!f)return null;
@@ -10262,12 +10280,17 @@ async function dpEnviar(){
   var colabId=(document.getElementById("dp-colab")||{}).value||PERFIL.colaborador_id;
   if(!data){toast("Informe a data.");return;}
   if(!(valor>0)){toast("Informe um valor maior que zero.");return;}
+  var rateio=dpRatColeta();
+  if(!rateio.length){toast("Informe ao menos um centro de custo para o rateio.");return;}
+  var _rs=rateio.reduce(function(a,b){return a+b.pct;},0);
+  if(Math.abs(_rs-100)>0.01){toast("O rateio dos centros de custo deve somar 100%. Está em "+(Math.round(_rs*100)/100)+"%.");return;}
+  var protocolo=await dpProximoProtocolo();
   var comp=null; try{ comp=await dpUpload(colabId); }catch(e){ comp=null; }
   if(document.getElementById("dp-file")&&document.getElementById("dp-file").files.length&&!comp){ /* upload falhou */ return; }
   var nome=""; try{var e=emp(colabId); if(e)nome=e.nome;}catch(e){} if(!nome&&PERFIL)nome=PERFIL.nome||"";
-  var reg={fluxo:"despesa",titulo:"Despesa \u00b7 "+(nome||"Colaborador")+" \u00b7 "+dpVal(valor),
+  var reg={fluxo:"despesa",titulo:"Despesa "+protocolo+" \u00b7 "+(nome||"Colaborador")+" \u00b7 "+dpVal(valor),
     solicitante:colabId, loja_id:dpMinhaLoja(), marca:dpMarca(), status:"rascunho",
-    dados:{tipo:"despesa",data:data,categoria:cat,valor:valor,desc:desc,comprovante:comp}};
+    dados:{tipo:"despesa",protocolo:protocolo,data:data,categoria:cat,valor:valor,desc:desc,rateio:rateio,comprovante:comp}};
   SB.from("aprovacao_pedidos").insert(reg).select().single().then(function(r){
     if(r.error||!r.data){toast("N\u00e3o foi poss\u00edvel registrar: "+((r.error&&r.error.message)||"erro"));return;}
     SB.rpc("aprovacao_agir",{p_pedido:r.data.id,p_acao:"enviar"}).then(function(){
@@ -10296,7 +10319,7 @@ function dpAprovSec(){
   if(!list.length)return cab+test+'<div class="empty" style="padding:22px 16px">Nenhuma despesa pendente.</div></div>';
   var rows=list.map(function(p){var d=p.dados||{};var fase=p.etapa_atual===1?"Gerente":"Financeiro";
     var comp=(d.comprovante&&d.comprovante.caminho&&ehRH)?' <button class="btn btn-sm" data-dpcomp="'+esc(d.comprovante.caminho)+'">Ver comprovante</button>':(d.comprovante&&d.comprovante.caminho?' <span class="small muted">com comprovante</span>':' <span class="small" style="color:var(--bad,#b23)">sem comprovante</span>');
-    return '<tr><td><b>'+dpVal(d.valor)+'</b> \u2014 '+esc(dpNome(p))+'<div class="small muted">'+esc(d.categoria||"")+' \u00b7 '+dpFmt(d.data)+(d.desc?' \u00b7 '+esc(d.desc):'')+'</div></td>'
+    return '<tr><td>'+(d.protocolo?'<span class="small muted">'+esc(d.protocolo)+'</span> ':'')+'<b>'+dpVal(d.valor)+'</b> \u2014 '+esc(dpNome(p))+'<div class="small muted">'+esc(d.categoria||"")+' \u00b7 '+dpFmt(d.data)+(d.desc?' \u00b7 '+esc(d.desc):'')+(d.rateio&&d.rateio.length?' \u00b7 '+dpRatTxt(d.rateio):'')+'</div></td>'
       +'<td><span class="small muted">etapa '+p.etapa_atual+'/2 \u00b7 '+fase+'</span>'+comp+'</td>'
       +'<td class="r" style="white-space:nowrap"><button class="btn btn-sm btn-primary" data-dpaprovar="'+p.id+'">Aprovar</button> '
       +'<button class="btn btn-sm" data-dpdevolver="'+p.id+'">Devolver</button> '
@@ -10344,9 +10367,10 @@ function dpTesteCriar(){
     +'<label>Categoria<select class="input" id="dp-cat">'+cats+'</select></label>'
     +'<label>Valor (R$)<input class="input" type="number" step="0.01" id="dp-valor" value="50"></label>'
     +'<label>Descri\u00e7\u00e3o<input class="input" id="dp-desc" value="teste"></label>'
-    +'<label>Comprovante (opcional)<input class="input" type="file" id="dp-file" accept="application/pdf,image/jpeg,image/png"></label></div>'
+    +'<label>Comprovante (opcional)<input class="input" type="file" id="dp-file" accept="application/pdf,image/jpeg,image/png"></label>'+dpRatUI()+'</div>'
     +'<p class="small muted">Cria a despesa em nome do colaborador para testar o fluxo gerente \u2192 financeiro.</p>',
     '<button class="btn" data-close="1">Cancelar</button><button class="btn btn-primary" data-dptenv="1">Criar e enviar</button>');
+  setTimeout(dpRatSoma,10);
 }
 
 document.addEventListener("click",function(ev){
