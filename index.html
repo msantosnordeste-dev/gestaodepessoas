@@ -10480,6 +10480,21 @@ async function dpAbrirComprovante(caminho){
   }catch(e){ if(w)w.close(); toast("Falha ao abrir o comprovante."); }
 }
 
+function dpDevolver(id){
+  var p=dpFindPed(id); if(!p){toast("Despesa não encontrada.");return;}
+  var motivo=window.prompt("O que o colaborador deve ajustar? (vai aparecer para ele):");
+  if(motivo===null)return;
+  motivo=(motivo||"").trim();
+  var d=p.dados||{};
+  var nd=Object.assign({},d,{devolucao:{motivo:motivo,quando:new Date().toISOString()}});
+  SB.from("aprovacao_pedidos").update({status:"rascunho",etapa_atual:0,dados:nd,atualizado_em:new Date().toISOString()}).eq("id",id).then(function(r){
+    if(r&&r.error){ toast("Não foi possível devolver: "+(r.error.message||"")); return; }
+    try{ SB.rpc("aprovacao_agir",{p_pedido:id,p_acao:"comentar",p_comentario:"Devolvida para ajuste do colaborador"+(motivo?": "+motivo:"")}); }catch(e){}
+    try{ if(typeof pushNotificar==="function"&&p.solicitante)pushNotificar({colaboradores:[p.solicitante],title:"Despesa devolvida para ajuste",body:(motivo||"Revise os comprovantes e reenvie para o RH.")}); }catch(e){}
+    toast("Devolvida ao colaborador para edição.");
+    window.__DP2.ap=null;window.__DP2.min=null;window.__DP2.sel=null;dpCarregarAprov(true);render();
+  },function(){ toast("Falha ao devolver."); });
+}
 function dpAgir(id,acao,coment){
   if(coment===undefined)coment=null;
   if(acao==="reprovar"&&coment==null){ coment=window.prompt("Motivo da recusa (o colaborador vai ver):")||""; }
@@ -10525,6 +10540,7 @@ function dpDetalhe(id){
   var d=p.dados||{}; var cps=dpComps(d); var pode=dpPodeEditar(p);
   var rc=dpRecalc(cps); var totalV=cps.length?rc.valor:(Number(d.valor)||0); var ratList=cps.length?rc.rateio:((d.rateio&&d.rateio.length)?d.rateio:[]);
   var ehDono=(String(p.solicitante)===String(PERFIL&&PERFIL.colaborador_id));
+  var devBanner=(p.status==="rascunho"&&d.devolucao)?('<div class="note" style="margin-top:14px;border-left:3px solid var(--bad,#b23)"><b>Devolvida pelo RH para ajuste.</b>'+(d.devolucao.motivo?' '+esc(d.devolucao.motivo):' Revise os comprovantes e reenvie para o RH.')+'</div>'):'';
   var head=header("Despesas",(d.protocolo||("Despesa #"+id)),voltar);
   var linhas=cps.length?cps.map(function(x,i){
     var ver=x.caminho?'<button class="btn btn-sm" data-dpcomp="'+esc(x.caminho)+'">Ver</button>':'<span class="small muted">sem arquivo</span>';
@@ -10539,7 +10555,7 @@ function dpDetalhe(id){
   var kvHTML='<div class="kv">'+kv.filter(function(x){return x[1];}).map(function(x){return '<div><span>'+x[0]+'</span><b style="white-space:normal">'+x[1]+'</b></div>';}).join("")+'</div>';
   var enviar=(p.status==="rascunho"&&(ehDono||ehRH))?'<div class="tabs-inline" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px;align-items:center"><button class="btn btn-primary" data-dpenviarrh="'+id+'">Enviar para o RH</button><span class="small muted">Revise os comprovantes — após enviar, a despesa cai para aprovação.</span></div>':'';
   var acoes=(ehAprov&&p.status==="em_aprovacao")?'<div class="tabs-inline" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><button class="btn btn-primary" data-dpaprovar="'+id+'">Aprovar</button><button class="btn" data-dpdevolver="'+id+'">Devolver</button><button class="btn btn-ghost" data-dpreprovar="'+id+'" style="color:var(--bad,#b23)">Recusar</button></div>':'';
-  return head+'<div class="card">'+kvHTML
+  return head+'<div class="card">'+kvHTML+devBanner
     +'<div style="margin-top:18px"><h3 style="margin:0 0 6px;font-size:1rem">Comprovantes e rateio por unidade</h3>'+compTable+addBtn+'</div>'
     +'<div style="margin-top:18px"><h3 style="margin:0 0 6px;font-size:1rem">Rateio consolidado</h3>'+rateioHTML+'</div>'
     +hist+enviar+acoes+'</div>';
@@ -10573,7 +10589,7 @@ document.addEventListener("click",function(ev){
   if(t.hasAttribute("data-dpaprovar")){ dpAprovarModal(Number(t.getAttribute("data-dpaprovar"))); return; }
   if(t.hasAttribute("data-dpapconf")){ dpAprovarConfirmar(); return; }
   if(t.hasAttribute("data-dpreprovar")){ dpAgir(Number(t.getAttribute("data-dpreprovar")),"reprovar"); return; }
-  if(t.hasAttribute("data-dpdevolver")){ dpAgir(Number(t.getAttribute("data-dpdevolver")),"devolver"); return; }
+  if(t.hasAttribute("data-dpdevolver")){ dpDevolver(Number(t.getAttribute("data-dpdevolver"))); return; }
   if(t.hasAttribute("data-dpcomp")){ dpAbrirComprovante(t.getAttribute("data-dpcomp")); return; }
   if(t.hasAttribute("data-dpteste")){ dpTesteCriar(); return; }
   if(t.hasAttribute("data-dptenv")){ var c=(document.getElementById("dp-colab-sel")||{}).value; if(!c){toast("Selecione o colaborador.");return;} dpNovaDespesa(c); return; }
