@@ -2016,8 +2016,8 @@ const lnTopLista=C=>C.refs.filter(r=>r.qt>0);
 /* o mesmo relatório serve à Loja nova e à Reposição das lojas: lnX diz de onde vêm filtro, período e textos */
 const lnCalcX=()=>ui.route==='reposicao'?rpCalc():lnCalc();
 function lnX(C){if(ui.route==='reposicao')return{q:RP.q||'',dPer:C.diasOp,tot:false,act:'',sub:'Reposição das lojas',arq:'reposicao',lblTot:'Vendido em '+C.diasOp+' dias',
-    perT:'Últimos '+C.diasOp+' dias ('+fmtD(C.ini)+' a '+fmtD(C.hj)+')',
-    rodape:'Média/dia = peças vendidas nos últimos '+C.diasOp+' dias ÷ '+C.diasOp+'. Repor = venda média por dia × '+C.cob+' dias de cobertura − estoque atual da loja (estoque físico). Lenços e bandanas ficam sempre no fim, na categoria Promocional.'};
+    perT:(C.inaug?'Desde a inauguração':'Últimos '+C.diasOp+' dias')+' ('+fmtD(C.ini)+' a '+fmtD(C.hj)+')',
+    rodape:'Média/dia = peças vendidas '+(C.inaug?'desde a inauguração':'nos últimos '+C.diasOp+' dias')+' ÷ '+C.diasOp+' dias. Repor = venda média por dia × '+C.cob+' dias de cobertura − estoque atual da loja (estoque físico). Lenços e bandanas ficam sempre no fim, na categoria Promocional.'};
   return{q:LN.q||'',dPer:LN.per==='hoje'?1:LN.per==='7d'?Math.min(7,C.diasOp):C.diasOp,tot:LN.per!=='inaug',act:'lnRef',sub:'Loja nova',arq:'mais-vendidos',lblTot:'Vendido desde inauguração',
     perT:LN.per==='hoje'?'Hoje ('+fmtD(C.hj)+')':LN.per==='7d'?'Últimos 7 dias ('+fmtD(C.ini)+' a '+fmtD(C.hj)+')':'Desde a inauguração ('+fmtD(C.ina)+' a '+fmtD(C.hj)+')',
     rodape:'Média/dia = peças vendidas no período ÷ dias do período. Repor = venda média por dia desde a inauguração × '+C.cob+' dias de cobertura − estoque atual da loja. Lenços e bandanas ficam sempre no fim, na categoria Promocional.'}}
@@ -2206,7 +2206,9 @@ const RP={d:null,loja:'',cob:14,q:'',carr:false,erro:null,em:0};
 function rpCarregar(forca){if(RP.carr||(!forca&&RP.d&&Date.now()-RP.em<300000))return;if(!window.PAINEL||!PAINEL.sb){RP.erro='Disponível só com login (não funciona na demonstração).';return}
   RP.carr=true;PAINEL.sb.rpc('painel_reposicao',{loja:RP.loja||null}).then(({data,error})=>{if(error)throw error;RP.d=data;if(data&&data.loja)RP.loja=data.loja;RP.erro=null;RP.em=Date.now()})
     .catch(e=>{RP.erro=errMsg(e)}).finally(()=>{RP.carr=false;if(ui.route==='reposicao')render()})}
-function rpCalc(){const D=RP.d||{},dias=Math.max(1,+D.dias||30),st=D.rede||{},hj=st.ate||hoje(),ini=st.de||lnMais(hj,-(dias-1)),cob=RP.cob||14;
+function rpCalc(){const D=RP.d||{},st=D.rede||{},hj=st.ate||hoje();let dias=Math.max(1,+D.dias||30),ini=st.de||lnMais(hj,-(dias-1));const cob=RP.cob||14;
+  // loja inaugurada dentro da janela: a média conta só os dias desde a inauguração
+  const imp=((S.lojas&&S.lojas[D.loja])||{}).implantacao;let inaug=false;if(imp&&imp>ini&&imp<=hj){ini=imp;dias=Math.max(1,lnDias(imp,hj)+1);inaug=true}
   const P={},R={};
   (D.itens||[]).forEach(([c,q,v,est,rn,ref,cor,tam,cat,cls,preco,n])=>{c=String(c);q=+q||0;v=+v||0;est=+est||0;P[c]={c,n:n||rn||('Produto '+c),cor,tam};
     const k=rn||ref||n||('Produto '+c),r=R[k]||(R[k]={k,ref:ref||'',cat:cat||'Sem categoria',cls:cls||'Sem classe',preco,skus:{},q:0,v:0,qt:0,vt:0,est:0,ult:null});
@@ -2215,7 +2217,7 @@ function rpCalc(){const D=RP.d||{},dias=Math.max(1,+D.dias||30),st=D.rede||{},hj
     let sit;if(r.qt<=0)sit=['Sem venda','cz'];else if(r.est<=0)sit=['Zerado','er'];else if(cobD<=3)sit=['Ruptura em '+Math.max(1,Math.round(cobD))+' dia(s)','er'];else if(cobD<=7)sit=['Repor já','er'];else if(cobD<cob)sit=['Repor em breve','al'];else sit=['Estoque ok','ok'];
     return{...r,med,cobD,rep,sit}});
   const lj=(D.lojas||[]).find(l=>l.id===D.loja)||{};
-  return{D,L:{loja:D.loja,nome:lj.nome,filiais:D.filiais||[]},ini,fim:hj,hj,ina:ini,diasOp:dias,cob,refs,P,R:Object.fromEntries(refs.map(r=>[r.k,r]))}}
+  return{D,L:{loja:D.loja,nome:lj.nome,filiais:D.filiais||[]},ini,fim:hj,hj,ina:ini,inaug,diasOp:dias,cob,refs,P,R:Object.fromEntries(refs.map(r=>[r.k,r]))}}
 function vReposicao(){if(!ehDiretoria())return vazio('Acesso restrito à Diretoria.');rpCarregar();
   const cab=`<div class="ph"><div><h1>Reposição das lojas</h1><div class="sub">Produtos mais vendidos e sugestão de reposição de cada loja, direto do TOTVS.</div></div><div class="row" style="gap:8px"><button class="btn sm" data-act="rpAtualizar">Atualizar</button></div></div>`;
   if(RP.erro&&!RP.d)return cab+`<div class="card">${esc(RP.erro)} <button class="btn sm" data-act="rpAtualizar">Tentar de novo</button></div>`;
@@ -2226,14 +2228,14 @@ function vReposicao(){if(!ehDiretoria())return vazio('Acesso restrito à Diretor
   const em=RP.d.estoqueEm||(RP.d.rede||{}).em,min=em?Math.max(0,Math.round((Date.now()-new Date(em))/60000)):null;
   const vend=C.refs.filter(r=>r.qt>0),totQ=sm(vend,r=>r.q),totV=sm(C.refs,r=>r.v),rep=sm(vend.filter(r=>!lnPromo(r)),r=>r.rep||0),crit=vend.filter(r=>r.sit[1]==='er').length;
   const filtro=`<div class="card"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><label class="muted sm">Loja</label><select class="inp" data-ch="rpLoja" aria-label="Loja">${ls.map(l=>`<option value="${esc(l.id)}" ${l.id===L.loja?'selected':''}>${esc((S.lojas&&S.lojas[l.id]?nomeLoja(l.id):'')||l.nome||l.id)}</option>`).join('')}</select>
-    <span class="muted sm">${esc(C.diasOp+' dias: '+fmtD(C.ini)+' a '+fmtD(C.hj))} · filiais ${esc((L.filiais||[]).join('/'))}${min!=null?' · estoque atualizado há '+(min<60?min+' min':Math.round(min/60)+' h'):''}${RP.carr?' · atualizando…':''}</span></div></div>`;
+    <span class="muted sm">${esc((C.inaug?'Desde a inauguração, ':'')+C.diasOp+' dias: '+fmtD(C.ini)+' a '+fmtD(C.hj))} · filiais ${esc((L.filiais||[]).join('/'))}${min!=null?' · estoque atualizado há '+(min<60?min+' min':Math.round(min/60)+' h'):''}${RP.carr?' · atualizando…':''}</span></div></div>`;
   const kp=`<div class="ln-kp"><div class="ln-k hero"><small>Vendas em ${C.diasOp} dias</small><b>${brl(totV)}</b></div><div class="ln-k"><small>Peças vendidas</small><b>${lnInt(totQ)}</b><em>${num(totQ/C.diasOp,1)} por dia</em></div><div class="ln-k"><small>Produtos para repor</small><b>${lnInt(vend.filter(r=>r.rep>0&&!lnPromo(r)).length)}</b><em>${lnInt(rep)} peças em ${C.cob} dias</em></div><div class="ln-k"><small>Ruptura ou repor já</small><b>${lnInt(crit)}</b><em>produtos com até 7 dias de estoque</em></div></div>`;
   const g=`<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:240px"><h3>Produtos mais vendidos e sugestão de reposição</h3>
-    <div class="muted sm">Repor = venda média por dia (últimos ${C.diasOp} dias) × ${C.cob} dias de cobertura − estoque atual da loja.</div></div>
+    <div class="muted sm">Repor = venda média por dia (${C.inaug?'desde a inauguração':'últimos '+C.diasOp+' dias'}) × ${C.cob} dias de cobertura − estoque atual da loja.</div></div>
     <div class="row" style="gap:8px;flex-wrap:wrap"><select class="inp" data-ch="rpCob" aria-label="Cobertura">${[7,14,20,30].map(n=>`<option value="${n}" ${n===C.cob?'selected':''}>Cobertura: ${n} dias</option>`).join('')}</select><button class="btn sm" data-act="lnPdf">Gerar PDF</button><button class="btn sm" data-act="lnExcel">Exportar Excel</button></div></div>
     <div class="row ln-busca" style="gap:8px;margin-top:8px"><input class="cp-busca" list="rpItens" data-in="rpBusca" value="${esc(RP.q||'')}" placeholder="Filtrar por código, referência ou produto" aria-label="Filtrar produto"><datalist id="rpItens">${lnTopLista(C).flatMap(r=>lnCods(r).map(c=>`<option value="${esc(c+' '+((C.P[c]||{}).n||r.k))}"></option>`)).join('')}</datalist>${RP.q?'<button class="btn sm" data-act="lnBuscaLimpa">Limpar</button>':''}</div>
     <div id="lnTopCorpo">${lnTopCorpo(C)}</div>
-    <div class="muted sm">Separado por categoria, da que mais vendeu para a que menos vendeu. Código = código do produto no TOTVS (cada cor/tamanho tem o seu). Média/dia = peças vendidas nos últimos ${C.diasOp} dias ÷ ${C.diasOp}. Estoque = saldo físico da loja no TOTVS. Lenços e bandanas ficam sempre no fim, na categoria Promocional.</div></div>`;
+    <div class="muted sm">Separado por categoria, da que mais vendeu para a que menos vendeu. Código = código do produto no TOTVS (cada cor/tamanho tem o seu). Média/dia = peças vendidas ${C.inaug?'desde a inauguração':'nos últimos '+C.diasOp+' dias'} ÷ ${C.diasOp} dias. Lojas abertas há mais de 30 dias usam os últimos 30 dias. Estoque = saldo físico da loja no TOTVS. Lenços e bandanas ficam sempre no fim, na categoria Promocional.</div></div>`;
   return cab+filtro+kp+g}
 setInterval(()=>{if(ui.route==='reposicao'&&!document.hidden)rpCarregar(true)},600000);
 /* gerador de .xlsx próprio (sem biblioteca externa): zip sem compressão + XML do Excel */
