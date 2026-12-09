@@ -10227,7 +10227,7 @@ function dpColabView(){
   if(list===null||list===undefined)return top+'<div class="card empty">Carregando\u2026</div>';
   if(!list.length)return top+'<div class="card empty">Voc\u00ea ainda n\u00e3o lan\u00e7ou despesas. Clique em <b>Lan\u00e7ar despesa</b> para pedir um reembolso.</div>';
   var rows=list.map(function(p){var d=p.dados||{};
-    return '<tr><td>'+(d.protocolo?'<span class="small muted">'+esc(d.protocolo)+'</span><br>':'')+'<b>'+dpVal(d.valor)+'</b><div class="small muted">'+esc(d.categoria||"")+' \u00b7 '+dpFmt(d.data)+(d.desc?' \u00b7 '+esc(d.desc):'')+(d.rateio&&d.rateio.length?' \u00b7 '+dpRatTxt(d.rateio):'')+'</div></td><td>'+dpStatusChip(p)+' '+dpEtapaTxt(p)+'</td><td class="r">'+((p.status==="rascunho"||p.status==="em_aprovacao")?'<button class="btn btn-sm btn-ghost" data-dpcancel="'+p.id+'">Cancelar</button>':'')+'</td></tr>';}).join("");
+    return '<tr><td>'+(d.protocolo?'<span class="small muted">'+esc(d.protocolo)+'</span><br>':'')+'<b>'+dpVal(d.valor)+'</b><div class="small muted">'+esc(d.categoria||"")+' \u00b7 '+dpFmt(d.data)+(d.desc?' \u00b7 '+esc(d.desc):'')+(d.rateio&&d.rateio.length?' \u00b7 '+dpRatTxt(d.rateio):'')+(dpComps(d).length?' \u00b7 '+dpComps(d).length+' anexo(s)':'')+'</div></td><td>'+dpStatusChip(p)+' '+dpEtapaTxt(p)+'</td><td class="r">'+((p.status==="rascunho"||p.status==="em_aprovacao")?'<button class="btn btn-sm btn-ghost" data-dpcancel="'+p.id+'">Cancelar</button>':'')+'</td></tr>';}).join("");
   return top+'<div class="card"><div class="table-wrap"><table><thead><tr><th>Despesa</th><th>Situa\u00e7\u00e3o</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
 }
 /* ---- centro de custo + rateio + numero de controle ---- */
@@ -10255,22 +10255,27 @@ function dpSolicitarModal(idColab){
    +'<label>Categoria<select class="input" id="dp-cat">'+ops+'</select></label>'
    +'<label>Valor (R$)<input class="input" type="number" step="0.01" min="0" id="dp-valor" placeholder="0,00"></label>'
    +'<label>Descri\u00e7\u00e3o<input class="input" id="dp-desc" maxlength="160" placeholder="Ex.: t\u00e1xi aeroporto a reuni\u00e3o"></label>'
-   +'<label>Comprovante (PDF, JPG ou PNG)<input class="input" type="file" id="dp-file" accept="application/pdf,image/jpeg,image/png"></label>'
+   +'<label>Comprovantes (PDF, JPG ou PNG — pode anexar vários)<input class="input" type="file" id="dp-file" accept="application/pdf,image/jpeg,image/png" multiple></label>'
    +dpRatUI()
    +(idColab?'<input type="hidden" id="dp-colab" value="'+esc(idColab)+'">':'')
    +'</div><p class="small muted">A aprova\u00e7\u00e3o passa pelo gerente e pelo financeiro. A aprova\u00e7\u00e3o <b>n\u00e3o realiza o pagamento</b> \u2014 registra o reembolso autorizado.</p>',
    '<button class="btn" data-close="1">Cancelar</button><button class="btn btn-primary" data-dpenviar="1">Enviar</button>');
   setTimeout(dpRatSoma,10);
 }
+function dpComps(d){ d=d||{}; return (d.comprovantes&&d.comprovantes.length)?d.comprovantes:(d.comprovante&&d.comprovante.caminho?[d.comprovante]:[]); }
 async function dpUpload(colabId){
-  var inp=document.getElementById("dp-file"); var f=inp&&inp.files&&inp.files[0]; if(!f)return null;
+  var inp=document.getElementById("dp-file"); var fs=inp&&inp.files?Array.prototype.slice.call(inp.files):[]; if(!fs.length)return [];
   if(typeof anxPreparar!=="function"){ toast("Envio de arquivo indispon\u00edvel aqui."); return null; }
-  var p=await anxPreparar(f,"comprovante"); if(!p)return null;
-  var caminho=colabId+"/despesas/"+crypto.randomUUID()+"."+p.ext;
-  toast("Enviando comprovante\u2026");
-  var up=await SB.storage.from("chamados").upload(caminho,p.blob,{contentType:p.mime});
-  if(up.error){ console.error(up.error); toast("N\u00e3o foi poss\u00edvel enviar o comprovante."); return null; }
-  return {caminho:caminho,nome:p.nome,mime:p.mime};
+  var out=[];
+  for(var i=0;i<fs.length;i++){
+    var p=await anxPreparar(fs[i],"comprovante"); if(!p)return null;
+    var caminho=colabId+"/despesas/"+crypto.randomUUID()+"."+p.ext;
+    toast("Enviando comprovante "+(i+1)+"/"+fs.length+"\u2026");
+    var up=await SB.storage.from("chamados").upload(caminho,p.blob,{contentType:p.mime});
+    if(up.error){ console.error(up.error); toast("N\u00e3o foi poss\u00edvel enviar \""+p.nome+"\"."); return null; }
+    out.push({caminho:caminho,nome:p.nome,mime:p.mime});
+  }
+  return out;
 }
 async function dpEnviar(){
   var data=(document.getElementById("dp-data")||{}).value;
@@ -10285,12 +10290,13 @@ async function dpEnviar(){
   var _rs=rateio.reduce(function(a,b){return a+b.pct;},0);
   if(Math.abs(_rs-100)>0.01){toast("O rateio dos centros de custo deve somar 100%. Está em "+(Math.round(_rs*100)/100)+"%.");return;}
   var protocolo=await dpProximoProtocolo();
-  var comp=null; try{ comp=await dpUpload(colabId); }catch(e){ comp=null; }
-  if(document.getElementById("dp-file")&&document.getElementById("dp-file").files.length&&!comp){ /* upload falhou */ return; }
+  var comps=null; try{ comps=await dpUpload(colabId); }catch(e){ comps=null; }
+  if(document.getElementById("dp-file")&&document.getElementById("dp-file").files.length&&(!comps||!comps.length)){ /* upload falhou */ return; }
+  comps=comps||[];
   var nome=""; try{var e=emp(colabId); if(e)nome=e.nome;}catch(e){} if(!nome&&PERFIL)nome=PERFIL.nome||"";
   var reg={fluxo:"despesa",titulo:"Despesa "+protocolo+" \u00b7 "+(nome||"Colaborador")+" \u00b7 "+dpVal(valor),
     solicitante:colabId, loja_id:dpMinhaLoja(), marca:dpMarca(), status:"rascunho",
-    dados:{tipo:"despesa",protocolo:protocolo,data:data,categoria:cat,valor:valor,desc:desc,rateio:rateio,comprovante:comp}};
+    dados:{tipo:"despesa",protocolo:protocolo,data:data,categoria:cat,valor:valor,desc:desc,rateio:rateio,comprovantes:comps,comprovante:(comps[0]||null)}};
   SB.from("aprovacao_pedidos").insert(reg).select().single().then(function(r){
     if(r.error||!r.data){toast("N\u00e3o foi poss\u00edvel registrar: "+((r.error&&r.error.message)||"erro"));return;}
     SB.rpc("aprovacao_agir",{p_pedido:r.data.id,p_acao:"enviar"}).then(function(){
@@ -10318,7 +10324,8 @@ function dpAprovSec(){
   var test=ehRH?'<div style="padding:10px 16px;border-bottom:1px solid var(--line)"><button class="btn btn-sm" data-dpteste="1">+ Criar despesa de teste</button></div>':'';
   if(!list.length)return cab+test+'<div class="empty" style="padding:22px 16px">Nenhuma despesa pendente.</div></div>';
   var rows=list.map(function(p){var d=p.dados||{};var fase=p.etapa_atual===1?"Gerente":"Financeiro";
-    var comp=(d.comprovante&&d.comprovante.caminho&&ehRH)?' <button class="btn btn-sm" data-dpcomp="'+esc(d.comprovante.caminho)+'">Ver comprovante</button>':(d.comprovante&&d.comprovante.caminho?' <span class="small muted">com comprovante</span>':' <span class="small" style="color:var(--bad,#b23)">sem comprovante</span>');
+    var _cps=dpComps(d);
+    var comp=_cps.length?(ehRH?' '+_cps.map(function(x,i){return '<button class="btn btn-sm" data-dpcomp="'+esc(x.caminho)+'">Ver '+(_cps.length>1?("comprov. "+(i+1)):"comprovante")+'</button>';}).join(" "):' <span class="small muted">'+_cps.length+' comprovante(s)</span>'):' <span class="small" style="color:var(--bad,#b23)">sem comprovante</span>';
     return '<tr><td>'+(d.protocolo?'<span class="small muted">'+esc(d.protocolo)+'</span> ':'')+'<b>'+dpVal(d.valor)+'</b> \u2014 '+esc(dpNome(p))+'<div class="small muted">'+esc(d.categoria||"")+' \u00b7 '+dpFmt(d.data)+(d.desc?' \u00b7 '+esc(d.desc):'')+(d.rateio&&d.rateio.length?' \u00b7 '+dpRatTxt(d.rateio):'')+'</div></td>'
       +'<td><span class="small muted">etapa '+p.etapa_atual+'/2 \u00b7 '+fase+'</span>'+comp+'</td>'
       +'<td class="r" style="white-space:nowrap"><button class="btn btn-sm btn-primary" data-dpaprovar="'+p.id+'">Aprovar</button> '
@@ -10367,7 +10374,7 @@ function dpTesteCriar(){
     +'<label>Categoria<select class="input" id="dp-cat">'+cats+'</select></label>'
     +'<label>Valor (R$)<input class="input" type="number" step="0.01" id="dp-valor" value="50"></label>'
     +'<label>Descri\u00e7\u00e3o<input class="input" id="dp-desc" value="teste"></label>'
-    +'<label>Comprovante (opcional)<input class="input" type="file" id="dp-file" accept="application/pdf,image/jpeg,image/png"></label>'+dpRatUI()+'</div>'
+    +'<label>Comprovantes (opcional — pode vários)<input class="input" type="file" id="dp-file" accept="application/pdf,image/jpeg,image/png" multiple></label>'+dpRatUI()+'</div>'
     +'<p class="small muted">Cria a despesa em nome do colaborador para testar o fluxo gerente \u2192 financeiro.</p>',
     '<button class="btn" data-close="1">Cancelar</button><button class="btn btn-primary" data-dptenv="1">Criar e enviar</button>');
   setTimeout(dpRatSoma,10);
