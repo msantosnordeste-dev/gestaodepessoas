@@ -10299,6 +10299,40 @@ async function dpAnexarEnviar(){
   toast(novos.length+" comprovante(s) anexado(s)."); closeModal&&closeModal();
   window.__DP2.ap=null; dpCarregarAprov(true); render();
 }
+function dpEditarModal(id){
+  var p=(window.__DP2.ap||[]).concat(window.__DP2.min||[]).find(function(x){return String(x.id)===String(id);}); if(!p){toast("Despesa não encontrada.");return;}
+  var d=p.dados||{};
+  var cats=DESP_CATS.map(function(t){return '<option'+(d.categoria===t?' selected':'')+'>'+esc(t)+'</option>';}).join("");
+  var ratRows=(d.rateio&&d.rateio.length)?d.rateio.map(function(x){return {cc:x.cc,pct:x.pct};}):[{cc:"",pct:100}];
+  modal("Editar lançamento · "+(d.protocolo||("#"+id)),
+    '<div class="form-grid">'
+    +'<label>Data<input class="input" type="date" id="dp-data" value="'+esc(String(d.data||"").slice(0,10))+'"></label>'
+    +'<label>Categoria<select class="input" id="dp-cat">'+cats+'</select></label>'
+    +'<label>Valor (R$)<input class="input" type="number" step="0.01" min="0" id="dp-valor" value="'+esc(String(d.valor||""))+'"></label>'
+    +'<label>Descrição<input class="input" id="dp-desc" maxlength="200" value="'+esc(d.desc||"")+'"></label>'
+    +dpRatUI(ratRows)
+    +'</div><input type="hidden" id="dp-ed-id" value="'+esc(String(id))+'">',
+    '<button class="btn" data-close="1">Cancelar</button><button class="btn btn-primary" data-dpedsalvar="1">Salvar</button>');
+  setTimeout(dpRatSoma,10);
+}
+async function dpEditarSalvar(){
+  var id=(document.getElementById("dp-ed-id")||{}).value;
+  var p=(window.__DP2.ap||[]).concat(window.__DP2.min||[]).find(function(x){return String(x.id)===String(id);}); if(!p){toast("Despesa não encontrada.");return;}
+  var data=(document.getElementById("dp-data")||{}).value;
+  var cat=(document.getElementById("dp-cat")||{}).value||DESP_CATS[0];
+  var valor=Number((document.getElementById("dp-valor")||{}).value||0);
+  var desc=((document.getElementById("dp-desc")||{}).value||"").trim();
+  var rateio=dpRatColeta();
+  if(!(valor>0)){toast("Informe um valor maior que zero.");return;}
+  if(!rateio.length){toast("Informe ao menos um centro de custo para o rateio.");return;}
+  var _rs=rateio.reduce(function(a,b){return a+b.pct;},0);
+  if(Math.abs(_rs-100)>0.01){toast("O rateio deve somar 100%. Está em "+(Math.round(_rs*100)/100)+"%.");return;}
+  var nd=Object.assign({},p.dados||{},{data:data,categoria:cat,valor:valor,desc:desc,rateio:rateio});
+  var r=await SB.from("aprovacao_pedidos").update({dados:nd,atualizado_em:new Date().toISOString()}).eq("id",id);
+  if(r&&r.error){toast("Não foi possível salvar: "+(r.error.message||""));return;}
+  toast("Lançamento atualizado."); closeModal&&closeModal();
+  window.__DP2.ap=null;window.__DP2.min=null;dpCarregarAprov(true);render();
+}
 async function dpEnviar(){
   var data=(document.getElementById("dp-data")||{}).value;
   var cat=(document.getElementById("dp-cat")||{}).value||DESP_CATS[0];
@@ -10408,7 +10442,7 @@ function dpDetalhe(id){
   var voltar='<button class="btn" data-dpvoltar="1">\u2190 Voltar</button>';
   if(!p){ dpCarregarMinhas(true); if(ehRH)dpCarregarAprov(true); return header("Despesas","Despesa",voltar)+'<div class="card empty">Carregando\u2026</div>'; }
   var d=p.dados||{};
-  var head=header("Despesas",(d.protocolo||("Despesa #"+id)),voltar);
+  var head=header("Despesas",(d.protocolo||("Despesa #"+id)),voltar+(ehRH?' <button class="btn btn-sm" data-dpeditar="'+p.id+'">Editar lançamento</button>':''));
   var cps=dpComps(d);
   var compHTML=cps.length?('<div style="display:flex;gap:8px;flex-wrap:wrap">'+cps.map(function(x,i){return '<button class="btn btn-sm" data-dpcomp="'+esc(x.caminho)+'">Ver '+(x.nome?esc(x.nome):("comprovante "+(i+1)))+'</button>';}).join("")+'</div>'):'<p class="small muted" style="margin:0;color:var(--bad,#b23)">Nenhum comprovante anexado.</p>';
   var anexar=ehRH?'<div style="margin-top:8px"><button class="btn btn-sm" data-dpanexar="'+p.id+'">+ Anexar comprovante</button></div>':'';
@@ -10442,10 +10476,12 @@ function dpTesteCriar(){
 }
 
 document.addEventListener("click",function(ev){
-  var t=ev.target&&ev.target.closest&&ev.target.closest("[data-dpsolic],[data-dpenviar],[data-dpcancel],[data-dpaprovar],[data-dpreprovar],[data-dpdevolver],[data-dpteste],[data-dptenv],[data-dpcomp],[data-dpanexar],[data-dpanxenv],[data-dpcard],[data-dpvoltar]");
+  var t=ev.target&&ev.target.closest&&ev.target.closest("[data-dpsolic],[data-dpenviar],[data-dpcancel],[data-dpaprovar],[data-dpreprovar],[data-dpdevolver],[data-dpteste],[data-dptenv],[data-dpcomp],[data-dpanexar],[data-dpanxenv],[data-dpcard],[data-dpvoltar],[data-dpeditar],[data-dpedsalvar]");
   if(!t)return;
   if(t.hasAttribute("data-dpcard")){ window.__DP2.sel=t.getAttribute("data-dpcard"); render(); return; }
   if(t.hasAttribute("data-dpvoltar")){ window.__DP2.sel=null; render(); return; }
+  if(t.hasAttribute("data-dpeditar")){ dpEditarModal(t.getAttribute("data-dpeditar")); return; }
+  if(t.hasAttribute("data-dpedsalvar")){ dpEditarSalvar(); return; }
   if(t.hasAttribute("data-dpsolic")){ dpSolicitarModal(); return; }
   if(t.hasAttribute("data-dpenviar")){ dpEnviar(); return; }
   if(t.hasAttribute("data-dpcancel")){ dpAgir(Number(t.getAttribute("data-dpcancel")),"cancelar"); return; }
