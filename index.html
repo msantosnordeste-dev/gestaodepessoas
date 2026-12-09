@@ -10233,6 +10233,8 @@ function dpColabView(){
 /* ---- centro de custo + rateio + numero de controle ---- */
 function dpCCativos(){ try{ return (ST.centrosCusto||[]).filter(function(c){return c&&c.ativo!==false;}).slice().sort(function(a,b){return String(a.codigo||a.nome||"").localeCompare(String(b.codigo||b.nome||""),undefined,{numeric:true});}); }catch(e){ return []; } }
 function dpCCopts(sel){ return '<option value="">Centro de custo…</option>'+dpCCativos().map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===sel?' selected':'')+'>'+esc(c.nome)+'</option>';}).join(""); }
+function dpCCnome(id){ var c=dpCCativos().find(function(x){return x.id===id;}); return c?(c.nome||""):""; }
+function dpRecalc(comps){ comps=comps||[]; var total=0,map={},ordem=[]; for(var i=0;i<comps.length;i++){ var v=Number(comps[i].valor)||0; total+=v; var cc=comps[i].cc||""; if(!cc)continue; if(!map[cc]){ map[cc]={cc:cc,nome:comps[i].ccNome||dpCCnome(cc),valor:0}; ordem.push(cc); } map[cc].valor+=v; } total=Math.round(total*100)/100; var rateio=ordem.map(function(k){ var r=map[k]; r.valor=Math.round(r.valor*100)/100; r.pct=total>0?Math.round(r.valor/total*10000)/100:0; return r; }); return {valor:total,rateio:rateio}; }
 function dpRatTotal(){ var v=parseFloat((document.getElementById("dp-valor")||{}).value)||0; return Math.round(v*100)/100; }
 function dpRatModo(){ var b=document.getElementById("dp-rat"); return (b&&b.getAttribute("data-modo"))||"pct"; }
 function dpRatRowHTML(sel,amt){ return '<div class="dp-rat-row" style="display:flex;gap:8px;margin-bottom:6px"><select class="input dp-rat-cc" style="flex:1;min-width:0">'+dpCCopts(sel)+'</select><input class="input dp-rat-amt" type="number" min="0" step="0.01" value="'+(amt!=null&&amt!==""?amt:"")+'" placeholder="qtd" style="width:96px"><button type="button" class="btn btn-sm btn-ghost dp-rat-del" title="Remover">×</button></div>'; }
@@ -10254,7 +10256,7 @@ document.addEventListener("click",function(ev){ var tm=ev.target&&ev.target.clos
   if(novo!==atual){ var amts=box.querySelectorAll(".dp-rat-amt"); for(var i=0;i<amts.length;i++){ var v=parseFloat(amts[i].value); if(!(v>0))continue; if(novo==="valor"&&tot>0)amts[i].value=(Math.round(tot*v)/100).toFixed(2); else if(novo==="pct"&&tot>0)amts[i].value=Math.round(v/tot*10000)/100; } box.setAttribute("data-modo",novo); }
   var btns=document.querySelectorAll("[data-dpratmodo]"); for(var j=0;j<btns.length;j++){ var on=btns[j].getAttribute("data-dpratmodo")===novo; btns[j].style.background=on?"var(--brand)":"transparent"; btns[j].style.color=on?"#fff":"var(--muted)"; } dpRatSoma(); });
 function dpRatTxt(r){ if(!r||!r.length)return ""; return r.map(function(x){return esc(x.nome)+" "+(Math.round(x.pct*100)/100)+"%";}).join(" · "); }
-async function dpProximoProtocolo(){ try{ var r=await SB.from("aprovacao_pedidos").select("id",{count:"exact",head:true}).eq("fluxo","despesa"); var n=((r&&typeof r.count==="number")?r.count:0)+1; return "RB_"+String(n).padStart(4,"0"); }catch(e){ return "RB_"+String(Date.now()).slice(-4); } }
+async function dpProximoProtocolo(){ var ano=new Date().getFullYear(); try{ var r=await SB.from("aprovacao_pedidos").select("id",{count:"exact",head:true}).eq("fluxo","despesa"); var n=((r&&typeof r.count==="number")?r.count:0)+1; return "RB_"+ano+"_"+String(n).padStart(4,"0"); }catch(e){ return "RB_"+ano+"_"+String(Date.now()).slice(-4); } }
 document.addEventListener("click",function(ev){
   var add=ev.target&&ev.target.closest&&ev.target.closest("[data-dpratadd]");
   if(add){ var box=document.getElementById("dp-rat"); if(box){ box.insertAdjacentHTML("beforeend",dpRatRowHTML("","")); dpRatSoma(); } return; }
@@ -10293,59 +10295,118 @@ async function dpUpload(colabId){
   }
   return out;
 }
-function dpAnexarModal(id){
-  var p=(window.__DP2.ap||[]).find(function(x){return String(x.id)===String(id);}); if(!p){toast("Despesa não encontrada.");return;}
-  var pr=(p.dados&&p.dados.protocolo)?p.dados.protocolo:("#"+id);
-  modal("Anexar comprovantes · "+pr,
-    '<div class="form-grid"><label>Comprovantes (PDF, JPG ou PNG — pode vários)<input class="input" type="file" id="dp-file" accept="application/pdf,image/jpeg,image/png" multiple></label></div>'
-    +'<input type="hidden" id="dp-anx-id" value="'+esc(String(id))+'"><input type="hidden" id="dp-anx-colab" value="'+esc(p.solicitante||"")+'">'
-    +'<p class="small muted">Os arquivos são anexados a esta despesa. Dá para anexar vários de uma vez.</p>',
-    '<button class="btn" data-close="1">Cancelar</button><button class="btn btn-primary" data-dpanxenv="1">Anexar</button>');
+function dpPodeEditar(p){ try{ if(ROLE==="rh")return true; return !!(p&&p.status==="rascunho"&&String(p.solicitante)===String(PERFIL&&PERFIL.colaborador_id)); }catch(e){ return false; } }
+function dpFindPed(id){ return (window.__DP2.ap||[]).concat(window.__DP2.min||[]).find(function(x){return String(x.id)===String(id);}); }
+async function dpUploadOne(inputId,colabId){
+  var inp=document.getElementById(inputId); var f=inp&&inp.files&&inp.files[0]; if(!f)return undefined;
+  if(typeof anxPreparar!=="function"){ toast("Envio de arquivo indisponível aqui."); return null; }
+  var pr=await anxPreparar(f,"comprovante"); if(!pr)return null;
+  var caminho=(colabId||"rh")+"/despesas/"+crypto.randomUUID()+"."+pr.ext;
+  toast("Enviando comprovante…");
+  var up=await SB.storage.from("chamados").upload(caminho,pr.blob,{contentType:pr.mime});
+  if(up.error){ console.error(up.error); toast("Não foi possível enviar \""+pr.nome+"\"."); return null; }
+  return {caminho:caminho,nome:pr.nome,mime:pr.mime};
 }
-async function dpAnexarEnviar(){
-  var id=(document.getElementById("dp-anx-id")||{}).value; var colab=(document.getElementById("dp-anx-colab")||{}).value;
-  var inp=document.getElementById("dp-file"); if(!inp||!inp.files||!inp.files.length){ toast("Selecione ao menos um arquivo."); return; }
-  var novos=null; try{ novos=await dpUpload(colab); }catch(e){ novos=null; }
-  if(!novos||!novos.length){ return; }
-  var p=(window.__DP2.ap||[]).find(function(x){return String(x.id)===String(id);}); var d=(p&&p.dados)?p.dados:{};
-  var todos=dpComps(d).slice().concat(novos);
-  var nd=Object.assign({},d,{comprovantes:todos,comprovante:(todos[0]||null)}); if(nd.recibos_pendentes)delete nd.recibos_pendentes;
+function dpAddCompModal(id,editIdx){
+  var p=dpFindPed(id); if(!p){toast("Despesa não encontrada.");return;}
+  var d=p.dados||{}; var comps=dpComps(d); var ed=(editIdx!=null&&editIdx!==""&&comps[editIdx])?comps[editIdx]:null;
+  var hoje=new Date().toISOString().slice(0,10);
+  var cats='<option value="">Categoria…</option>'+DESP_CATS.map(function(t){return '<option'+(ed&&ed.categoria===t?' selected':'')+'>'+esc(t)+'</option>';}).join("");
+  modal((ed?"Editar comprovante":"Adicionar comprovante")+" · "+(d.protocolo||("#"+id)),
+   '<div class="form-grid">'
+   +'<label>Unidade / centro de custo<select class="input" id="dpc-cc">'+dpCCopts(ed?ed.cc:"")+'</select></label>'
+   +'<label>Categoria da despesa<select class="input" id="dpc-cat">'+cats+'</select></label>'
+   +'<label>Valor deste comprovante (R$)<input class="input" type="number" step="0.01" min="0" id="dpc-valor" value="'+(ed?esc(String(ed.valor||"")):"")+'" placeholder="0,00"></label>'
+   +'<label>Data<input class="input" type="date" id="dpc-data" value="'+esc(ed&&ed.data?String(ed.data).slice(0,10):hoje)+'" max="'+hoje+'"></label>'
+   +'<label style="grid-column:1/-1">Descrição (opcional)<input class="input" id="dpc-desc" maxlength="160" value="'+esc(ed?ed.desc||"":"")+'" placeholder="Ex.: táxi aeroporto → reunião"></label>'
+   +'<label style="grid-column:1/-1">Comprovante (PDF, JPG ou PNG)'+(ed?' <span class="small muted">— deixe em branco para manter o arquivo atual</span>':'')+'<input class="input" type="file" id="dpc-file" accept="application/pdf,image/jpeg,image/png"></label>'
+   +'</div><input type="hidden" id="dpc-id" value="'+esc(String(id))+'"><input type="hidden" id="dpc-idx" value="'+(ed?esc(String(editIdx)):"")+'"><input type="hidden" id="dpc-colab" value="'+esc(p.solicitante||"")+'">'
+   +'<p class="small muted">Cada comprovante entra com a sua <b>unidade</b> e <b>valor</b>. O total da despesa é a soma dos comprovantes.</p>',
+   '<button class="btn" data-close="1">Cancelar</button><button class="btn btn-primary" data-dpaddsave="1">Salvar comprovante</button>');
+}
+async function dpAddCompSalvar(){
+  var id=(document.getElementById("dpc-id")||{}).value; var idx=(document.getElementById("dpc-idx")||{}).value;
+  var colab=(document.getElementById("dpc-colab")||{}).value;
+  var cc=(document.getElementById("dpc-cc")||{}).value||"";
+  var cat=(document.getElementById("dpc-cat")||{}).value||"";
+  var valor=Number((document.getElementById("dpc-valor")||{}).value||0);
+  var datac=(document.getElementById("dpc-data")||{}).value||"";
+  var desc=((document.getElementById("dpc-desc")||{}).value||"").trim();
+  if(!cc){ toast("Selecione a unidade / centro de custo."); return; }
+  if(!(valor>0)){ toast("Informe o valor do comprovante."); return; }
+  var ed=(idx!==""&&idx!=null);
+  var arq; try{ arq=await dpUploadOne("dpc-file",colab); }catch(e){ arq=null; }
+  if(arq===null)return;
+  if(!ed&&arq===undefined){ toast("Selecione o arquivo do comprovante."); return; }
+  var p=dpFindPed(id); if(!p){toast("Despesa não encontrada.");return;}
+  var d=p.dados||{}; var comps=dpComps(d).slice();
+  var base=ed?Object.assign({},comps[idx]):{};
+  if(arq&&arq.caminho){ base.caminho=arq.caminho; base.nome=arq.nome; base.mime=arq.mime; }
+  base.cc=cc; base.ccNome=dpCCnome(cc); base.categoria=cat; base.valor=Math.round(valor*100)/100; base.data=datac; base.desc=desc;
+  if(ed)comps[idx]=base; else comps.push(base);
+  var rc=dpRecalc(comps);
+  var nd=Object.assign({},d,{comprovantes:comps,comprovante:(comps[0]||null),valor:rc.valor,rateio:rc.rateio}); if(nd.recibos_pendentes)delete nd.recibos_pendentes;
   var r=await SB.from("aprovacao_pedidos").update({dados:nd,atualizado_em:new Date().toISOString()}).eq("id",id);
-  if(r&&r.error){ toast("Não foi possível anexar: "+(r.error.message||"")); return; }
-  toast(novos.length+" comprovante(s) anexado(s)."); closeModal&&closeModal();
-  window.__DP2.ap=null; dpCarregarAprov(true); render();
+  if(r&&r.error){ toast("Não foi possível salvar: "+(r.error.message||"")); return; }
+  toast(ed?"Comprovante atualizado.":"Comprovante adicionado."); closeModal&&closeModal();
+  window.__DP2.ap=null;window.__DP2.min=null;dpCarregarMinhas(true);if(ROLE==="rh"||ROLE==="gerente")dpCarregarAprov(true);render();
 }
-function dpEditarModal(id){
-  var p=(window.__DP2.ap||[]).concat(window.__DP2.min||[]).find(function(x){return String(x.id)===String(id);}); if(!p){toast("Despesa não encontrada.");return;}
-  var d=p.dados||{};
-  var cats=DESP_CATS.map(function(t){return '<option'+(d.categoria===t?' selected':'')+'>'+esc(t)+'</option>';}).join("");
-  var ratRows=(d.rateio&&d.rateio.length)?d.rateio.map(function(x){return {cc:x.cc,amt:x.pct};}):[{cc:"",amt:100}];
-  modal("Editar lançamento · "+(d.protocolo||("#"+id)),
-    '<div class="form-grid">'
-    +'<label>Data<input class="input" type="date" id="dp-data" value="'+esc(String(d.data||"").slice(0,10))+'"></label>'
-    +'<label>Categoria<select class="input" id="dp-cat">'+cats+'</select></label>'
-    +'<label>Valor (R$)<input class="input" type="number" step="0.01" min="0" id="dp-valor" value="'+esc(String(d.valor||""))+'"></label>'
-    +'<label>Descrição<input class="input" id="dp-desc" maxlength="200" value="'+esc(d.desc||"")+'"></label>'
-    +dpRatUI(ratRows)
-    +'</div><input type="hidden" id="dp-ed-id" value="'+esc(String(id))+'">',
-    '<button class="btn" data-close="1">Cancelar</button><button class="btn btn-primary" data-dpedsalvar="1">Salvar</button>');
-  setTimeout(dpRatSoma,10);
-}
-async function dpEditarSalvar(){
-  var id=(document.getElementById("dp-ed-id")||{}).value;
-  var p=(window.__DP2.ap||[]).concat(window.__DP2.min||[]).find(function(x){return String(x.id)===String(id);}); if(!p){toast("Despesa não encontrada.");return;}
-  var data=(document.getElementById("dp-data")||{}).value;
-  var cat=(document.getElementById("dp-cat")||{}).value||DESP_CATS[0];
-  var valor=Number((document.getElementById("dp-valor")||{}).value||0);
-  var desc=((document.getElementById("dp-desc")||{}).value||"").trim();
-  var rateio=dpRatColeta();
-  if(!(valor>0)){toast("Informe um valor maior que zero.");return;}
-  var _rv=dpRatValido(rateio); if(!_rv.ok){ toast(_rv.msg); return; }
-  var nd=Object.assign({},p.dados||{},{data:data,categoria:cat,valor:valor,desc:desc,rateio:rateio});
+async function dpRemoverComp(id,idx){
+  var p=dpFindPed(id); if(!p){toast("Despesa não encontrada.");return;}
+  var d=p.dados||{}; var comps=dpComps(d).slice(); idx=Number(idx); if(idx<0||idx>=comps.length)return;
+  comps.splice(idx,1); var rc=dpRecalc(comps);
+  var nd=Object.assign({},d,{comprovantes:comps,comprovante:(comps[0]||null),valor:rc.valor,rateio:rc.rateio});
   var r=await SB.from("aprovacao_pedidos").update({dados:nd,atualizado_em:new Date().toISOString()}).eq("id",id);
-  if(r&&r.error){toast("Não foi possível salvar: "+(r.error.message||""));return;}
-  toast("Lançamento atualizado."); closeModal&&closeModal();
-  window.__DP2.ap=null;window.__DP2.min=null;dpCarregarAprov(true);render();
+  if(r&&r.error){ toast("Não foi possível remover: "+(r.error.message||"")); return; }
+  toast("Comprovante removido."); window.__DP2.ap=null;window.__DP2.min=null;dpCarregarMinhas(true);if(ROLE==="rh"||ROLE==="gerente")dpCarregarAprov(true);render();
+}
+function dpNovaDespesa(colabId){
+  colabId=colabId||(PERFIL&&PERFIL.colaborador_id);
+  if(!colabId){ toast("Perfil sem colaborador vinculado."); return; }
+  dpProximoProtocolo().then(function(protocolo){
+    var hoje=new Date().toISOString().slice(0,10);
+    var nome=""; try{var e=emp(colabId); if(e)nome=e.nome;}catch(e){} if(!nome&&PERFIL)nome=PERFIL.nome||"";
+    var reg={fluxo:"despesa",titulo:"Despesa "+protocolo+" · "+(nome||"Colaborador"),
+      solicitante:colabId, loja_id:dpMinhaLoja(), marca:dpMarca(), status:"rascunho",
+      dados:{tipo:"despesa",protocolo:protocolo,data:hoje,desc:"",comprovantes:[],comprovante:null,valor:0,rateio:[]}};
+    SB.from("aprovacao_pedidos").insert(reg).select().single().then(function(r){
+      if(r.error||!r.data){ toast("Não foi possível abrir a despesa: "+((r.error&&r.error.message)||"erro")); return; }
+      closeModal&&closeModal();
+      window.__DP2.min=null; window.__DP2.ap=null; window.__DP2.sel=r.data.id;
+      dpCarregarMinhas(true); render();
+    },function(){ toast("Falha ao abrir a despesa."); });
+  });
+}
+function dpEnviarRH(id){
+  var p=dpFindPed(id); if(!p){toast("Despesa não encontrada.");return;}
+  var d=p.dados||{}; var comps=dpComps(d);
+  if(!comps.length){ toast("Adicione ao menos um comprovante antes de enviar."); return; }
+  if(!(Number(d.valor)>0)){ toast("A despesa está sem valor. Revise os comprovantes."); return; }
+  if(comps.some(function(c){return !c.cc;})){ toast("Há comprovante sem unidade. Edite antes de enviar."); return; }
+  SB.rpc("aprovacao_agir",{p_pedido:id,p_acao:"enviar"}).then(function(r){
+    if(r&&r.error){ toast(r.error.message||"Não foi possível enviar."); return; }
+    toast("Despesa enviada para o RH.");
+    window.__DP2.min=null;window.__DP2.ap=null;window.__DP2.sel=null;dpCarregarMinhas(true);render();
+  },function(){ toast("Falha ao enviar."); });
+}
+function dpAprovarModal(id){
+  var p=dpFindPed(id); var d=(p&&p.dados)||{};
+  modal("Aprovar despesa · "+(d.protocolo||("#"+id)),
+    '<div class="form-grid"><label style="grid-column:1/-1">Nota da aprovação (opcional)<textarea class="input" id="dp-apnota" rows="3" maxlength="400" placeholder="Observação para o próximo aprovador ou para o histórico"></textarea></label></div>'
+    +'<input type="hidden" id="dp-ap-id" value="'+esc(String(id))+'">'
+    +'<p class="small muted">A aprovação <b>não realiza o pagamento</b> — registra o reembolso autorizado e segue o fluxo.</p>',
+    '<button class="btn" data-close="1">Cancelar</button><button class="btn btn-primary" data-dpapconf="1">Aprovar</button>');
+}
+function dpAprovarConfirmar(){
+  var id=Number((document.getElementById("dp-ap-id")||{}).value);
+  var nota=((document.getElementById("dp-apnota")||{}).value||"").trim();
+  closeModal&&closeModal();
+  if(!nota){ dpAgir(id,"aprovar",""); return; }
+  var p=dpFindPed(id); var d=(p&&p.dados)||{};
+  var fase=(p&&p.etapa_atual===1)?"Gerente":"Financeiro";
+  var notas=(d.aprov_notas||[]).slice(); notas.push({fase:fase,nota:nota,quando:new Date().toISOString()});
+  var nd=Object.assign({},d,{aprov_notas:notas});
+  SB.from("aprovacao_pedidos").update({dados:nd}).eq("id",id).then(function(){ dpAgir(id,"aprovar",nota); },function(){ dpAgir(id,"aprovar",nota); });
 }
 async function dpEnviar(){
   var data=(document.getElementById("dp-data")||{}).value;
@@ -10411,10 +10472,10 @@ async function dpAbrirComprovante(caminho){
   }catch(e){ if(w)w.close(); toast("Falha ao abrir o comprovante."); }
 }
 
-function dpAgir(id,acao){
-  var coment=null;
-  if(acao==="reprovar"){ coment=window.prompt("Motivo da recusa (o colaborador vai ver):")||""; }
-  else if(acao==="devolver"){ coment=window.prompt("O que ajustar? (mensagem ao colaborador):")||""; }
+function dpAgir(id,acao,coment){
+  if(coment===undefined)coment=null;
+  if(acao==="reprovar"&&coment==null){ coment=window.prompt("Motivo da recusa (o colaborador vai ver):")||""; }
+  else if(acao==="devolver"&&coment==null){ coment=window.prompt("O que ajustar? (mensagem ao colaborador):")||""; }
   SB.rpc("aprovacao_agir",{p_pedido:id,p_acao:acao,p_comentario:coment}).then(function(r){
     if(r.error){toast(r.error.message||"N\u00e3o foi poss\u00edvel concluir.");return;}
     var ped=r.data;
@@ -10432,40 +10493,47 @@ R.despesas=function(){ try{
 function dpLista(){
   var ehRH=(ROLE==="rh"); var ehAprov=(ROLE==="rh"||ROLE==="gerente");
   dpCarregarMinhas(); if(ehAprov){ dpCarregarAprov(); dpCarregarFluxo(); }
-  var acoes=(ehRH?'<button class="btn btn-sm" data-dpteste="1">+ Criar despesa de teste</button>':(ehAprov?'':'<button class="btn btn-primary" data-dpsolic="1">Lan\u00e7ar despesa</button>'));
+  var acoes=(ehRH?'<button class="btn btn-sm" data-dpteste="1">+ Nova despesa (colaborador)</button>':(ehAprov?'':'<button class="btn btn-primary" data-dpnova="1">Nova despesa</button>'));
   var head=header(ehRH?"Financeiro":(ehAprov?"Gest\u00e3o":"Meu espa\u00e7o"),"Despesas",acoes);
   var list=ehAprov?window.__DP2.ap:window.__DP2.min;
   if(list===null||list===undefined) return head+'<div class="card empty">Carregando\u2026</div>';
   var chip=ehRH?'<span class="chip '+(dpLiberado()?'c-ok':'c-mute')+'" style="margin-left:auto">'+(dpLiberado()?'Liberado aos colaboradores':'Em teste (oculto)')+'</span>':'';
-  var sub=ehAprov?'Reembolsos aguardando an\u00e1lise. A aprova\u00e7\u00e3o n\u00e3o realiza o pagamento.':'Seus pedidos de reembolso. Clique para ver os detalhes.';
+  var sub=ehAprov?'Reembolsos aguardando an\u00e1lise. A aprova\u00e7\u00e3o n\u00e3o realiza o pagamento.':'Seus pedidos de reembolso. Abra para lan\u00e7ar os comprovantes e acompanhar.';
   var topo='<div class="card-head"><div><h2>'+(ehAprov?'Despesas para aprova\u00e7\u00e3o':'Minhas despesas')+'</h2><p>'+sub+'</p></div>'+chip+'</div>';
-  if(!list.length) return head+'<div class="card">'+topo+'<div class="empty" style="padding:22px 16px">'+(ehAprov?'Nenhuma despesa pendente.':'Voc\u00ea ainda n\u00e3o lan\u00e7ou despesas. Clique em <b>Lan\u00e7ar despesa</b>.')+'</div></div>';
+  if(!list.length) return head+'<div class="card">'+topo+'<div class="empty" style="padding:22px 16px">'+(ehAprov?'Nenhuma despesa pendente.':'Voc\u00ea ainda n\u00e3o abriu despesas. Clique em <b>Nova despesa</b> para come\u00e7ar a lan\u00e7ar os comprovantes da viagem.')+'</div></div>';
   var rows=list.map(function(p){ var d=p.dados||{};
     var nome=dpNome(p); var numCurto=d.protocolo?String(d.protocolo).split("_").pop():("#"+p.id);
-    var meta=esc(d.categoria||"")+' \u00b7 '+dpFmt(d.data);
+    var nc=dpComps(d).length; var meta=(nc?nc+' comprovante(s)':'sem comprovantes')+' \u00b7 '+dpFmt(d.data);
     var act=(ehAprov&&p.status==="em_aprovacao");
     return '<div class="sl-row" data-dpcard="'+p.id+'"><div class="sl-dot'+(act?'':' read')+'"></div><div class="sl-n">'+esc(numCurto)+'</div><div class="sl-main"><div class="sl-as">'+dpVal(d.valor)+' \u2014 '+esc(nome)+'</div><div class="sl-sub">'+meta+'</div></div><div class="sl-right">'+dpStatusChip(p)+'<div class="sl-prz">'+dpEtapaTxt(p)+'</div></div><div class="sl-go">\u203a</div></div>';
   }).join("");
   return head+'<div class="card">'+topo+rows+'</div>';
 }
 function dpDetalhe(id){
-  var ehRH=(ROLE==="rh");
-  var p=(window.__DP2.ap||[]).concat(window.__DP2.min||[]).find(function(x){return String(x.id)===String(id);});
-  var voltar='<button class="btn" data-dpvoltar="1">\u2190 Voltar</button>';
-  if(!p){ dpCarregarMinhas(true); if(ehRH)dpCarregarAprov(true); return header("Despesas","Despesa",voltar)+'<div class="card empty">Carregando\u2026</div>'; }
-  var d=p.dados||{};
-  var head=header("Despesas",(d.protocolo||("Despesa #"+id)),voltar+(ehRH?' <button class="btn btn-sm" data-dpeditar="'+p.id+'">Editar lançamento</button>':''));
-  var cps=dpComps(d);
-  var compHTML=cps.length?('<div style="display:flex;gap:8px;flex-wrap:wrap">'+cps.map(function(x,i){return '<button class="btn btn-sm" data-dpcomp="'+esc(x.caminho)+'">Ver '+(x.nome?esc(x.nome):("comprovante "+(i+1)))+'</button>';}).join("")+'</div>'):'<p class="small muted" style="margin:0;color:var(--bad,#b23)">Nenhum comprovante anexado.</p>';
-  var anexar=ehRH?'<div style="margin-top:8px"><button class="btn btn-sm" data-dpanexar="'+p.id+'">+ Anexar comprovante</button></div>':'';
-  var rateioHTML=(d.rateio&&d.rateio.length)?('<table style="width:100%;border-collapse:collapse"><tbody>'+d.rateio.map(function(x){ var vv=(x.valor!=null)?x.valor:((Number(d.valor)||0)*(x.pct||0)/100); return '<tr><td style="padding:3px 0;border-top:1px solid var(--line)">'+esc(x.nome)+'</td><td class="r" style="padding:3px 0;border-top:1px solid var(--line)">'+(Math.round((x.pct||0)*100)/100)+'%</td><td class="r" style="padding:3px 0;border-top:1px solid var(--line)"><b>'+dpVal(vv)+'</b></td></tr>';}).join("")+'</tbody></table>'):'<span class="small muted">Sem rateio informado.</span>';
-  var kv=[["N\u00famero",esc(d.protocolo||("#"+id))],["Valor",dpVal(d.valor)],["Colaborador",esc(dpNome(p))],["Categoria",esc(d.categoria||"")],["Data",dpFmt(d.data)],["Descri\u00e7\u00e3o",esc(d.desc||"")],["Situa\u00e7\u00e3o",dpStatusChip(p)+' '+dpEtapaTxt(p)]];
+  var ehRH=(ROLE==="rh"); var ehAprov=(ROLE==="rh"||ROLE==="gerente");
+  var p=dpFindPed(id);
+  var voltar='<button class="btn" data-dpvoltar="1">← Voltar</button>';
+  if(!p){ dpCarregarMinhas(true); if(ehAprov)dpCarregarAprov(true); return header("Despesas","Despesa",voltar)+'<div class="card empty">Carregando…</div>'; }
+  var d=p.dados||{}; var cps=dpComps(d); var pode=dpPodeEditar(p);
+  var ehDono=(String(p.solicitante)===String(PERFIL&&PERFIL.colaborador_id));
+  var head=header("Despesas",(d.protocolo||("Despesa #"+id)),voltar);
+  var linhas=cps.length?cps.map(function(x,i){
+    var ver=x.caminho?'<button class="btn btn-sm" data-dpcomp="'+esc(x.caminho)+'">Ver</button>':'<span class="small muted">sem arquivo</span>';
+    var acts=pode?(' <button class="btn btn-sm btn-ghost" data-dpeditcomp="'+id+'|'+i+'">Editar</button> <button class="btn btn-sm btn-ghost" data-dprmcomp="'+id+'|'+i+'" style="color:var(--bad,#b23)">Remover</button>'):'';
+    return '<tr><td style="padding:7px 8px;border-top:1px solid var(--line)"><b>'+esc(x.ccNome||dpCCnome(x.cc)||"— sem unidade")+'</b><div class="small muted">'+esc(x.categoria||"")+(x.desc?' · '+esc(x.desc):'')+(x.data?' · '+dpFmt(x.data):'')+(x.nome?' · '+esc(x.nome):'')+'</div></td><td class="r" style="padding:7px 8px;border-top:1px solid var(--line);white-space:nowrap"><b>'+dpVal(x.valor)+'</b></td><td class="r" style="padding:7px 8px;border-top:1px solid var(--line);white-space:nowrap">'+ver+acts+'</td></tr>';
+  }).join(""):'<tr><td colspan="3" style="padding:12px 8px;color:var(--bad,#b23)">Nenhum comprovante adicionado ainda.</td></tr>';
+  var compTable='<div class="table-wrap"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:4px 8px;font-size:12px;color:var(--muted)">Unidade · despesa · comprovante</th><th class="r" style="padding:4px 8px;font-size:12px;color:var(--muted)">Valor</th><th style="padding:4px 8px"></th></tr></thead><tbody>'+linhas+'</tbody><tfoot><tr><td style="padding:8px;border-top:2px solid var(--line)"><b>Total da despesa</b></td><td class="r" style="padding:8px;border-top:2px solid var(--line)"><b>'+dpVal(d.valor)+'</b></td><td style="border-top:2px solid var(--line)"></td></tr></tfoot></table></div>';
+  var addBtn=pode?'<div style="margin-top:10px"><button class="btn btn-sm btn-primary" data-dpaddcomp="'+id+'">+ Adicionar comprovante</button></div>':'';
+  var rateioHTML=(d.rateio&&d.rateio.length)?('<table style="width:100%;border-collapse:collapse"><tbody>'+d.rateio.map(function(x){ return '<tr><td style="padding:3px 0;border-top:1px solid var(--line)">'+esc(x.nome)+'</td><td class="r" style="padding:3px 0;border-top:1px solid var(--line)">'+(Math.round((x.pct||0)*100)/100)+'%</td><td class="r" style="padding:3px 0;border-top:1px solid var(--line)"><b>'+dpVal(x.valor)+'</b></td></tr>';}).join("")+'</tbody></table>'):'<span class="small muted">O rateio é montado automaticamente a partir das unidades dos comprovantes.</span>';
+  var hist=(d.aprov_notas&&d.aprov_notas.length)?('<div style="margin-top:18px"><h3 style="margin:0 0 6px;font-size:1rem">Notas da aprovação</h3>'+d.aprov_notas.map(function(n){return '<div class="small" style="padding:4px 0;border-top:1px solid var(--line)"><b>'+esc(n.fase||"")+'</b> · '+esc(n.nota||"")+'</div>';}).join("")+'</div>'):'';
+  var kv=[["Número",esc(d.protocolo||("#"+id))],["Total",dpVal(d.valor)],["Colaborador",esc(dpNome(p))],["Data",dpFmt(d.data)],["Situação",dpStatusChip(p)+' '+dpEtapaTxt(p)]];
   var kvHTML='<div class="kv">'+kv.filter(function(x){return x[1];}).map(function(x){return '<div><span>'+x[0]+'</span><b style="white-space:normal">'+x[1]+'</b></div>';}).join("")+'</div>';
-  var acoes=((ROLE==="rh"||ROLE==="gerente")&&p.status==="em_aprovacao")?'<div class="tabs-inline" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><button class="btn btn-primary" data-dpaprovar="'+p.id+'">Aprovar</button><button class="btn" data-dpdevolver="'+p.id+'">Devolver</button><button class="btn btn-ghost" data-dpreprovar="'+p.id+'" style="color:var(--bad,#b23)">Recusar</button></div>':'';
+  var enviar=(p.status==="rascunho"&&(ehDono||ehRH))?'<div class="tabs-inline" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px;align-items:center"><button class="btn btn-primary" data-dpenviarrh="'+id+'">Enviar para o RH</button><span class="small muted">Revise os comprovantes — após enviar, a despesa cai para aprovação.</span></div>':'';
+  var acoes=(ehAprov&&p.status==="em_aprovacao")?'<div class="tabs-inline" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><button class="btn btn-primary" data-dpaprovar="'+id+'">Aprovar</button><button class="btn" data-dpdevolver="'+id+'">Devolver</button><button class="btn btn-ghost" data-dpreprovar="'+id+'" style="color:var(--bad,#b23)">Recusar</button></div>':'';
   return head+'<div class="card">'+kvHTML
-    +'<div style="margin-top:18px"><h3 style="margin:0 0 6px;font-size:1rem">Rateio por centro de custo</h3>'+rateioHTML+'</div>'
-    +'<div style="margin-top:18px"><h3 style="margin:0 0 6px;font-size:1rem">Comprovantes</h3>'+compHTML+anexar+'</div>'
-    +acoes+'</div>';
+    +'<div style="margin-top:18px"><h3 style="margin:0 0 6px;font-size:1rem">Comprovantes e rateio por unidade</h3>'+compTable+addBtn+'</div>'
+    +'<div style="margin-top:18px"><h3 style="margin:0 0 6px;font-size:1rem">Rateio consolidado</h3>'+rateioHTML+'</div>'
+    +hist+enviar+acoes+'</div>';
 }
 
 /* teste (RH) */
@@ -10473,38 +10541,31 @@ function dpTesteCriar(){
   var lista=[];try{lista=ativos().slice().sort(function(a,b){return String(a.nome).localeCompare(b.nome)});}catch(e){}
   if(!lista.length){toast("Sem colaboradores carregados.");return;}
   var opts=lista.slice(0,400).map(function(e){return '<option value="'+esc(e.id)+'">'+esc(e.nome)+'</option>'}).join("");
-  var cats=DESP_CATS.map(function(t){return '<option>'+esc(t)+'</option>'}).join("");
-  var hoje=new Date().toISOString().slice(0,10);
-  modal("Despesa de teste (RH)",
-    '<div class="form-grid"><label>Colaborador<select class="input" id="dp-colab-sel">'+opts+'</select></label>'
-    +'<label>Data<input class="input" type="date" id="dp-data" value="'+hoje+'"></label>'
-    +'<label>Categoria<select class="input" id="dp-cat">'+cats+'</select></label>'
-    +'<label>Valor (R$)<input class="input" type="number" step="0.01" id="dp-valor" value="50"></label>'
-    +'<label>Descri\u00e7\u00e3o<input class="input" id="dp-desc" value="teste"></label>'
-    +'<label>Comprovantes (opcional — pode vários)<input class="input" type="file" id="dp-file" accept="application/pdf,image/jpeg,image/png" multiple></label>'+dpRatUI()+'</div>'
-    +'<p class="small muted">Cria a despesa em nome do colaborador para testar o fluxo gerente \u2192 financeiro.</p>',
-    '<button class="btn" data-close="1">Cancelar</button><button class="btn btn-primary" data-dptenv="1">Criar e enviar</button>');
-  setTimeout(dpRatSoma,10);
+  modal("Nova despesa (RH)",
+    '<div class="form-grid"><label style="grid-column:1/-1">Colaborador<select class="input" id="dp-colab-sel">'+opts+'</select></label></div>'
+    +'<p class="small muted">Abre uma despesa em rascunho no nome do colaborador. Você adiciona os comprovantes (unidade + valor cada) na tela seguinte e envia para aprovação.</p>',
+    '<button class="btn" data-close="1">Cancelar</button><button class="btn btn-primary" data-dptenv="1">Abrir despesa</button>');
 }
 
 document.addEventListener("click",function(ev){
-  var t=ev.target&&ev.target.closest&&ev.target.closest("[data-dpsolic],[data-dpenviar],[data-dpcancel],[data-dpaprovar],[data-dpreprovar],[data-dpdevolver],[data-dpteste],[data-dptenv],[data-dpcomp],[data-dpanexar],[data-dpanxenv],[data-dpcard],[data-dpvoltar],[data-dpeditar],[data-dpedsalvar]");
+  var t=ev.target&&ev.target.closest&&ev.target.closest("[data-dpnova],[data-dpcancel],[data-dpaprovar],[data-dpapconf],[data-dpreprovar],[data-dpdevolver],[data-dpteste],[data-dptenv],[data-dpcomp],[data-dpcard],[data-dpvoltar],[data-dpaddcomp],[data-dpaddsave],[data-dpeditcomp],[data-dprmcomp],[data-dpenviarrh]");
   if(!t)return;
   if(t.hasAttribute("data-dpcard")){ window.__DP2.sel=t.getAttribute("data-dpcard"); render(); return; }
   if(t.hasAttribute("data-dpvoltar")){ window.__DP2.sel=null; render(); return; }
-  if(t.hasAttribute("data-dpeditar")){ dpEditarModal(t.getAttribute("data-dpeditar")); return; }
-  if(t.hasAttribute("data-dpedsalvar")){ dpEditarSalvar(); return; }
-  if(t.hasAttribute("data-dpsolic")){ dpSolicitarModal(); return; }
-  if(t.hasAttribute("data-dpenviar")){ dpEnviar(); return; }
+  if(t.hasAttribute("data-dpnova")){ dpNovaDespesa(); return; }
+  if(t.hasAttribute("data-dpaddcomp")){ dpAddCompModal(t.getAttribute("data-dpaddcomp")); return; }
+  if(t.hasAttribute("data-dpaddsave")){ dpAddCompSalvar(); return; }
+  if(t.hasAttribute("data-dpeditcomp")){ var a=t.getAttribute("data-dpeditcomp").split("|"); dpAddCompModal(a[0],a[1]); return; }
+  if(t.hasAttribute("data-dprmcomp")){ var b=t.getAttribute("data-dprmcomp").split("|"); if(window.confirm("Remover este comprovante?"))dpRemoverComp(b[0],b[1]); return; }
+  if(t.hasAttribute("data-dpenviarrh")){ dpEnviarRH(Number(t.getAttribute("data-dpenviarrh"))); return; }
   if(t.hasAttribute("data-dpcancel")){ dpAgir(Number(t.getAttribute("data-dpcancel")),"cancelar"); return; }
-  if(t.hasAttribute("data-dpaprovar")){ dpAgir(Number(t.getAttribute("data-dpaprovar")),"aprovar"); return; }
+  if(t.hasAttribute("data-dpaprovar")){ dpAprovarModal(Number(t.getAttribute("data-dpaprovar"))); return; }
+  if(t.hasAttribute("data-dpapconf")){ dpAprovarConfirmar(); return; }
   if(t.hasAttribute("data-dpreprovar")){ dpAgir(Number(t.getAttribute("data-dpreprovar")),"reprovar"); return; }
   if(t.hasAttribute("data-dpdevolver")){ dpAgir(Number(t.getAttribute("data-dpdevolver")),"devolver"); return; }
   if(t.hasAttribute("data-dpcomp")){ dpAbrirComprovante(t.getAttribute("data-dpcomp")); return; }
-  if(t.hasAttribute("data-dpanexar")){ dpAnexarModal(t.getAttribute("data-dpanexar")); return; }
-  if(t.hasAttribute("data-dpanxenv")){ dpAnexarEnviar(); return; }
   if(t.hasAttribute("data-dpteste")){ dpTesteCriar(); return; }
-  if(t.hasAttribute("data-dptenv")){ var c=(document.getElementById("dp-colab-sel")||{}).value; if(c){var h=document.createElement("input");h.id="dp-colab";h.type="hidden";h.value=c;document.body.appendChild(h);} dpEnviar(); return; }
+  if(t.hasAttribute("data-dptenv")){ var c=(document.getElementById("dp-colab-sel")||{}).value; if(!c){toast("Selecione o colaborador.");return;} dpNovaDespesa(c); return; }
 });
 
 
