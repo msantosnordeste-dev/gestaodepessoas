@@ -388,6 +388,7 @@ body:has(#pInstalar) #main{padding-bottom:84px}
 }
 .cp-abas{display:flex;gap:4px;border-bottom:1px solid var(--line);flex-wrap:wrap}.cp-abas button{font:inherit;font-weight:700;font-size:14px;cursor:pointer;background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;color:var(--muted)}.cp-abas button.on{color:var(--ink);border-bottom-color:#7A2BD8}
 .tf-al{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-left:4px solid #D92D3A;background:#FDECEE}.tf-al b{color:#B42318}.tf-al .sm{color:#7A271A}.ln-tcath a{color:var(--pri,#1A56DB)}
+.modal.full{width:min(1100px,100vw - 24px);max-width:none;max-height:calc(100vh - 24px);overflow:auto}.nf-acoes{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin:-4px 0 12px;position:sticky;top:0;background:inherit;z-index:1;padding:6px 0}
 .nf{display:grid;gap:10px}.nf small{display:block;color:var(--muted,#667085);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
 .nf-cab{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.nf-cab>div,.nf-p,.nf-ch,.nf-tot>div,.nf-inf{background:#F5F7FB;border-radius:8px;padding:8px 10px}.nf-cab b{display:block;font-size:15px}.nf-cab span,.nf-p span,.nf-ch span{display:block;color:#667085;font-size:12px}
 .nf-ch b{font-family:ui-monospace,Menlo,monospace;font-size:13px;letter-spacing:.02em}.nf-ps{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nf-p b{display:block}
@@ -801,7 +802,7 @@ function render(){if(MEU.site){meuRender();return}if(soDiretoria()&&!['lojanova'
   renderModal();tick();resolverNomes();
 }
 function renderModal(){const h=$('#modalHost');if(!ui.modal){h.innerHTML='';return}let html='';try{html=ui.modal.render()}catch(e){console.error(e);html='<p>Não foi possível abrir.</p>'}
-  h.innerHTML=`<div class="modal-bg" data-act="mFechar" data-bg="1"><div class="modal${ui.modal.wide?' wide':''}" role="dialog" aria-modal="true">${html}</div></div>`;
+  h.innerHTML=`<div class="modal-bg" data-act="mFechar" data-bg="1"><div class="modal${ui.modal.wide?' wide':''}${ui.modal.full?' full':''}" role="dialog" aria-modal="true">${html}</div></div>`;
   if(ui.modal.foco&&!ui.modal._f){ui.modal._f=1;setTimeout(()=>{const el=h.querySelector(ui.modal.foco);if(el)el.focus()},0)}}
 const mHd=t=>`<div class="hd"><h2>${t}</h2><button class="x" data-act="mFechar" aria-label="Fechar">${svg('x')}</button></div>`;
 function abrir(m){ui.modal=m;renderModal()}
@@ -2246,26 +2247,11 @@ function nfCorpo(N){const P=(t,p)=>p?`<div class="nf-p"><small>${t}</small><b>${
    <div class="nf-tot">${[['Produtos',N.vProd],['Desconto',N.vDesc],['Frete',N.vFrete],['Outras despesas',N.vOutro],['ICMS',N.vICMS],['IPI',N.vIPI]].filter(([,v])=>v).map(([t,v])=>`<div><small>${t}</small><b>${brl(v)}</b></div>`).join('')}<div class="on"><small>Total da nota</small><b>${brl(N.vNF)}</b></div></div>
    ${N.transp||N.vol?`<div class="muted sm">Transporte: ${esc(N.transp||'—')}${N.vol?` · ${esc(N.vol.q||'')} volume(s) ${esc(N.vol.esp||'')}${N.vol.pb?' · peso bruto '+esc(N.vol.pb)+' kg':''}`:''}</div>`:''}
    ${N.infCpl?`<div class="nf-inf"><small>Informações complementares</small>${esc(N.infCpl)}</div>`:''}`}
-function nfPagina(N,xml){const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n');
-  const xu=!N.pf&&xml?URL.createObjectURL(new Blob([xml],{type:'application/xml'})):'';
-  return`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NF-e ${esc(N.num)} · ${esc(N.emit?N.emit.nome:'')}</title><style>${css}
-   body{background:#F0F2F6;margin:0;font:14px/1.45 Inter,system-ui,Arial,sans-serif;color:#1E2433}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-   .nf-pg{max-width:1000px;margin:0 auto;padding:16px}.nf-topo{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#17418F;color:#fff;border-radius:10px;padding:12px 16px;margin-bottom:12px}
-   .nf-topo .bt{display:flex;gap:8px}.nf-topo a,.nf-topo button{font:inherit;font-size:13px;font-weight:600;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;text-decoration:none;background:#fff;color:#17418F}.nf-topo .pri{background:#F2306D;color:#fff}
-   .nf-folha{background:#fff;border-radius:10px;padding:16px}.ln-tw{overflow:auto}
-   @media print{@page{size:A4;margin:10mm}body{background:#fff;font-size:11px}.nf-pg{padding:0;max-width:none}.nf-topo .bt{display:none}.nf-folha{padding:0}.ln-tw{overflow:visible}.ln-t{font-size:10px}}</style></head><body>
-   <div class="nf-pg"><div class="nf-topo"><div><b>BRASILEIRÍSSIMA · UpHub</b><div style="font-size:12px;opacity:.85">Espelho da NF-e (não substitui o DANFE oficial)</div></div>
-   <div class="bt"><button class="pri" onclick="window.print()">Baixar PDF / imprimir</button>${xu?`<a href="${xu}" download="NFe${esc(N.chave)}.xml">Baixar XML</a>`:''}</div></div>
-   <div class="nf-folha"><div class="nf">${nfCorpo(N)}</div></div></div></body></html>`}
 function nfAbrir(chave){if(!window.PAINEL||!PAINEL.fn){toast('Disponível só com login.');return}
-  // abre em outra aba (a aba é aberta já no clique para o navegador não bloquear)
-  const w=window.open('','_blank');
-  if(w){try{w.document.write('<!doctype html><meta charset="utf-8"><title>NF-e</title><body style="font:15px system-ui,Arial;color:#475467;padding:40px">Buscando a nota no TOTVS…</body>');w.document.close()}catch(e){}
-    PAINEL.fn('totvs-nf',{chave}).then(d=>{const N=nfLer(d.xml);w.document.open();w.document.write(nfPagina(N,d.xml));w.document.close()})
-      .catch(e=>{try{w.document.body.textContent='Não foi possível abrir a nota: '+errMsg(e)}catch(_){toast(errMsg(e))}});return}
-  const m={wide:1,chave,carr:true,N:null,erro:null,render(){const t=this.N?'NF-e '+this.N.num+' · '+(this.N.emit?this.N.emit.nome:''):'Nota fiscal';
-    return mHd(esc(t))+(this.carr?'<div class="muted" style="padding:20px 0">Buscando a nota no TOTVS…</div>':this.erro?`<div class="card">${esc(this.erro)}</div>`:
-      `<div class="nf">${nfCorpo(this.N)}</div><div class="row" style="gap:8px;justify-content:flex-end;margin-top:12px">${this.N.pf?'':'<button class="btn sm" data-act="nfXml">Baixar XML</button>'}<button class="btn pri sm" data-act="nfImprimir">Imprimir / PDF</button></div>`)}};
+  const m={full:1,chave,carr:true,N:null,erro:null,render(){const t=this.N?'NF-e '+this.N.num+' · '+(this.N.emit?this.N.emit.nome:''):'Nota fiscal';
+    const bt=this.N?`<div class="nf-acoes"><button class="btn sm" data-act="mFechar">Voltar</button>${this.N.pf?'':'<button class="btn sm" data-act="nfXml">Baixar XML</button>'}<button class="btn pri sm" data-act="nfImprimir">Baixar PDF</button></div>`:'';
+    return mHd(esc(t))+bt+(this.carr?'<div class="muted" style="padding:20px 0">Buscando a nota no TOTVS…</div>':this.erro?`<div class="card">${esc(this.erro)}</div>`:
+      `<div class="nf">${nfCorpo(this.N)}</div><div class="muted sm" style="margin-top:10px">Espelho da NF-e a partir do XML do TOTVS (não substitui o DANFE oficial). Em "Baixar PDF", escolha "Salvar como PDF" na janela de impressão.</div>`)}};
   abrir(m);
   PAINEL.fn('totvs-nf',{chave}).then(d=>{m.xml=d.xml;m.N=nfLer(d.xml);m.carr=false}).catch(e=>{m.erro=errMsg(e);m.carr=false}).finally(()=>{if(ui.modal===m)renderModal()})}
 function nfBaixarXml(){const m=ui.modal;if(!m||!m.xml||m.N.pf)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([m.xml],{type:'application/xml'}));a.download='NFe'+m.N.chave+'.xml';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
