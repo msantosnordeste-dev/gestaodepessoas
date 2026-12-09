@@ -10210,6 +10210,18 @@ function dpCarregarFluxo(){
   },function(){window.__DP2._fxLoad=false;}); }catch(e){window.__DP2._fxLoad=false;}
 }
 function dpLiberado(){ if(window.__DP2.fluxoAtivo===null)dpCarregarFluxo(); return window.__DP2.fluxoAtivo===true; }
+function dpFlowToggle(){
+  if(ROLE!=="rh"){ toast("Somente o RH pode alterar."); return; }
+  var novo=!dpLiberado();
+  var msg=novo?"Liberar o módulo de Despesas para TODOS os colaboradores? Eles passarão a ver e lançar despesas, e as devolvidas aparecem para o colaborador.":"Suspender o módulo de Despesas? Os colaboradores deixam de ver o módulo (os dados são mantidos).";
+  if(!window.confirm(msg))return;
+  SB.from("aprovacao_fluxos").update({ativo:novo}).eq("chave","despesa").then(function(r){
+    if(r&&r.error){ toast("Não foi possível alterar: "+(r.error.message||"")); return; }
+    window.__DP2.fluxoAtivo=novo; window.__DP2._fxLoad=false;
+    toast(novo?"Módulo liberado aos colaboradores.":"Módulo suspenso (oculto).");
+    if(typeof render==="function")render();
+  },function(){ toast("Falha ao alterar o fluxo."); });
+}
 
 /* ---- Colaborador ---- */
 function dpCarregarMinhas(force){
@@ -10520,7 +10532,7 @@ function dpLista(){
   var head=header(ehRH?"Financeiro":(ehAprov?"Gest\u00e3o":"Meu espa\u00e7o"),"Despesas",acoes);
   var list=ehAprov?window.__DP2.ap:window.__DP2.min;
   if(list===null||list===undefined) return head+'<div class="card empty">Carregando\u2026</div>';
-  var chip=ehRH?'<span class="chip '+(dpLiberado()?'c-ok':'c-mute')+'" style="margin-left:auto">'+(dpLiberado()?'Liberado aos colaboradores':'Em teste (oculto)')+'</span>':'';
+  var chip=ehRH?('<span style="margin-left:auto;display:inline-flex;gap:8px;align-items:center"><span class="chip '+(dpLiberado()?'c-ok':'c-mute')+'">'+(dpLiberado()?'Liberado aos colaboradores':'Em teste (oculto)')+'</span><button class="btn btn-sm '+(dpLiberado()?'':'btn-primary')+'" data-dpflowtoggle="1">'+(dpLiberado()?'Suspender':'Liberar aos colaboradores')+'</button></span>'):'';
   var sub=ehAprov?'Reembolsos aguardando an\u00e1lise. A aprova\u00e7\u00e3o n\u00e3o realiza o pagamento.':'Seus pedidos de reembolso. Abra para lan\u00e7ar os comprovantes e acompanhar.';
   var topo='<div class="card-head"><div><h2>'+(ehAprov?'Despesas para aprova\u00e7\u00e3o':'Minhas despesas')+'</h2><p>'+sub+'</p></div>'+chip+'</div>';
   if(!list.length) return head+'<div class="card">'+topo+'<div class="empty" style="padding:22px 16px">'+(ehAprov?'Nenhuma despesa pendente.':'Voc\u00ea ainda n\u00e3o abriu despesas. Clique em <b>Nova despesa</b> para come\u00e7ar a lan\u00e7ar os comprovantes da viagem.')+'</div></div>';
@@ -10573,10 +10585,11 @@ function dpTesteCriar(){
 }
 
 document.addEventListener("click",function(ev){
-  var t=ev.target&&ev.target.closest&&ev.target.closest("[data-dpabrir],[data-dpabrirok],[data-dpnova],[data-dpcancel],[data-dpaprovar],[data-dpapconf],[data-dpreprovar],[data-dpdevolver],[data-dpteste],[data-dptenv],[data-dpcomp],[data-dpcard],[data-dpvoltar],[data-dpaddcomp],[data-dpaddsave],[data-dpeditcomp],[data-dprmcomp],[data-dpenviarrh]");
+  var t=ev.target&&ev.target.closest&&ev.target.closest("[data-dpflowtoggle],[data-dpabrir],[data-dpabrirok],[data-dpnova],[data-dpcancel],[data-dpaprovar],[data-dpapconf],[data-dpreprovar],[data-dpdevolver],[data-dpteste],[data-dptenv],[data-dpcomp],[data-dpcard],[data-dpvoltar],[data-dpaddcomp],[data-dpaddsave],[data-dpeditcomp],[data-dprmcomp],[data-dpenviarrh]");
   if(!t)return;
   if(t.hasAttribute("data-dpcard")){ window.__DP2.sel=t.getAttribute("data-dpcard"); render(); return; }
   if(t.hasAttribute("data-dpvoltar")){ window.__DP2.sel=null; render(); return; }
+  if(t.hasAttribute("data-dpflowtoggle")){ dpFlowToggle(); return; }
   if(t.hasAttribute("data-dpabrir")){ dpAbrirModal(); return; }
   if(t.hasAttribute("data-dpabrirok")){ var sel=document.getElementById("dp-abrir-pessoa"); if(ROLE==="rh"&&(!sel||!sel.value)){ toast("Selecione a pessoa."); return; } dpNovaDespesa(sel?sel.value:(PERFIL&&PERFIL.colaborador_id)); return; }
   if(t.hasAttribute("data-dpnova")){ dpNovaDespesa(); return; }
