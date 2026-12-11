@@ -8397,7 +8397,7 @@ async function salvarArquivo(buf,nome,mime){
   try{const url=URL.createObjectURL(new Blob([buf],{type:mime}));const el=document.createElement("a");el.href=url;el.download=nome;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast("Arquivo baixado")}
   catch(e){toast("Não foi possível salvar o arquivo aqui.")}
 }
-function exportarFechamento(){
+async function exportarFechamento(){
   if(!window.XLSX){toast("O gerador de planilhas não carregou. Recarregue a página.");return}
   let ids=gerLogin()?minhasLojasMod():escopo().filter(id=>(!UI.reg||regDe(id)===UI.reg)&&(!UI.loja||UI.loja===id));
   if(!ids.length){toast("Nenhuma loja para exportar");return}
@@ -8410,10 +8410,21 @@ function exportarFechamento(){
     a.vend.forEach(v=>pessoas.push({"Loja":n,"Nome":v.nome,"Função":"Vendedor(a)","Meta individual (R$)":v.metaV,"Venda (R$)":v.vMes,"% da meta":v.pMes/100,"Prêmio dos períodos (R$)":v.premio-v.mes,"Bônus do mês (R$)":v.mes,"Acelerador (R$)":v.acel,"Total (R$)":v.total}));
     a.sup.forEach(s=>pessoas.push({"Loja":n,"Nome":s.nome,"Função":s.cargo,"Meta individual (R$)":"","Venda (R$)":"","% da meta":"","Prêmio dos períodos (R$)":"","Bônus do mês (R$)":s.valor,"Acelerador (R$)":0,"Total (R$)":s.valor}));
     pessoas.push({"Loja":n,"Nome":a.ger.nome||"Gerente","Função":"Gerente de loja","Meta individual (R$)":"","Venda (R$)":"","% da meta":"","Prêmio dos períodos (R$)":"","Bônus do mês (R$)":a.ger.valor,"Acelerador (R$)":a.ger.acel,"Total (R$)":a.ger.valor+a.ger.acel})});
+  // Conferência para o financeiro: relação única com equipe + GERENTE + favorecidos (supervisão/gestão), já com complementos/descontos, cujo total fecha com os boletos enviados ao Swile
+  const full=!webNaoRH()&&!UI.loja&&!UI.reg; let CONF=null; if(full){ try{ CONF=await premRemessa(); }catch(e){ CONF=null; } }
   const fmt=(ws,moeda,pct)=>{const r=XLSX.utils.decode_range(ws["!ref"]);for(let C=r.s.c;C<=r.e.c;C++){const h=(ws[XLSX.utils.encode_cell({r:0,c:C})]||{}).v||"";const z=/\(R\$\)/.test(h)?"#,##0.00":/^%/.test(h)?"0.00%":null;if(!z)continue;for(let R=1;R<=r.e.r;R++){const c=ws[XLSX.utils.encode_cell({r:R,c:C})];if(c&&typeof c.v==="number")c.z=z}}
     ws["!cols"]=Object.keys((ws["!ref"]&&XLSX.utils.sheet_to_json(ws,{header:1})[0])||[]).map((_,i)=>({wch:i<2?34:18}))};
   const wb=XLSX.utils.book_new();const w1=XLSX.utils.json_to_sheet(resumo),w2=XLSX.utils.json_to_sheet(pessoas);fmt(w1);fmt(w2);
   XLSX.utils.book_append_sheet(wb,w1,"Fechamento por loja");XLSX.utils.book_append_sheet(wb,w2,"Prêmio por pessoa");if(!webNaoRH()&&lancAtivos().length){const w3=XLSX.utils.json_to_sheet(lancAtivos().map(d=>({"Tipo":d.tipo==="desconto"?"Desconto":"Valor complementar","Pessoa":d.nome,"Origem":d.funcao,"Descrição":d.descricao,"Valor (R$)":d.tipo==="desconto"?-d.valor:+d.valor,"Recorrência":(+d.meses||1)>1?(lancMes(d)+1)+"º de "+d.meses+" meses":"Só este mês","Lançado por":d.por,"Em":d.em})));fmt(w3);XLSX.utils.book_append_sheet(wb,w3,"Descontos e complementos")}
+  if(CONF&&CONF.linhas&&CONF.linhas.length){
+    const papelDe=o=>{o=o||"";if(/gerente/i.test(o))return "Gerente";if(/^Supervis/i.test(o))return "Supervisão";if(/^Gest/i.test(o))return "Gestão comercial";return "Equipe"};
+    const r2=n=>Math.round((+n||0)*100)/100;
+    const conf=CONF.linhas.slice().sort((a,b)=>String(a.nome).localeCompare(String(b.nome))).map(p=>({"Nome":p.nome,"CPF":String(p.cpf||"").replace(/\D/g,"").padStart(11,"0"),"Papel":papelDe(p.origem),"Origem (sistema)":p.origem||"","Prêmio base (R$)":r2(p.bruto),"Complemento (R$)":r2(p.comp),"Desconto (R$)":r2(p.desc),"Valor do boleto (R$)":r2(p.valor)}));
+    conf.push({"Nome":"TOTAL (fecha com os boletos do Swile)","CPF":"","Papel":"","Origem (sistema)":"","Prêmio base (R$)":"","Complemento (R$)":"","Desconto (R$)":"","Valor do boleto (R$)":r2(CONF.total)});
+    const w0=XLSX.utils.json_to_sheet(conf);fmt(w0);{const c=w0["!cols"]||[];c[1]={wch:14};c[3]={wch:26};w0["!cols"]=c;}
+    XLSX.utils.book_append_sheet(wb,w0,"Conferência financeira");
+    wb.SheetNames.unshift(wb.SheetNames.pop());
+  }
   XLSX.writeFile(wb,"Fechamento premiacoes "+COMP.replace("/","-")+(ids.length===1?" - "+loja(ids[0]).curto:"")+".xlsx");
   if(typeof logEvento==="function")logEvento("Premiações · fechamento exportado",ids.length+" loja(s) · "+COMP);
 }
