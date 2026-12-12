@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8E2E11">
+<meta name="robots" content="noindex, nofollow">
+<title>Sorteio · Confraternização Mariposa 2026</title>
+<link rel="icon" href="/icons/mariposa-192.png">
+<link rel="apple-touch-icon" href="/icons/mariposa-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{--brand:#8E2E11;--ink:#2E1C14;--mut:#6E6258;--line:#EADFD2;--bg:#FAF6F2;--gold:#C9972F;--olive:#556132}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'DM Sans',system-ui,sans-serif}
+h1,h2,.nm,.cnt b{font-family:Sora,system-ui,sans-serif}
+.top{background:linear-gradient(176deg,#9A3415 0%,#7C2810 48%,#5A1B09 100%);color:#F3E7DD;padding:calc(18px + env(safe-area-inset-top)) 20px 28px;position:relative;overflow:hidden}
+.top:after{content:"";position:absolute;inset:0;background:radial-gradient(120% 30% at 50% 0%,rgba(255,255,255,.12),transparent 60%);pointer-events:none}
+.top>*{position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{height:44px;width:auto}
+.brand span{width:1px;height:36px;background:rgba(255,255,255,.25)}
+.brand h1{margin:0;font-size:17px;line-height:1.2}
+.brand p{margin:0;font-size:13px;color:rgba(243,231,221,.75)}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:99px;padding:4px 10px;margin-left:auto}
+.live i{width:8px;height:8px;border-radius:50%;background:#7CD992;animation:bl 1.6s infinite}
+.live.off i{background:#E8A23A;animation:none}
+@keyframes bl{50%{opacity:.3}}
+.hero{text-align:center;padding:34px 0 8px;min-height:250px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px}
+.hero .lbl{font-size:14px;color:rgba(243,231,221,.8)}
+.hero .nm{font-size:clamp(30px,9vw,54px);font-weight:800;line-height:1.08;color:#fff;overflow-wrap:anywhere}
+.hero .ar{color:#E2B65A;font-size:16px}
+.hero .pr{display:inline-flex;align-items:center;gap:8px;margin-top:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:99px;padding:6px 14px;font-weight:700;color:#fff;font-size:14px}
+.hero svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wing{width:150px;opacity:.95;animation:fl 1.1s ease-in-out infinite}
+@keyframes fl{50%{transform:scaleX(.82) translateY(-6px)}}
+.dots:after{content:"";animation:dt 1.2s steps(4) infinite}
+@keyframes dt{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.pop{animation:pop .6s ease-out}
+@keyframes pop{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
+main{max-width:640px;margin:0 auto;padding:20px 16px calc(32px + env(safe-area-inset-bottom))}
+.cnt{display:flex;gap:12px;margin:-44px 0 20px;position:relative;z-index:2}
+.cnt div{flex:1;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px rgba(46,28,20,.08);font-size:13px;color:var(--mut)}
+.cnt b{display:block;font-size:24px;color:var(--brand);line-height:1.15}
+h2{font-size:17px;margin:0 0 12px}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+li .n{width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+li .t{flex:1;font-weight:700}
+li .t small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+li.new{border-color:var(--gold);box-shadow:0 0 0 2px rgba(201,151,47,.25)}
+.empty{color:var(--mut);text-align:center;padding:24px 0}
+footer{text-align:center;color:#B2A79D;font-size:12px;padding:8px 16px 24px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<section class="top">
+  <div class="brand">
+    <img src="mariposa-logo.png" alt="Mariposa">
+    <span aria-hidden="true"></span>
+    <div><h1>Confraternização 2026</h1><p>Sorteio de presentes</p></div>
+    <div class="live off" id="live"><i></i><b id="liveT">Conectando</b></div>
+  </div>
+  <div class="hero" id="hero" aria-live="polite">
+    <div class="lbl">Aguardando o início do sorteio</div>
+  </div>
+</section>
+<main>
+  <div class="cnt"><div><b id="cW">0</b>presentes sorteados</div><div><b id="cT">—</b>última atualização</div></div>
+  <h2>Ganhadores</h2>
+  <ol id="lst"><li class="empty" style="display:block;border:0;background:none">Nenhum ganhador ainda.</li></ol>
+</main>
+<footer>Forno Bahia · Mariposa · Aeroporto de Salvador</footer>
+
+<script src="../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const EV='mariposa-2026';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GIFT='<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="13" rx="1"/><path d="M3 12h18M12 8v13M12 8c-2-4-7-4-6-1s6 1 6 1zM12 8c2-4 7-4 6-1s-6 1-6 1z"/></svg>';
+const cfg=window.GP_CONFIG||{};
+let sb=null,lastId=null,lastStatus=null;
+try{sb=supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:false}})}catch(e){}
+
+function setLive(ok){$('live').classList.toggle('off',!ok);$('liveT').textContent=ok?'Ao vivo':'Reconectando'}
+
+function render(rows){
+  const st=rows.find(r=>r.tipo==='status');
+  const w=rows.filter(r=>r.tipo==='ganhador'&&!r.ausente).sort((a,b)=>a.id-b.id);
+  const status=st?st.status:'aguardando';
+  $('cW').textContent=w.length;
+  $('cT').textContent=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  const top=w[w.length-1];
+  const hero=$('hero');
+  if(status==='sorteando'){
+    if(lastStatus!=='sorteando')hero.innerHTML='<img class="wing" src="mariposa-logo.png" alt=""><div class="nm dots" style="font-size:clamp(26px,7vw,40px)">Sorteando</div><div class="lbl">Fique de olho, pode ser você</div>';
+  }else if(top){
+    if(top.id!==lastId||lastStatus==='sorteando'){
+      hero.innerHTML=`<div class="lbl">${status==='encerrado'?'Último ganhador':'Ganhador(a)'}</div><div class="nm pop">${esc(top.nome)}</div>${top.area?`<div class="ar">${esc(top.area)}</div>`:''}<div class="pr">${GIFT}${esc(top.presente||'Presente')}</div>`;
+      if(lastId!==null&&top.id!==lastId&&navigator.vibrate)try{navigator.vibrate(120)}catch(e){}
+    }
+  }else{
+    hero.innerHTML='<img class="wing" style="animation:none;opacity:.6" src="mariposa-logo.png" alt=""><div class="lbl">Aguardando o início do sorteio</div>';
+  }
+  lastStatus=status;lastId=top?top.id:null;
+  $('lst').innerHTML=w.length?w.slice().reverse().map((r,i)=>`<li class="${i===0?'new':''}"><span class="n">${w.length-i}</span><span class="t">${esc(r.nome)}${r.area?`<small>${esc(r.area)}</small>`:''}</span><small style="color:var(--mut);display:flex;align-items:center;gap:6px">${esc(r.presente||'')}</small></li>`).join(''):'<li class="empty" style="display:block;border:0;background:none">Nenhum ganhador ainda.</li>';
+}
+
+let pending=false;
+async function load(){
+  if(!sb||pending)return;pending=true;
+  try{
+    const {data,error}=await sb.from('sorteio_eventos').select('id,tipo,nome,area,presente,ausente,status').eq('evento',EV);
+    if(error)throw error;render(data||[]);
+  }catch(e){setLive(false)}finally{pending=false}
+}
+if(sb){
+  sb.channel('sorteio-'+EV).on('postgres_changes',{event:'*',schema:'public',table:'sorteio_eventos'},()=>load())
+    .subscribe(s=>{setLive(s==='SUBSCRIBED');if(s==='SUBSCRIBED')load()});
+  setInterval(load,10000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+  load();
+}else{setLive(false)}
+}
+</script>
+</body>
+</html>

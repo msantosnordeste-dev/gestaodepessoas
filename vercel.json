@@ -28,6 +28,11 @@
   ],
   "redirects": [
     {
+      "source": "/sorteio",
+      "destination": "/sorteio/",
+      "permanent": false
+    },
+    {
       "source": "/salao",
       "destination": "/salao/",
       "permanent": false
