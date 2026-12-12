@@ -28,6 +28,11 @@
   ],
   "redirects": [
     {
+      "source": "/sorteio/operador",
+      "destination": "/sorteio/operador/",
+      "permanent": false
+    },
+    {
       "source": "/sorteio",
       "destination": "/sorteio/",
       "permanent": false

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1B2A45">
+<meta name="robots" content="noindex, nofollow">
+<title>Operador do sorteio · Mariposa 2026</title>
+<link rel="icon" href="/icons/mariposa-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1B2A45;--teal:#1FA2AE;--aqua:#A9DDE5;--red:#E0352B;--bg:#F3F7F8;--line:#D9E6EA;--mut:#566577;--stage:linear-gradient(176deg,#28426E 0%,#1B2A45 48%,#101A2D 100%)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--navy);font:16px/1.55 'DM Sans',system-ui,sans-serif}
+h1,h2,.name,.stats b{font-family:Sora,system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border-radius:10px;min-height:44px;padding:0 16px;border:1px solid var(--line);background:#fff;display:inline-flex;align-items:center;gap:8px;font-weight:700}
+button:hover:not(:disabled){background:#DDF1F4}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* login */
+.login{min-height:100vh;display:grid;place-items:center;background:var(--stage);padding:24px}
+.card{background:#fff;border-radius:20px;padding:32px 28px;width:min(420px,100%);display:grid;gap:16px;border-bottom:4px solid var(--red)}
+.card img{width:180px;margin:0 auto}
+.card h1{margin:0;font-size:22px;text-align:center}
+.card p{margin:0;color:var(--mut);text-align:center;font-size:14px}
+.card input{min-height:52px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:20px;text-align:center;letter-spacing:.06em;text-transform:uppercase}
+.card button{justify-content:center;background:var(--navy);color:#fff;border-color:var(--navy);min-height:52px}
+.card button:hover:not(:disabled){background:#28426E}
+.err{color:#B3261E;text-align:center;font-size:14px;min-height:1.3em;margin:0}
+/* app */
+header{background:var(--stage);color:#E6F2F5;padding:16px clamp(16px,4vw,40px);display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:3px solid var(--red)}
+header img{height:58px;width:auto}
+header .dv{width:1px;align-self:stretch;background:rgba(255,255,255,.22)}
+header h1{margin:0;font-size:clamp(18px,2.6vw,26px);line-height:1.1}
+header p{margin:2px 0 0;font-size:14px;color:rgba(214,236,242,.75)}
+header .sp{flex:1}
+header button{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.22)}
+header button:hover:not(:disabled){background:rgba(255,255,255,.18)}
+main{max-width:1320px;margin:0 auto;padding:20px clamp(16px,3vw,32px) 40px;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--stage);color:#E6F2F5;border-radius:20px;padding:clamp(20px,4vw,44px);min-height:min(68vh,620px);display:flex;flex-direction:column;justify-content:space-between;gap:24px;position:relative;overflow:hidden}
+.stage .wm{position:absolute;left:50%;top:50%;width:min(92%,720px);transform:translate(-50%,-50%);opacity:.05;pointer-events:none}
+.prize{display:flex;gap:10px;align-items:center;color:var(--aqua);font-weight:700;font-size:clamp(16px,2vw,20px);position:relative}
+.show{text-align:center;position:relative}
+.lbl{color:rgba(214,236,242,.8);font-size:15px;margin-bottom:8px;min-height:1.5em}
+.name{font-size:clamp(34px,7vw,84px);font-weight:800;line-height:1.05;overflow-wrap:anywhere;min-height:1.1em;color:#fff}
+.name.spin{color:rgba(214,236,242,.7);filter:blur(.6px)}
+.name.win{animation:pop .6s ease-out}
+@keyframes pop{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+.ctr{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;position:relative}
+.big{background:#fff;border-color:#fff;color:var(--navy);font-size:20px;min-height:60px;padding:0 32px;border-radius:14px}
+.ghost{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.22)}
+.ghost:hover:not(:disabled){background:rgba(255,255,255,.18)!important}
+.stats{display:flex;gap:28px;justify-content:center;flex-wrap:wrap;color:rgba(214,236,242,.75);font-size:14px;position:relative;margin-top:16px}
+.stats b{display:block;font-size:28px;color:#fff;line-height:1.1}
+.sync{font-size:13px;text-align:center;color:rgba(214,236,242,.75);position:relative;margin:10px 0 0}
+aside{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 8px 24px rgba(27,42,69,.06)}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;border-radius:0;background:transparent;justify-content:center;color:var(--mut);border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:var(--navy);border-bottom-color:var(--teal)}
+.pane{padding:18px;display:grid;gap:12px}
+.pane h2{margin:0;font-size:17px}
+.hint{margin:0;color:var(--mut);font-size:13px}
+ol,ul{margin:0;padding:0;list-style:none;display:grid;gap:6px;max-height:440px;overflow:auto}
+li{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px}
+li .n{width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+li .t{flex:1}
+li small{display:block;color:var(--mut);font-size:13px}
+li.off{opacity:.5}
+li.off .n{background:var(--mut)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{font-size:14px}
+.danger{color:#B3261E}
+.ok{color:#138A7E;font-size:13px;min-height:1.2em;margin:0}
+.empty{color:var(--mut);font-size:14px;padding:8px 0;border:0}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px;z-index:9}
+.modal>div{background:#fff;border-radius:16px;padding:22px;max-width:420px;width:100%;display:grid;gap:14px}
+.qr{position:fixed;inset:0;z-index:10;background:var(--stage);color:#E6F2F5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;text-align:center}
+.qr h2{margin:0;font-size:clamp(24px,4vw,40px);color:#fff}
+#qrBox{background:#fff;padding:18px;border-radius:18px;width:min(70vh,80vw);aspect-ratio:1}
+#qrBox img,#qrBox canvas{width:100%!important;height:auto!important;display:block}
+</style>
+</head>
+<body>
+
+<section class="login" id="vLogin">
+  <form class="card" id="fLogin" autocomplete="off">
+    <img src="../mariposa-logo.png" alt="Mariposa">
+    <h1>Operador do sorteio</h1>
+    <p>Confraternização 2026 · digite a chave de acesso</p>
+    <input id="iKey" placeholder="MRP-XXXX-XXXX" aria-label="Chave de acesso" spellcheck="false" autocapitalize="characters">
+    <button type="submit" id="bEnter">Entrar</button>
+    <p class="err" id="eLogin"></p>
+  </form>
+</section>
+
+<div id="vApp" hidden>
+<header>
+  <img src="../mariposa-logo.png" alt="Mariposa">
+  <span class="dv" aria-hidden="true"></span>
+  <div><h1>Confraternização 2026</h1><p>Sorteio de presentes · Operador</p></div>
+  <div class="sp"></div>
+  <button id="bQr" type="button"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>QR Code</button>
+  <button id="bFull" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Tela cheia</button>
+  <button id="bOut" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>Sair</button>
+</header>
+<main>
+<section class="stage" aria-live="polite">
+  <img class="wm" src="../mariposa-logo.png" alt="">
+  <div class="prize"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="13" rx="1"/><path d="M3 12h18M12 8v13M12 8c-2-4-7-4-6-1s6 1 6 1zM12 8c2-4 7-4 6-1s-6 1-6 1z"/></svg><span id="pNow">Presente 1</span></div>
+  <div class="show"><div class="lbl" id="lbl">Pronto para sortear</div><div class="name" id="nm">Mariposa 2026</div></div>
+  <div>
+    <div class="ctr">
+      <button class="big" id="bDraw" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>Sortear</button>
+      <button class="ghost" id="bAbs" type="button" disabled><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 8l5 5M22 8l-5 5"/></svg>Ausente, sortear de novo</button>
+    </div>
+    <div class="stats"><div><b id="sLeft">0</b>na disputa</div><div><b id="sWin">0</b>ganhadores</div></div>
+    <p class="sync" id="sync">Conectando...</p>
+  </div>
+</section>
+<aside>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-t="pg" type="button">Ganhadores</button>
+    <button role="tab" aria-selected="false" data-t="pp" type="button">Participantes</button>
+  </div>
+  <div class="pane" id="pg">
+    <ol id="lW"></ol>
+    <div class="row">
+      <button type="button" id="bCopy"><svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V4H3v13h5"/></svg>Copiar resultado</button>
+      <button type="button" id="bUndo"><svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Desfazer último</button>
+      <button type="button" id="bReset" class="danger"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Zerar sorteio</button>
+    </div>
+    <p class="ok" id="msgW"></p>
+  </div>
+  <div class="pane" id="pp" hidden>
+    <p class="hint">Lista conferida pelo RH. Quem já foi sorteado aparece apagado.</p>
+    <ul id="lP"></ul>
+  </div>
+</aside>
+</main>
+</div>
+
+<div class="modal" id="mdl" hidden><div role="dialog" aria-modal="true"><p id="mTxt" style="margin:0"></p><div class="row" style="justify-content:flex-end"><button type="button" id="mNo">Cancelar</button><button type="button" id="mYes" style="background:#1B2A45;color:#fff;border-color:#1B2A45">Confirmar</button></div></div></div>
+<div class="qr" id="qr" hidden><h2>Acompanhe o sorteio pelo celular</h2><div id="qrBox"></div><p style="margin:0;font-size:20px"><b>mariposapeople.com.br/sorteio</b></p><button type="button" id="qrClose" class="ghost">Fechar</button></div>
+
+<script src="../../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const KK='sorteio-op-chave';
+const low=new Set(['da','de','do','das','dos','e']);
+const tc=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim().split(' ').map((w,i)=>i&&low.has(w)?w:w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cfg=window.GP_CONFIG||{};
+let sb=null;try{sb=supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:false}})}catch(e){}
+let key='';try{key=localStorage.getItem(KK)||''}catch(e){}
+let ST={participantes:[],ganhadores:[],status:'aguardando'},busy=false,lastId=null;
+
+async function rpc(fn,args){
+  if(!sb)throw new Error('sem conexão');
+  const {data,error}=await sb.rpc(fn,Object.assign({p_chave:key},args||{}));
+  if(error)throw error;
+  if(data&&data.ok===false)throw Object.assign(new Error('chave'),{chave:true});
+  return data;
+}
+const setSync=(ok,t)=>{$('sync').textContent=t||(ok?'Conectado · celulares atualizam em tempo real':'Sem conexão. Verifique a internet.')};
+
+const won=()=>ST.ganhadores.filter(g=>!g.ausente);
+const pool=()=>{const ids=new Set(ST.ganhadores.map(g=>g.ref));return ST.participantes.filter(p=>!ids.has(p.id))};
+
+function render(){
+  const w=won(),pl=pool();
+  $('sLeft').textContent=pl.length;$('sWin').textContent=w.length;
+  $('pNow').textContent=pl.length?`Presente ${w.length+1}`:'Todos os participantes foram sorteados';
+  $('bDraw').disabled=busy||!pl.length;
+  $('bAbs').disabled=busy||lastId===null;
+  $('bUndo').disabled=busy||!ST.ganhadores.length;
+  $('lW').innerHTML=ST.ganhadores.length?ST.ganhadores.map(g=>`<li class="${g.ausente?'off':''}"><span class="n">${g.ausente?'—':''}</span><span class="t">${esc(tc(g.nome))}<small>${g.ausente?'Ausente, sorteado de novo':esc(g.presente||'')} · ${esc(g.hora||'')}</small></span></li>`).join(''):'<li class="empty">Ninguém sorteado ainda.</li>';
+  let k=0;document.querySelectorAll('#lW li:not(.off) .n').forEach(n=>n.textContent=++k);
+  const ids=new Set(ST.ganhadores.map(g=>g.ref));
+  $('lP').innerHTML=ST.participantes.map(p=>`<li class="${ids.has(p.id)?'off':''}"><span class="t">${esc(tc(p.nome))}</span></li>`).join('');
+}
+
+async function load(){
+  try{const d=await rpc('sorteio_op_estado');ST=d;ST.participantes=d.participantes||[];ST.ganhadores=d.ganhadores||[];setSync(true);if(!busy)render();return true}
+  catch(e){if(e.chave){logout('Chave inválida. Digite novamente.');}else setSync(false);return false}
+}
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function draw(){
+  const pl=pool();if(busy||!pl.length)return;
+  busy=true;lastId=null;render();
+  const nm=$('nm');$('lbl').textContent='Sorteando...';nm.className='name spin';
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let spinning=true;
+  (async()=>{let d=50;while(spinning){nm.textContent=tc(pl[Math.floor(Math.random()*pl.length)].nome);await sleep(d);d=Math.min(d*1.05,220)}})();
+  try{
+    await rpc('sorteio_op_status',{p_status:'sorteando'});
+    await sleep(reduce?0:3200);
+    const r=await rpc('sorteio_op_sortear');
+    spinning=false;await sleep(30);
+    if(r.fim){nm.className='name';nm.textContent='Fim da lista';$('lbl').textContent='Todos os participantes foram sorteados'}
+    else{nm.className='name';void nm.offsetWidth;nm.className='name win';nm.textContent=tc(r.nome);$('lbl').textContent='Ganhou: '+r.presente;lastId=r.id}
+  }catch(e){
+    spinning=false;nm.className='name';nm.textContent='Tente de novo';$('lbl').textContent=e.chave?'Chave inválida':'Falha de conexão';
+    if(e.chave){busy=false;return logout('Chave inválida. Digite novamente.')}
+  }
+  busy=false;await load();render();
+}
+async function absent(){
+  if(lastId===null||busy)return;const id=lastId;lastId=null;
+  try{await rpc('sorteio_op_ausente',{p_id:id});await load();draw()}catch(e){setSync(false)}
+}
+
+let mCb=null;
+const ask=(t,cb)=>{$('mTxt').textContent=t;mCb=cb;$('mdl').hidden=false;$('mYes').focus()};
+$('mNo').onclick=()=>{$('mdl').hidden=true};
+$('mYes').onclick=()=>{$('mdl').hidden=true;mCb&&mCb()};
+
+function logout(msg){try{localStorage.removeItem(KK)}catch(e){}key='';$('vApp').hidden=true;$('vLogin').hidden=false;$('eLogin').textContent=msg||'';$('iKey').value=''}
+async function enter(){
+  $('bEnter').disabled=true;$('eLogin').textContent='Verificando...';
+  const ok=await load();
+  $('bEnter').disabled=false;
+  if(!key)return;
+  if(!ok){$('eLogin').textContent='Sem conexão. Tente de novo.';return}
+  try{localStorage.setItem(KK,key)}catch(e){}
+  $('eLogin').textContent='';$('vLogin').hidden=true;$('vApp').hidden=false;render();
+  if(won().length){const g=won()[won().length-1];$('nm').textContent=tc(g.nome);$('lbl').textContent='Último: '+(g.presente||'')}
+}
+$('fLogin').onsubmit=e=>{e.preventDefault();key=$('iKey').value.trim().toUpperCase();if(key)enter()};
+$('bOut').onclick=()=>ask('Sair do operador? O sorteio continua salvo.',()=>logout(''));
+$('bDraw').onclick=draw;$('bAbs').onclick=absent;
+$('bUndo').onclick=()=>ask('Desfazer o último sorteado? Ele volta para a disputa e sai dos celulares.',async()=>{try{await rpc('sorteio_op_desfazer');lastId=null;$('nm').textContent='Mariposa 2026';$('lbl').textContent='Pronto para sortear';await load();$('msgW').textContent='Último sorteio desfeito.'}catch(e){setSync(false)}});
+$('bReset').onclick=()=>ask('Zerar todos os ganhadores e recomeçar? Os celulares também serão zerados.',async()=>{try{await rpc('sorteio_op_zerar');lastId=null;$('nm').textContent='Mariposa 2026';$('lbl').textContent='Pronto para sortear';await load();$('msgW').textContent='Sorteio zerado.'}catch(e){setSync(false)}});
+$('bCopy').onclick=async()=>{const t='Confraternização Mariposa 2026 — Ganhadores\n'+won().map((g,i)=>`${i+1}. ${tc(g.nome)} — ${g.presente||''}`).join('\n');try{await navigator.clipboard.writeText(t);$('msgW').textContent='Resultado copiado.'}catch(e){$('msgW').textContent='Não foi possível copiar.'}};
+$('bFull').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){}};
+let qrMade=false;
+$('bQr').onclick=()=>{$('qr').hidden=false;if(!qrMade&&window.QRCode){new QRCode($('qrBox'),{text:'https://mariposapeople.com.br/sorteio/',width:600,height:600,colorDark:'#1B2A45',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});qrMade=true}};
+$('qrClose').onclick=()=>{$('qr').hidden=true};
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>{x.setAttribute('aria-selected',x===b);$(x.dataset.t).hidden=x!==b})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('qr').hidden=true;$('mdl').hidden=true}if(e.code==='Space'&&!$('vApp').hidden&&$('mdl').hidden&&!/INPUT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();draw()}});
+if(sb){sb.channel('op-sorteio').on('postgres_changes',{event:'*',schema:'public',table:'sorteio_eventos'},()=>{if(key&&!busy)load()}).subscribe();setInterval(()=>{if(key&&!busy)load()},15000)}
+if(key)enter();
+}
+</script>
+</body>
+</html>
