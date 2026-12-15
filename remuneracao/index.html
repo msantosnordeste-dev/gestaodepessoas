@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Painel de Remuneração — Cintia</title>
+<style>
+  :root{
+    --bg:#EEF1F5; --panel:#FFFFFF; --ink:#13263B; --mut:#5A6B7D; --line:#DCE3EC;
+    --navy:#003B70; --navy-2:#0A4E8A; --band:#EDF1F6; --soft:#F5F8FB; --accent:#B8894A;
+    color-scheme:light;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;line-height:1.5}
+  h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
+  .muted{color:var(--mut)} .small{font-size:12px}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+  .confbar{background:var(--navy);color:#CFE0F0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    padding:7px max(18px,env(safe-area-inset-left,0px));display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .confbar b{color:#fff;font-weight:600}
+  .wrap{max-width:980px;margin:0 auto;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+  .slide{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:18px auto;padding:26px 24px;box-shadow:0 1px 2px rgba(19,38,59,.04)}
+  .kick{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  .stitle{font-size:24px;margin:7px 0 3px;color:var(--navy)}
+  .ssub{color:var(--mut);margin:0 0 16px;font-size:14.5px}
+  .foot{color:var(--mut);font-size:11.5px;margin-top:12px;line-height:1.45}
+</style>
+
+<style>
+  #gate{position:fixed;inset:0;z-index:9999;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;font-family:Inter,-apple-system,sans-serif}
+  #gate .box{width:100%;max-width:360px;text-align:center}
+  #gate .lk{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#9FC0E0;font-weight:700}
+  #gate h2{color:#fff;font-size:20px;margin:10px 0 6px}
+  #gate p{color:#C7D9EC;font-size:13px;margin:0 0 18px}
+  #gate input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid #2E6193;background:#07335C;color:#fff;font-size:16px;text-align:center;letter-spacing:.04em}
+  #gate button{margin-top:12px;width:100%;padding:12px;border:0;border-radius:10px;background:#fff;color:var(--navy);font-weight:700;font-size:15px;cursor:pointer}
+  #gate .err{color:#F3B4A6;font-size:12.5px;height:16px;margin-top:10px}
+</style>
+<div id="gate"><div class="box">
+  <div class="lk">Acesso restrito · Confidencial</div>
+  <h2>Painel de Remuneração</h2>
+  <p>Digite a palavra-chave para visualizar.</p>
+  <input id="gkey" type="password" autocomplete="off" placeholder="Palavra-chave" aria-label="Palavra-chave">
+  <button id="gbtn">Entrar</button>
+  <div class="err" id="gerr"></div>
+</div></div>
+
+<div class="confbar"><span><b>GENTE &amp; GESTÃO</b> &nbsp;/&nbsp; CONFIDENCIAL</span><span>REMUNERAÇÃO &nbsp;|&nbsp; DEZEMBRO 2026</span></div>
+
+<div class="wrap">
+
+<!-- SLIDE 1 — Composição -->
+<style>
+  table.comp{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+  table.comp th,table.comp td{padding:9px 12px;border-bottom:1px solid var(--line)}
+  table.comp thead th{background:var(--navy);color:#fff;text-align:right;font-weight:600;font-size:12.5px;letter-spacing:.02em}
+  table.comp thead th:first-child{text-align:left}
+  table.comp td:first-child,table.comp th:first-child{text-align:left}
+  table.comp td.n{text-align:right;white-space:nowrap}
+  tr.sec td{background:var(--navy);color:#fff;font-weight:600;font-size:12.5px;letter-spacing:.03em;text-transform:uppercase}
+  tr.sub td{background:var(--band);font-weight:700}
+  tr.fix td{background:var(--band);font-weight:700}
+  tr.emph td{background:var(--navy);color:#fff;font-weight:600}
+  tr.glob td{background:var(--navy-2);color:#fff;font-weight:700;font-size:15px}
+  .tscroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+  .pill{display:inline-block;background:#E8F0F8;color:var(--navy);border:1px solid #CBDDEE;border-radius:999px;font-size:11px;font-weight:600;padding:2px 9px;margin-left:8px;vertical-align:middle}
+</style>
+<section class="slide">
+  <div class="kick">Proposta de remuneração · Cintia</div>
+  <h1 class="stitle">Composição mensal e cenários</h1>
+  <p class="ssub">Gerência Nacional de Operações Food &nbsp;•&nbsp; Transferência Salvador → São Paulo</p>
+  <div class="tscroll"><table class="comp">
+    <thead><tr><th>Composição mensal (R$)</th><th>Atual</th><th>Proposta A</th><th>Proposta B</th><th>Proposta C</th></tr></thead>
+    <tbody>
+      <tr class="sec"><td colspan="5">A. Remuneração híbrida fixa</td></tr>
+      <tr><td>Salário CLT + anuênio¹</td><td class="n">2.277,03</td><td class="n">4.000</td><td class="n">5.000</td><td class="n">6.000</td></tr>
+      <tr><td>NF – CSL Nutrição</td><td class="n">8.568,21</td><td class="n">10.000</td><td class="n">11.000</td><td class="n">12.000</td></tr>
+      <tr class="sub"><td>Subtotal A</td><td class="n">10.845,24</td><td class="n">14.000</td><td class="n">16.000</td><td class="n">18.000</td></tr>
+      <tr class="sec"><td colspan="5">B. Vantagens adicionais</td></tr>
+      <tr><td>Moradia</td><td class="n">—</td><td class="n">3.000</td><td class="n">3.500</td><td class="n">4.000</td></tr>
+      <tr><td>Plano de saúde</td><td class="n">—</td><td class="n">2.079</td><td class="n">2.079</td><td class="n">2.079</td></tr>
+      <tr><td>Mobilidade Caju</td><td class="n">—</td><td class="n">500</td><td class="n">500</td><td class="n">500</td></tr>
+      <tr><td>Estacionamento SP</td><td class="n">—</td><td class="n">774</td><td class="n">774</td><td class="n">774</td></tr>
+      <tr class="sub"><td>Subtotal B</td><td class="n">—</td><td class="n">6.353</td><td class="n">6.853</td><td class="n">7.353</td></tr>
+      <tr class="fix"><td>Pacote fixo mensal</td><td class="n">10.845,24</td><td class="n">20.353</td><td class="n">22.853</td><td class="n">25.353</td></tr>
+      <tr class="emph"><td>C. PL / bônus mensal estimado (teto)</td><td class="n">3.242,00</td><td class="n">1.500</td><td class="n">1.500</td><td class="n">1.500</td></tr>
+      <tr class="emph"><td>Gorjetas (caixinha, média)<span class="pill">Atual</span></td><td class="n">2.900,59</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+      <tr class="glob"><td>Pacote global estimado</td><td class="n">16.987,83</td><td class="n">21.853</td><td class="n">24.353</td><td class="n">26.853</td></tr>
+    </tbody>
+  </table></div>
+  <p class="foot">¹ Anuênio incluído apenas no atual. &nbsp;—: não informado/não previsto. &nbsp;Variável ilustrativa; sem encargos. &nbsp;A caixinha (média Jan–Out) compõe o pacote atual; nos cenários propostos, a função nacional deixa de recebê-la.</p>
+</section>
+
+<!-- SLIDE 2 — Bônus semestral -->
+<style>
+  .bgrid{display:grid;grid-template-columns:200px 1fr;gap:22px;align-items:start}
+  @media(max-width:640px){.bgrid{grid-template-columns:1fr}}
+  .bignum{font-size:56px;font-weight:700;color:var(--navy);line-height:1;letter-spacing:-.03em}
+  .elig{background:var(--soft);border:1px solid var(--line);border-left:3px solid var(--navy);border-radius:0 10px 10px 0;padding:12px 14px;font-size:13.5px;margin-top:12px}
+  table.roz{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px;margin-top:4px}
+  table.roz th,table.roz td{padding:8px 12px;border-bottom:1px solid var(--line)}
+  table.roz thead th{background:var(--navy);color:#fff;text-align:right;font-weight:600;font-size:12.5px}
+  table.roz thead th:first-child{text-align:left}
+  table.roz td:first-child{text-align:left}
+  table.roz td.n{text-align:right;white-space:nowrap}
+  table.roz tr:last-child td{background:var(--band);font-weight:700}
+  .eqv{margin-top:12px;background:var(--navy);color:#fff;border-radius:10px;padding:11px 14px;font-weight:600;font-size:14.5px;display:inline-block}
+</style>
+<section class="slide">
+  <div class="kick">Variável · Performance</div>
+  <h1 class="stitle">Bônus semestral de performance</h1>
+  <p class="ssub">Apuração individual por operação &nbsp;|&nbsp; Lucro Líquido por operação</p>
+  <div class="bgrid">
+    <div>
+      <div class="bignum">0,3%</div>
+      <p class="small muted" style="margin:8px 0 0">Sobre o Lucro Líquido acumulado no semestre das operações elegíveis, limitado ao teto de R$ 18.000/ano.</p>
+      <div class="elig"><b>Elegibilidade:</b> faturamento superior a 100% da meta acumulada, margem orçada atingida e Lucro Líquido positivo.</div>
+    </div>
+    <div>
+      <div class="tscroll" style="border:0"><table class="roz">
+        <thead><tr><th>Simulação fictícia</th><th>Lucro Líquido semestral</th><th>Bônus (0,3%)</th></tr></thead>
+        <tbody>
+          <tr><td>Food A</td><td class="n">1.980.000</td><td class="n">5.940</td></tr>
+          <tr><td>Food B</td><td class="n">1.200.000</td><td class="n">3.600</td></tr>
+          <tr><td>Food E</td><td class="n">1.500.000</td><td class="n">4.500</td></tr>
+          <tr><td>Total (0,3%)</td><td class="n">4.680.000</td><td class="n">14.040</td></tr>
+          <tr><td>Teto semestral aplicado</td><td class="n">—</td><td class="n">9.000</td></tr>
+        </tbody>
+      </table></div>
+      <div class="eqv">Equivalente mensal: R$ 1.500 &nbsp;|&nbsp; Teto anual: R$ 18.000 (R$ 9.000/semestre)</div>
+    </div>
+  </div>
+  <p class="foot">Lucro Líquido por operação apurado pela Controladoria conforme demonstrativo oficial. Pagamento via NF sujeito à validação jurídica.</p>
+</section>
+
+<!-- SLIDE 3 — Impacto econômico -->
+<style>
+  table.imp{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+  table.imp th,table.imp td{padding:9px 12px;border-bottom:1px solid var(--line)}
+  table.imp thead th{background:var(--navy);color:#fff;text-align:right;font-weight:600;font-size:12.5px}
+  table.imp thead th:first-child{text-align:left}
+  table.imp td:first-child{text-align:left}
+  table.imp td.n{text-align:right;white-space:nowrap}
+  table.imp tr.k td{background:var(--band);font-weight:700}
+  table.imp tr.g td{background:var(--navy-2);color:#fff;font-weight:700}
+  .mref{margin-top:14px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .mref b{color:var(--navy)}
+</style>
+<section class="slide">
+  <div class="kick">Deliberação</div>
+  <h1 class="stitle">Impacto econômico</h1>
+  <p class="ssub">Comparativo nominal anualizado, incluindo variável estimada</p>
+  <div class="tscroll"><table class="imp">
+    <thead><tr><th>Indicador</th><th>Atual</th><th>Proposta A</th><th>Proposta B</th><th>Proposta C</th></tr></thead>
+    <tbody>
+      <tr><td>Pacote fixo mensal</td><td class="n">10.845,24</td><td class="n">20.353</td><td class="n">22.853</td><td class="n">25.353</td></tr>
+      <tr><td>Bônus semestral proposto (teto)</td><td class="n">—</td><td class="n">9.000</td><td class="n">9.000</td><td class="n">9.000</td></tr>
+      <tr class="k"><td>Pacote global mensal</td><td class="n">16.987,83</td><td class="n">21.853</td><td class="n">24.353</td><td class="n">26.853</td></tr>
+      <tr class="g"><td>Pacote global anual</td><td class="n">203.853,96</td><td class="n">262.236</td><td class="n">292.236</td><td class="n">322.236</td></tr>
+      <tr><td>Incremento anual¹</td><td class="n">—</td><td class="n">58.382,04</td><td class="n">88.382,04</td><td class="n">118.382,04</td></tr>
+    </tbody>
+  </table></div>
+  <div class="mref"><b>Referência anterior de mercado: R$ 28.500/mês.</b> <span class="muted small">Cargo análogo de Gerência Nacional de Operações no varejo; não específico de Food Service. Referência não revalidada nesta versão e não diretamente comparável ao pacote total.</span></div>
+  <p class="foot">¹ Base atual anualizada: R$ 203.853,96. Não inclui encargos, reflexos ou custos de mudança. Validar contratação híbrida, benefício moradia e política variável com Jurídico e Controladoria.</p>
+</section>
+
+<div style="height:18px"></div>
+<style>
+@media (max-width:520px){
+  .slide{padding:18px 14px;border-radius:12px;margin:14px auto}
+  .stitle{font-size:20px} .ssub{font-size:13px} .kick{font-size:10.5px}
+  .confbar{font-size:10px;letter-spacing:.1em}
+  table.comp,table.imp,table.roz{font-size:12.5px}
+  table.comp th,table.comp td,table.imp th,table.imp td,table.roz th,table.roz td{padding:7px 9px}
+  table.comp thead th,table.imp thead th,table.roz thead th{font-size:10.5px}
+  .tscroll{-webkit-overflow-scrolling:touch}
+  table.comp td:first-child,table.comp th:first-child,
+  table.imp td:first-child,table.imp th:first-child{position:sticky;left:0;z-index:1;background:var(--panel);max-width:44vw}
+  table.comp thead th:first-child,table.imp thead th:first-child{background:var(--navy);z-index:2}
+  table.comp tr.sec td:first-child,table.comp tr.emph td:first-child{background:var(--navy)}
+  table.comp tr.glob td:first-child{background:var(--navy-2)}
+  table.comp tr.sub td:first-child,table.comp tr.fix td:first-child{background:var(--band)}
+  table.imp tr.k td:first-child{background:var(--band)}
+  table.imp tr.g td:first-child{background:var(--navy-2)}
+  .bignum{font-size:44px} .eqv{font-size:13px;padding:10px 12px}
+}
+</style>
+<script>
+(function(){
+  var KEY="gnf2026"; /* palavra-chave: comparação ignora maiúsculas e espaços */
+  var g=document.getElementById('gate'), i=document.getElementById('gkey'),
+      b=document.getElementById('gbtn'), e=document.getElementById('gerr');
+  function norm(s){return (s||'').toString().trim().toLowerCase();}
+  function tryUnlock(){
+    if(norm(i.value)===KEY){ g.remove(); document.body.style.overflow=''; }
+    else { e.textContent='Palavra-chave incorreta.'; i.value=''; i.focus(); }
+  }
+  b.addEventListener('click',tryUnlock);
+  i.addEventListener('keydown',function(ev){ if(ev.key==='Enter') tryUnlock(); });
+  document.body.style.overflow='hidden';
+  try{i.focus();}catch(_){}
+})();
+</script>
+</div>
+</body>
+</html>

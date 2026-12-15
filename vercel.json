@@ -51,6 +51,11 @@
       "source": "/lista",
       "destination": "/salao/#lista",
       "permanent": false
+    },
+    {
+      "source": "/remuneracao",
+      "destination": "/remuneracao/",
+      "permanent": false
     }
   ]
 }
