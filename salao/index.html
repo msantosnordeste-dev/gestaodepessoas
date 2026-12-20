@@ -389,6 +389,7 @@ body:has(#pInstalar) #main{padding-bottom:84px}
 .cp-abas{display:flex;gap:4px;border-bottom:1px solid var(--line);flex-wrap:wrap}.cp-abas button{font:inherit;font-weight:700;font-size:14px;cursor:pointer;background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;color:var(--muted)}.cp-abas button.on{color:var(--ink);border-bottom-color:#7A2BD8}
 .tf-al{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-left:4px solid #D92D3A;background:#FDECEE}.tf-al b{color:#B42318}.tf-al .sm{color:#7A271A}.ln-tcath a{color:var(--pri,#1A56DB)}
 .modal.full{width:min(1100px,100vw - 24px);max-width:none;max-height:calc(100vh - 24px);overflow:auto}.nf-acoes{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin:-4px 0 12px;position:sticky;top:0;background:inherit;z-index:1;padding:6px 0}
+.rc-pdf{width:100%;height:calc(100vh - 190px);min-height:420px;border:1px solid var(--bd,#EAECF0);border-radius:8px;background:#fff}
 .rc-cab{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}.rc-cab small{display:block;color:var(--muted,#667085);font-size:12px;font-weight:600}.rc-cab b{display:block;font-size:16px}.rc-cab span{color:#667085;font-size:13px}.rc-cabd{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .rc-scan{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}.rc-scan>*{min-width:0}.rc-msg{overflow-wrap:anywhere}.rc-big{justify-content:center;padding:14px;font-size:16px;gap:8px;display:flex;align-items:center}.rc-big svg{width:20px;height:20px}.rc-form{display:flex;gap:8px}.rc-form .inp{flex:1;min-width:0;font-size:16px}.rc-form #rcQt{flex:0 0 78px;text-align:center}
 .rc-msg{border-radius:8px;padding:10px 12px;background:#F2F4F7;color:#475467;font-size:14px;font-weight:600}.rc-msg.ok{background:#ECFDF3;color:#067647}.rc-msg.al{background:#FFFAEB;color:#B54708}.rc-msg.er{background:#FEF3F2;color:#B42318}
@@ -1555,7 +1556,7 @@ const ACT={
   rpAtualizar(){rpCarregar(true);tfCarregar(true);if(RP.aba==='estoque')esCarregar(true);render()},nfVer(el){nfAbrir(el.dataset.v)},
   rcNF(el){const id=el.dataset.id;if(id){RC.msg=null;rcVerCarregar(id)}else rcAbrirChave(el.dataset.v);render()},rcAbrirId(el){RC.msg=null;rcVerCarregar(el.dataset.v);render()},
   rcDaLista(el){RC.loja=el.dataset.v;RC.L=null;RC.cur=null;go('receb')},rcVoltar(){RC.cur=null;RC.msg=null;rcListaCarregar(true);render()},rcAba(el){RC.aba=el.dataset.v;render()},rcAtualizar(){rcListaCarregar(true);render()},
-  scItem(){scAbrir('item')},scChave(){scAbrir('chave')},scFechar(){scFechar()},rcAjus(el){rcModalAjuste(el.dataset.v)},rcFim(){if(RC.pend){toast('Aguarde as leituras serem registradas.');return}rcModalFim()},
+  scItem(){scAbrir('item')},rcEnviar(){const i=document.getElementById('rcArq');if(i)i.click()},rcAnexar(){const i=document.getElementById('rcArqA');if(i)i.click()},rcAnexo(){rcAnexoVer()},scChave(){scAbrir('chave')},scFechar(){scFechar()},rcAjus(el){rcModalAjuste(el.dataset.v)},rcFim(){if(RC.pend){toast('Aguarde as leituras serem registradas.');return}rcModalFim()},
   rcDesf(){const D=RC.cur;if(!D)return;PAINEL.sb.rpc('painel_receb_desfazer',{r:D.id}).then(({data,error})=>{if(error)throw error;RC.msg={t:'al',m:'Desfeito: '+(data.nome||'')+' ('+lnInt(data.qtd)+')'};rcVerCarregar(D.id,()=>{scMostra();const p=document.getElementById('scPc');if(p)p.textContent=lnInt(RC.cur.pecas||0)})}).catch(e=>toast(errMsg(e)))},
   rcAjOk(el){const D=RC.cur,k=el.dataset.v,q=+((document.getElementById('rcAjQ')||{}).value);if(!(q>=0)){toast('Quantidade inválida.');return}
     PAINEL.sb.rpc('painel_receb_ajustar',{r:D.id,item:k,qtd:q}).then(({error})=>{if(error)throw error;fechar_();RC.msg={t:'ok',m:'Quantidade ajustada para '+lnInt(q)};rcVerCarregar(D.id)}).catch(e=>toast(errMsg(e)))},
@@ -2284,6 +2285,33 @@ async function scAbrir(modo){if(SC.on)return;SC.on=true;SC.modo=modo;SC.ult='';
     }else{await scCarregarZX();const r=new ZXingBrowser.BrowserMultiFormatReader();SC.ctrl=await r.decodeFromConstraints({video:{facingMode:{ideal:'environment'}}},v,(res)=>{if(res)lido(res.getText())})}
   }catch(e){scFechar();toast(/Permission|NotAllowed/i.test(String(e&&e.name||e))?'Permita o uso da câmera no navegador para ler os códigos.':errMsg(e))}}
 function scFechar(){SC.on=false;clearTimeout(SC.timer);try{SC.ctrl&&SC.ctrl.stop()}catch(e){}SC.ctrl=null;try{SC.stream&&SC.stream.getTracks().forEach(t=>t.stop())}catch(e){}SC.stream=null;const o=document.getElementById('scOv');if(o)o.remove();if(ui.route==='receb')render();rcFoco()}
+/* PDF ou XML da NF: o XML traz os itens direto; do PDF (DANFE) lemos a chave de acesso e buscamos a nota no TOTVS; o arquivo fica anexado à conferência */
+function rcLerArq(f){return new Promise((ok,er)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>er(new Error('Não foi possível ler o arquivo.'));r.readAsArrayBuffer(f)})}
+const rcB64=buf=>{const b=new Uint8Array(buf);let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));return btoa(s)};
+function rcDvOk(c){if(!/^\d{44}$/.test(c))return false;const uf=+c.slice(0,2);if(uf<11||uf>53)return false;let s=0,p=2;for(let i=42;i>=0;i--){s+=(+c[i])*p;p=p===9?2:p+1}const r=s%11,dv=r<2?0:11-r;return dv===+c[43]}
+function rcCarregarPdfjs(){return window.pdfjsLib?Promise.resolve():new Promise((ok,er)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  s.onload=()=>{try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}catch(e){}ok()};s.onerror=()=>er(new Error('Não foi possível carregar o leitor de PDF.'));document.head.appendChild(s)})}
+async function rcChaveDoPdf(buf){await rcCarregarPdfjs();const doc=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0))}).promise;let txt='';
+  for(let i=1;i<=Math.min(doc.numPages,3);i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();txt+=' '+tc.items.map(x=>x.str).join(' ')}
+  const so=txt.replace(/\D/g,' ').split(/\s+/).filter(Boolean);
+  for(let i=0;i<so.length;i++){let c='';for(let j=i;j<so.length&&c.length<44;j++){c+=so[j];if(c.length===44&&rcDvOk(c))return c}}
+  const todo=txt.replace(/\D/g,'');for(let i=0;i+44<=todo.length;i++){const c=todo.slice(i,i+44);if(rcDvOk(c))return c}return null}
+window.rcArquivo=async inp=>{const f=inp.files&&inp.files[0];inp.value='';if(!f)return;const modo=inp.dataset.modo||'abrir';
+  if(f.size>8*1024*1024){toast('Arquivo muito grande (máximo 8 MB).');return}
+  const xml=/\.xml$/i.test(f.name)||/xml/.test(f.type);if(!xml&&!/\.pdf$/i.test(f.name)&&!/pdf/.test(f.type)){toast('Envie o PDF (DANFE) ou o XML da NF.');return}
+  RC.abrindo=true;render();
+  try{const buf=await rcLerArq(f),arquivo={b64:rcB64(buf),nome:f.name,tipo:xml?'application/xml':'application/pdf'};
+    if(modo==='anexar'){await PAINEL.fn('totvs-receb',{acao:'anexar',id:RC.cur.id,arquivo});toast('Arquivo anexado à conferência.');rcVerCarregar(RC.cur.id);return}
+    let d;
+    if(xml)d=await PAINEL.fn('totvs-receb',{loja:RC.loja,xml:new TextDecoder('utf-8').decode(buf),arquivo});
+    else{const chave=await rcChaveDoPdf(buf);if(!chave)throw new Error('Não encontrei a chave de acesso no PDF (pode ser um PDF escaneado). Digite a chave ou envie o XML da NF.');d=await PAINEL.fn('totvs-receb',{loja:RC.loja,chave,arquivo})}
+    RC.msg=null;rcVerCarregar(d.id);rcListaCarregar(true)}
+  catch(e){toast(errMsg(e))}finally{RC.abrindo=false;render()}};
+function rcAnexoVer(){const D=RC.cur;if(!D)return;const m={full:1,carr:true,url:null,erro:null,render(){return mHd('NF anexada'+(D.anexoNome?' · '+esc(D.anexoNome):''))+(this.carr?'<div class="muted" style="padding:20px 0">Abrindo o arquivo…</div>':this.erro?`<div class="card">${esc(this.erro)}</div>`:
+    `<div class="nf-acoes"><button class="btn sm" data-act="mFechar">Voltar</button><a class="btn pri sm" href="${esc(this.url)}" target="_blank" rel="noopener">Baixar / abrir em tela cheia</a></div>${this.tipo==='xml'?'<div class="muted">O anexo é o XML da NF. Use "Baixar" para abrir.</div>':`<iframe class="rc-pdf" src="${esc(this.url)}" title="NF anexada"></iframe>`}`)}};
+  abrir(m);PAINEL.fn('totvs-receb',{acao:'anexo',id:D.id}).then(d=>{m.url=d.url;m.tipo=d.tipo}).catch(e=>{m.erro=errMsg(e)}).finally(()=>{m.carr=false;if(ui.modal===m)renderModal()})}
+const rcAnexoBt=D=>(D.anexo?`<button class="btn sm" data-act="rcAnexo">${svg('doc')}<span>Ver NF anexada</span></button>`:`<button class="btn sm" data-act="rcAnexar">${svg('doc')}<span>Anexar PDF da NF</span></button>`)+rcInpArq('anexar')+(D.fonte==='xml'?'<span class="muted sm">Itens do XML enviado pela loja</span>':'');
+const rcInpArq=modo=>`<input type="file" id="rcArq${modo==='anexar'?'A':''}" data-modo="${modo}" accept=".pdf,.xml,application/pdf,text/xml,application/xml" hidden onchange="rcArquivo(this)">`;
 /* telas */
 function rcItensHtml(D){const rec=D.status==='recontagem',set=new Set(D.recontar||[]),cega=D.cega;
   const its=(D.itens||[]).filter(i=>!rec||set.has(i.k)),ex=(D.extras||[]).filter(e=>!rec||set.has(e.k));
@@ -2295,7 +2323,7 @@ function rcItensHtml(D){const rec=D.status==='recontagem',set=new Set(D.recontar
     +(ex.length?`<h4 class="rc-h">Fora da nota (${ex.length})</h4>`+ex.map(e=>linha(e,true)).join(''):'')}
 function rcConfHtml(D){const st=rcStatus(D),rec=D.status==='recontagem';
   const cab=`<div class="card rc-cab"><div><small>NF ${esc(D.num||'')} · série ${esc(D.serie||'')}</small><b>${esc(D.origemNome||D.origem||'')}</b><span>${esc(D.lojaNome||'')} · emitida em ${esc(fmtD(D.em))}${D.nat?' · '+esc(D.nat):''}</span></div>
-    <div class="rc-cabd">${lnSit(st)}<span class="muted sm">Peças contadas: <b id="rcPecas">${lnInt(D.pecas||0)}</b></span></div></div>`;
+    <div class="rc-cabd">${lnSit(st)}<span class="muted sm">Peças contadas: <b id="rcPecas">${lnInt(D.pecas||0)}</b></span>${rcAnexoBt(D)}</div></div>`;
   const avisoCega=D.cega?'<div class="muted sm">Conferência cega: as quantidades da NF só aparecem depois de finalizar.</div>':'<div class="muted sm">Você vê as quantidades da NF porque tem acesso de Diretoria. Na loja, a conferência é cega.</div>';
   const recB=rec?`<div class="card tf-al"><div><b>Recontagem de ${(D.recontar||[]).length} ${(D.recontar||[]).length===1?'item':'itens'}</b><div class="sm">A contagem destes itens não bateu com a NF. Conte de novo só eles (bipe ou use "Ajustar") e finalize. A recontagem substitui a primeira contagem.</div></div></div>`:'';
   const scan=`<div class="card rc-scan"><button class="btn pri rc-big" data-act="scItem">${svg('search')}<span>Ler com a câmera</span></button>
@@ -2307,7 +2335,7 @@ function rcConfHtml(D){const st=rcStatus(D),rec=D.status==='recontagem';
     +(lt.length?`<div class="card"><h3>Últimas leituras</h3>${lt.map(l=>`<div class="rc-lt"><span>${esc(l.n||l.cod||'')}</span><span class="muted sm">${l.tipo==='ajuste'?'ajuste ':''}${+l.q>0?'+':''}${lnInt(l.q)} · ${esc(l.por||'')} ${l.em?nfDH(l.em).slice(-5):''}</span></div>`).join('')}</div>`:'')}
 function rcResHtml(D){const R_=D.resultado||{},its=R_.itens||[],st=rcStatus(D);
   const sit={ok:['Conforme','ok'],falta:['Falta','er'],sobra:['Sobra','al'],nao:['Não recebido','er'],fora:['Fora da nota','al']};
-  return`<div class="card rc-cab"><div><small>NF ${esc(D.num||'')} · série ${esc(D.serie||'')}</small><b>${esc(D.origemNome||'')}</b><span>${esc(D.lojaNome||'')} · emitida em ${esc(fmtD(D.em))} · conferida por ${esc(D.conferidoPor||'')} em ${nfDH(D.fim)}</span></div><div class="rc-cabd">${lnSit(st)}</div></div>
+  return`<div class="card rc-cab"><div><small>NF ${esc(D.num||'')} · série ${esc(D.serie||'')}</small><b>${esc(D.origemNome||'')}</b><span>${esc(D.lojaNome||'')} · emitida em ${esc(fmtD(D.em))} · conferida por ${esc(D.conferidoPor||'')} em ${nfDH(D.fim)}</span></div><div class="rc-cabd">${lnSit(st)}${rcAnexoBt(D)}</div></div>
    <div class="ln-kp"><div class="ln-k hero"><small>Peças na NF</small><b>${lnInt(R_.qn||0)}</b><em>${lnInt(R_.itensNF||0)} produtos</em></div><div class="ln-k"><small>Peças recebidas</small><b>${lnInt(R_.qr||0)}</b></div>
     <div class="ln-k"><small>Faltas</small><b>${lnInt(R_.falta||0)}</b><em>${R_.vfalta?brl(R_.vfalta):'—'}</em></div><div class="ln-k"><small>Sobras / fora da nota</small><b>${lnInt((+R_.sobra||0)+(+R_.fora||0))}</b><em>${lnInt(R_.fora||0)} fora da nota</em></div></div>
    ${D.obs?`<div class="card"><small class="muted">Observação</small><div>${esc(D.obs)}</div></div>`:''}
@@ -2318,7 +2346,8 @@ function rcListaHtml(){const L=RC.L;if(!L)return'<div class="card muted">Carrega
   const ls=(L.lojas||[]).length>1?`<select class="inp" data-ch="rcLoja" aria-label="Loja">${L.lojas.map(l=>`<option value="${esc(l.id)}" ${l.id===L.loja?'selected':''}>${esc(l.nome)}</option>`).join('')}</select>`:`<b>${esc(((L.lojas||[])[0]||{}).nome||'')}</b>`;
   const chave=`<div class="card"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between"><div class="row" style="gap:10px;align-items:center"><span class="muted sm">Loja</span>${ls}</div>
     <button class="btn pri" data-act="scChave" ${RC.abrindo?'disabled':''}>${svg('search')}<span>${RC.abrindo?'Abrindo NF…':'Ler a chave do DANFE'}</span></button></div>
-    <form class="rc-form" style="margin-top:10px" onsubmit="return rcChaveForm(event)" autocomplete="off"><input id="rcChave" class="inp" inputmode="numeric" placeholder="Ou digite a chave de acesso da NF (44 números)" aria-label="Chave da NF"><button class="btn" type="submit">Abrir</button></form></div>`;
+    <form class="rc-form" style="margin-top:10px" onsubmit="return rcChaveForm(event)" autocomplete="off"><input id="rcChave" class="inp" inputmode="numeric" placeholder="Ou digite a chave de acesso da NF (44 números)" aria-label="Chave da NF"><button class="btn" type="submit">Abrir</button></form>
+    <div class="row" style="gap:10px;margin-top:10px;align-items:center;flex-wrap:wrap"><button class="btn" data-act="rcEnviar" ${RC.abrindo?'disabled':''}>${svg('doc')}<span>Enviar PDF ou XML da NF</span></button><span class="muted sm">O PDF (DANFE) fica anexado à conferência. Se a NF ainda não estiver no TOTVS, envie o XML: os itens vêm direto dele.</span>${rcInpArq('abrir')}</div></div>`;
   const pend=nfs.filter(n=>!n.receb||n.receb.status!=='conferida'),feitas=nfs.filter(n=>n.receb&&n.receb.status==='conferida');
   const card=n=>{const st=rcStatus(n.receb),bt=!n.receb?'Conferir':n.receb.status==='conferida'?'Ver resultado':'Continuar';
     return`<div class="rc-nfc"><div><b>NF ${esc(n.num||'')}</b> <span class="muted sm">série ${esc(n.serie||'')}</span><div class="sm">${esc(n.origemNome||n.origem||'')} · ${esc(fmtD(n.em))}</div>${n.receb&&n.receb.por?`<div class="muted sm">${esc(n.receb.por)}${n.receb.fim?' · '+nfDH(n.receb.fim):''}</div>`:''}</div>
