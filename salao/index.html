@@ -389,6 +389,16 @@ body:has(#pInstalar) #main{padding-bottom:84px}
 .cp-abas{display:flex;gap:4px;border-bottom:1px solid var(--line);flex-wrap:wrap}.cp-abas button{font:inherit;font-weight:700;font-size:14px;cursor:pointer;background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;color:var(--muted)}.cp-abas button.on{color:var(--ink);border-bottom-color:#7A2BD8}
 .tf-al{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-left:4px solid #D92D3A;background:#FDECEE}.tf-al b{color:#B42318}.tf-al .sm{color:#7A271A}.ln-tcath a{color:var(--pri,#1A56DB)}
 .modal.full{width:min(1100px,100vw - 24px);max-width:none;max-height:calc(100vh - 24px);overflow:auto}.nf-acoes{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin:-4px 0 12px;position:sticky;top:0;background:inherit;z-index:1;padding:6px 0}
+.rc-cab{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}.rc-cab small{display:block;color:var(--muted,#667085);font-size:12px;font-weight:600}.rc-cab b{display:block;font-size:16px}.rc-cab span{color:#667085;font-size:13px}.rc-cabd{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.rc-scan{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}.rc-scan>*{min-width:0}.rc-msg{overflow-wrap:anywhere}.rc-big{justify-content:center;padding:14px;font-size:16px;gap:8px;display:flex;align-items:center}.rc-big svg{width:20px;height:20px}.rc-form{display:flex;gap:8px}.rc-form .inp{flex:1;min-width:0;font-size:16px}.rc-form #rcQt{flex:0 0 78px;text-align:center}
+.rc-msg{border-radius:8px;padding:10px 12px;background:#F2F4F7;color:#475467;font-size:14px;font-weight:600}.rc-msg.ok{background:#ECFDF3;color:#067647}.rc-msg.al{background:#FFFAEB;color:#B54708}.rc-msg.er{background:#FEF3F2;color:#B42318}
+.rc-it{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd,#EAECF0)}.rc-it:last-child{border-bottom:0}.rc-it.fora .rc-itn b{color:#B54708}.rc-itn{flex:1;min-width:0}.rc-itn b{display:block;font-size:14px}.rc-itn span{color:#667085;font-size:12px}
+.rc-itq{text-align:right;min-width:74px}.rc-itq small{display:block;color:#667085;font-size:11px}.rc-itq b{font-size:20px}.rc-nf-q{display:block;font-size:11px;font-weight:600}.rc-nf-q.ok{color:#067647}.rc-nf-q.er{color:#B42318}.rc-nf-q.al{color:#B54708}
+.rc-h{margin:14px 0 4px;font-size:13px;color:#B54708}.rc-lt{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--bd,#EAECF0);font-size:13px}
+.rc-nfc{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--bd,#EAECF0)}.rc-nfc:last-child{border-bottom:0}.rc-nfd{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#scOv{position:fixed;inset:0;z-index:2147483000;background:#0B1220;color:#fff;display:flex;flex-direction:column;gap:10px;padding:12px}#scOv .sc-top{display:flex;justify-content:space-between;align-items:center}
+#scOv .sc-vid{position:relative;flex:1;min-height:0;border-radius:12px;overflow:hidden;background:#000}#scOv video{width:100%;height:100%;object-fit:cover}#scOv .sc-mira{position:absolute;left:8%;right:8%;top:38%;height:24%;border:3px solid rgba(255,255,255,.85);border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.35)}
+#scOv .sc-rod{display:flex;justify-content:space-between;align-items:center;gap:10px}.svg.rot,svg.rot{transform:rotate(90deg)}
 .nf{display:grid;gap:10px}.nf small{display:block;color:var(--muted,#667085);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
 .nf-cab{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.nf-cab>div,.nf-p,.nf-ch,.nf-tot>div,.nf-inf{background:#F5F7FB;border-radius:8px;padding:8px 10px}.nf-cab b{display:block;font-size:15px}.nf-cab span,.nf-p span,.nf-ch span{display:block;color:#667085;font-size:12px}
 .nf-ch b{font-family:ui-monospace,Menlo,monospace;font-size:13px;letter-spacing:.02em}.nf-ps{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nf-p b{display:block}
@@ -681,6 +691,7 @@ const R={
   loja:{t:'Visão da loja',f:[]},
   lojanova:{t:'Loja nova',f:[]},
   reposicao:{t:'Reposição das lojas',f:[]},
+  receb:{t:'Recebimento de mercadorias',f:[]},
   operacoes:{t:'Composição do Faturamento',f:[]},
   precos:{t:'Preço e reajuste',f:[]},
   raiox:{t:'Raio X',g:'rel',f:['data','agrupar','lojas']},
@@ -713,7 +724,7 @@ const ehRH=()=>isAdmin||ehComercial();
 const ehComercial=()=>!demo&&!!(window.PAINEL&&PAINEL.eu&&PAINEL.eu.papel==='comercial'&&!ui.verComo);
 const podeAdm=k=>!R[k]||!R[k].adm||isAdmin||(R[k].com&&ehComercial());
 const soDiretoria=()=>!demo&&!!(window.PAINEL&&PAINEL.eu&&PAINEL.eu.papel==='diretoria');
-function go(r,extra){if(soDiretoria()&&!['lojanova','reposicao','operacoes','precos','ajuda'].includes(r))r='lojanova';if((r==='lojanova'||r==='reposicao'||r==='operacoes'||r==='precos')&&!ehDiretoria())r='visao';if(r.startsWith('loja-')){ui.loja=r.slice(5);r='loja'}if(!R[r])r='visao';if(soLista()&&r!=='lista'&&r!=='ajuda')r='lista';
+function go(r,extra){if(soDiretoria()&&!['lojanova','reposicao','receb','operacoes','precos','ajuda'].includes(r))r='lojanova';if((r==='lojanova'||r==='reposicao'||r==='operacoes'||r==='precos')&&!ehDiretoria())r='visao';if(r.startsWith('loja-')){ui.loja=r.slice(5);r='loja'}if(!R[r])r='visao';if(soLista()&&r!=='lista'&&r!=='ajuda'&&r!=='receb')r='lista';
   if(r==='lojanova'&&ui.route!=='lojanova'&&typeof LN!=='undefined')LN.cob=14;
   // Raio X abre sempre com o mês completo (do dia 1 ao último dia do mês atual)
   if(r==='raiox'&&ui.route!=='raiox')rxMesCompleto();
@@ -730,8 +741,8 @@ function navHtml(){
   const it=(r,ic,t,extra='')=>`<a data-go="${r}" class="${ui.route===r?'on leaf':''}" href="#${r}">${ic?svg(ic):''}<span>${esc(t)}</span>${extra}</a>`;
   const grp=g=>{const ks=Object.keys(R).filter(k=>R[k].g===g&&podeAdm(k));if(!ks.length)return'';const on=ks.includes(ui.route);
     return`<a data-act="grp" data-v="${g}" class="${on?'on':''}" href="#${ks[0]}" aria-expanded="${!!ui.menu[g]}">${svg(GRP[g].ic)}<span>${GRP[g].t}</span></a>${ui.menu[g]?`<div class="sub">${ks.map(k=>`<a data-go="${k}" class="${ui.route===k?'on':''}" href="#${k}">${esc(R[k].t)}</a>`).join('')}</div>`:''}`};
-  if(soDiretoria())return it('lojanova','ticket','Loja nova')+it('reposicao','rank','Reposição das lojas')+it('operacoes','perf','Composição do Faturamento')+it('precos','rank','Preço e reajuste')+'<div class="sep"></div>'+it('ajuda','ajuda','Ajuda');
-  return it('visao','visao','Visão Geral')+(ehDiretoria()?it('lojanova','ticket','Loja nova')+it('reposicao','rank','Reposição das lojas')+it('operacoes','perf','Composição do Faturamento')+it('precos','rank','Preço e reajuste'):'')+grp('rel')+it('ranking','rank','Ranking')+it('validacao','val','Validação',isAdmin&&pend?`<span class="badge">${pend}</span>`:'')+grp('fb')+grp('cad')
+  rcLojasCarregar();if(soDiretoria())return it('lojanova','ticket','Loja nova')+it('reposicao','rank','Reposição das lojas')+it('receb','val','Recebimento')+it('operacoes','perf','Composição do Faturamento')+it('precos','rank','Preço e reajuste')+'<div class="sep"></div>'+it('ajuda','ajuda','Ajuda');
+  return it('visao','visao','Visão Geral')+(ehDiretoria()?it('lojanova','ticket','Loja nova')+it('reposicao','rank','Reposição das lojas')+it('operacoes','perf','Composição do Faturamento')+it('precos','rank','Preço e reajuste'):'')+(rcPode()?it('receb','val','Recebimento'):'')+grp('rel')+it('ranking','rank','Ranking')+it('validacao','val','Validação',isAdmin&&pend?`<span class="badge">${pend}</span>`:'')+grp('fb')+grp('cad')
     +'<div class="sep"></div>'+it('lista','lista','Lista da vez (loja)')+it('ajuda','ajuda','Ajuda')+(demo?'':'<div class="sep"></div><a data-act="demo" href="#visao">'+svg('eye')+'<span>Ver demonstração</span></a>');
 }
 
@@ -781,7 +792,7 @@ let pend=false,deferred=false;
 function editing(){const a=document.activeElement;return a&&a.closest&&a.closest('#main,#modalHost')&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&!/^(checkbox|radio|file|search)$/.test(a.type)}
 function scheduleRender(){if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;if(editing()){deferred=true;return}render()})}
 document.addEventListener('focusout',()=>{if(deferred){deferred=false;setTimeout(scheduleRender,0)}});
-function render(){if(MEU.site){meuRender();return}if(soDiretoria()&&!['lojanova','reposicao','operacoes','precos','ajuda'].includes(ui.route))ui.route='lojanova';if(typeof tvsBtn==='function')try{tvsBtn()}catch(e){}try{verComoBar()}catch(e){}
+function render(){if(MEU.site){meuRender();return}if(soDiretoria()&&!['lojanova','reposicao','receb','operacoes','precos','ajuda'].includes(ui.route))ui.route='lojanova';if(typeof tvsBtn==='function')try{tvsBtn()}catch(e){}try{verComoBar()}catch(e){}
   if(!podeAdm(ui.route))ui.route='visao';
   $('#nav').innerHTML=navHtml();
   const r=R[ui.route];
@@ -797,6 +808,7 @@ function render(){if(MEU.site){meuRender();return}if(soDiretoria()&&!['lojanova'
   const sx=window.scrollX,sy=window.scrollY;
   m.innerHTML=`<div class="page">${demo?`<div class="banner"><span><b>Demonstração.</b> Lojas, vendedores e números fictícios, só para explorar. Nada aqui é salvo.</span><button class="btn sm" data-act="demoSair">Sair da demonstração</button></div>`:''}${body}</div>`;
   window.scrollTo(sx,sy);
+  if(ui.route==='receb')rcFoco();
   $('#drawerHost').innerHTML=ui.drawer?drawerHtml():'';
   try{m.querySelectorAll('table.rsp').forEach(t=>{const hs=[...(t.rows[0]?t.rows[0].cells:[])].map(c=>c.textContent.trim());[...t.rows].slice(1).forEach(r=>{if(r.cells.length<hs.length)r.classList.add('rsp-full');[...r.cells].forEach((c,i)=>{if(hs[i])c.setAttribute('data-l',hs[i])})})})}catch(e){}
   renderModal();tick();resolverNomes();
@@ -1480,7 +1492,7 @@ function vLista(){const ls=lojasAtivas();if(!ls.length)return semLojas();if(!S.l
   const lid=ui.lojaOp,f=fila(lid),vs=vendLoja(lid),h=hoje(),t=stats(h,h,[lid]),md=metaAtual(lid,h),d=dis();
   const ordem=f.ordem.filter(id=>S.vend[id]),at=Object.entries(f.atendendo).filter(([id])=>S.vend[id]).sort((a,b)=>a[1].inicio-b[1].inicio),pa=Object.entries(f.fora).filter(([id])=>S.vend[id]),fora=vs.filter(([id])=>!ordem.includes(id)&&!f.atendendo[id]&&!f.fora[id]);
   const rks=Object.values(S.rank).filter(r=>r.tablet!==false&&rkStatus(r)==='atual'&&(r.lojas||[]).includes(lid)).slice(0,2);
-  return`<div class="ph"><div><h1>Lista da vez</h1><div class="sub">${esc(nomeLoja(lid))} · ${DOW[dow(h)].toLowerCase()}, ${fmtD(h).slice(0,5)}</div></div><div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap">${soLista()||ui.verComo||demo?`<button class="btn-metas" data-act="meuAbrir" title="O colaborador entra com CPF e senha e vê só os próprios números"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="#fff"/></svg></span><span>Minhas metas<small>Toque e entre com seu CPF</small></span></button>`:''}${ls.length>1?`<label class="f" style="min-width:220px">Loja<select data-ch="lojaOp">${ls.map(([l,x])=>`<option value="${esc(l)}"${l===lid?' selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>`:''}<div class="qrel"><b id="qRel">${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</b><span>${ordem.length} na vez · ${at.length} atendendo</span></div></div></div>
+  return`<div class="ph"><div><h1>Lista da vez</h1><div class="sub">${esc(nomeLoja(lid))} · ${DOW[dow(h)].toLowerCase()}, ${fmtD(h).slice(0,5)}</div></div><div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap">${!demo&&(rcLojasCarregar(),(RC.lojas||[]).includes(lid))?`<button class="btn sm" data-act="rcDaLista" data-v="${esc(lid)}">Recebimento de mercadorias</button>`:''}${soLista()||ui.verComo||demo?`<button class="btn-metas" data-act="meuAbrir" title="O colaborador entra com CPF e senha e vê só os próprios números"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="#fff"/></svg></span><span>Minhas metas<small>Toque e entre com seu CPF</small></span></button>`:''}${ls.length>1?`<label class="f" style="min-width:220px">Loja<select data-ch="lojaOp">${ls.map(([l,x])=>`<option value="${esc(l)}"${l===lid?' selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>`:''}<div class="qrel"><b id="qRel">${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</b><span>${ordem.length} na vez · ${at.length} atendendo</span></div></div></div>
   ${soLista()?'':`<div class="row" style="gap:12px;align-items:stretch">${[['Vendas hoje',brl(t.valor),fin(md)?`Meta do dia ${brl0(md)} · ${pct(md?t.valor/md:NaN,0)}`:'Sem meta cadastrada'],['Atendimentos',int(t.atend),`${t.conv} com venda · ${t.perdas} sem venda`],['Conversão',pct(t.cv),'vendas ÷ oportunidades'],['Ticket médio',brl(t.ticket),fin(t.pa)?num(t.pa)+' peças por venda':'',1]].map(([a,b,c,o])=>`<div class="card" style="flex:1;min-width:170px;gap:2px"><span class="muted sm">${a}</span><span class="big">${b}</span><span class="muted sm">${c}</span>${o?op18:''}</div>`).join('')}</div>`}
   ${rks.length?`<div class="row">${rks.map(r=>{const c=rkCalc(r);return`<div class="card" style="flex:1;min-width:260px;gap:6px"><b>${esc(r.emoji||'🏆')} ${esc(r.nome)}</b><span class="muted sm">${indNome(r.indicador)} · até ${fmtD(r.fim)}${r.premio?' · Prêmio: '+esc(r.premio):''}</span>${c.lista.slice(0,3).map((x,i)=>`<span class="sm">${i+1}º ${esc(x.nome)} · <b>${indFmt(r.indicador,x.val)}</b></span>`).join('')||'<span class="muted sm">Sem dados ainda.</span>'}</div>`}).join('')}</div>`:''}
   ${!vs.length?vazio('Esta loja ainda não tem vendedores ativos.'):`<div class="q-cols">
@@ -1511,7 +1523,7 @@ function vAjuda(){const q=[['Taxa de conversão','Atendimentos com venda ÷ opor
   ['Validação','O gerente confirma, dia a dia, que as vendas conferem com o fechamento do caixa. As vendas do TOTVS com CPF não cadastrado também aparecem em Validação.'],['Arquivamento de metas','Ao arquivar um mês encerrado, a meta diária de cada vendedor é congelada e uma fotografia do resultado fica guardada. Mudanças posteriores no cadastro não alteram meses arquivados.']];
   return`<div class="ph"><div><h1>Ajuda</h1><div class="sub">Como cada indicador é calculado</div></div></div><div class="card">${q.map(([t,d])=>`<div class="alert-row" style="display:grid;gap:4px;justify-content:stretch"><b>${t}</b><span class="muted">${d}</span></div>`).join('')}</div>`}
 
-const PAGES={lojanova:vLojaNova,reposicao:vReposicao,operacoes:vOperacoes,precos:vPrecos,fotos:vFotos,usuarios:vUsuarios,visao:vVisao,loja:vLoja,raiox:vRaioX,evolucao:vEvol,perdas:vPerdas,mural:vMural,comparador:vComp,fluxo:vFluxo,'rel-lista':vRelLista,'rel-feedbacks':vRelFb,eventos:vEventos,
+const PAGES={lojanova:vLojaNova,reposicao:vReposicao,receb:vReceb,operacoes:vOperacoes,precos:vPrecos,fotos:vFotos,usuarios:vUsuarios,visao:vVisao,loja:vLoja,raiox:vRaioX,evolucao:vEvol,perdas:vPerdas,mural:vMural,comparador:vComp,fluxo:vFluxo,'rel-lista':vRelLista,'rel-feedbacks':vRelFb,eventos:vEventos,
   ranking:vRanking,validacao:vValid,'fb-gerentes':()=>vFb('gerente'),'fb-vendedores':()=>vFb('vendedor'),metas:vMetas,vendedores:vVends,gerentes:vGers,lojas:vLojas,importar:vImp,config:vConfig,lista:vLista,ajuda:vAjuda};
 
 /* ================= somatórios vivos do assistente ================= */
@@ -1540,7 +1552,18 @@ const ACT={
   omOrd(el){OM.ord=el.dataset.v;render()},omReg(el){OM.reg=el.dataset.v;OM.n=20;OM.ab=null;omCarregar(true);render()},omAbrir(el){OM.ab=OM.ab===el.dataset.v?null:el.dataset.v;render()},omMais(){OM.n+=20;render()},omExportar(){omExportar()},
   opvLoja(el){OPV.loja=OPV.loja===el.dataset.v?'':el.dataset.v;render()},opvDia(el){OPV.dia=el.dataset.v;render()},
   opvAtalho(el){const v=el.dataset.v,h=hoje(),d=new Date();if(v==='m'){OPV.de=h.slice(0,8)+'01';OPV.ate=h}else if(v==='ma'){const a=new Date(d.getFullYear(),d.getMonth()-1,1),b=new Date(d.getFullYear(),d.getMonth(),0);OPV.de=iso(a);OPV.ate=iso(b)}else{const a=new Date();a.setDate(a.getDate()-(+v||0));OPV.de=iso(a);OPV.ate=h}OPV.dia=OPV.ate;opvCarregar();render()},
-  rpAtualizar(){rpCarregar(true);tfCarregar(true);if(RP.aba==='estoque')esCarregar(true);render()},nfVer(el){nfAbrir(el.dataset.v)},tfBaixar(el){tfModalBaixa(el.dataset.v)},tfBaixaOk(){tfBaixaConfirma()},tfDesfazer(el){tfDesfaz(el.dataset.v)},nfXml(){nfBaixarXml()},nfImprimir(){nfImprimir()},rp30(){RP.de='';RP.ate='';RP.d=null;rpCarregar(true);render()},rpAba(el){RP.aba=el.dataset.v;ES.dd=false;render();window.scrollTo(0,0)},tfLoja(el){RP.loja=el.dataset.v;RP.d=null;RP.q='';RP.aba='estoque';rpCarregar(true);render();window.scrollTo(0,0)},tfEscopo(el){TF.todas=el.dataset.v==='todas';render()},lnAtualizar(){lnCarregar(true);omCarregar(true);cpCarregar(true);esCarregar(true);render()},lnPer(el){LN.per=el.dataset.v;render()},lnMix(el){LN.mix=el.dataset.v;render()},
+  rpAtualizar(){rpCarregar(true);tfCarregar(true);if(RP.aba==='estoque')esCarregar(true);render()},nfVer(el){nfAbrir(el.dataset.v)},
+  rcNF(el){const id=el.dataset.id;if(id){RC.msg=null;rcVerCarregar(id)}else rcAbrirChave(el.dataset.v);render()},rcAbrirId(el){RC.msg=null;rcVerCarregar(el.dataset.v);render()},
+  rcDaLista(el){RC.loja=el.dataset.v;RC.L=null;RC.cur=null;go('receb')},rcVoltar(){RC.cur=null;RC.msg=null;rcListaCarregar(true);render()},rcAba(el){RC.aba=el.dataset.v;render()},rcAtualizar(){rcListaCarregar(true);render()},
+  scItem(){scAbrir('item')},scChave(){scAbrir('chave')},scFechar(){scFechar()},rcAjus(el){rcModalAjuste(el.dataset.v)},rcFim(){if(RC.pend){toast('Aguarde as leituras serem registradas.');return}rcModalFim()},
+  rcDesf(){const D=RC.cur;if(!D)return;PAINEL.sb.rpc('painel_receb_desfazer',{r:D.id}).then(({data,error})=>{if(error)throw error;RC.msg={t:'al',m:'Desfeito: '+(data.nome||'')+' ('+lnInt(data.qtd)+')'};rcVerCarregar(D.id,()=>{scMostra();const p=document.getElementById('scPc');if(p)p.textContent=lnInt(RC.cur.pecas||0)})}).catch(e=>toast(errMsg(e)))},
+  rcAjOk(el){const D=RC.cur,k=el.dataset.v,q=+((document.getElementById('rcAjQ')||{}).value);if(!(q>=0)){toast('Quantidade inválida.');return}
+    PAINEL.sb.rpc('painel_receb_ajustar',{r:D.id,item:k,qtd:q}).then(({error})=>{if(error)throw error;fechar_();RC.msg={t:'ok',m:'Quantidade ajustada para '+lnInt(q)};rcVerCarregar(D.id)}).catch(e=>toast(errMsg(e)))},
+  rcFimOk(){const m=ui.modal,D=RC.cur;if(!m||!D||m.env)return;m.env=true;m.erro=null;renderModal();const obs=(document.getElementById('rcObs')||{}).value||'';
+    PAINEL.sb.rpc('painel_receb_finalizar',{r:D.id,obs}).then(({data,error})=>{if(error)throw error;fechar_();
+      if(data.recontagem){RC.msg={t:'al',m:'Recontagem: '+(data.itens||[]).length+' item(s) não bateram com a NF. Conte de novo só eles.'};toast('Alguns itens precisam de recontagem.')}else{RC.msg=null;toast('Conferência finalizada.')}
+      rcVerCarregar(D.id);rcListaCarregar(true)}).catch(e=>{m.env=false;m.erro=errMsg(e);if(ui.modal===m)renderModal()})},
+  rcPdf(){rcPdf()},rcExcel(){rcExcel()},tfBaixar(el){tfModalBaixa(el.dataset.v)},tfBaixaOk(){tfBaixaConfirma()},tfDesfazer(el){tfDesfaz(el.dataset.v)},nfXml(){nfBaixarXml()},nfImprimir(){nfImprimir()},rp30(){RP.de='';RP.ate='';RP.d=null;rpCarregar(true);render()},rpAba(el){RP.aba=el.dataset.v;ES.dd=false;render();window.scrollTo(0,0)},tfLoja(el){RP.loja=el.dataset.v;RP.d=null;RP.q='';RP.aba='estoque';rpCarregar(true);render();window.scrollTo(0,0)},tfEscopo(el){TF.todas=el.dataset.v==='todas';render()},lnAtualizar(){lnCarregar(true);omCarregar(true);cpCarregar(true);esCarregar(true);render()},lnPer(el){LN.per=el.dataset.v;render()},lnMix(el){LN.mix=el.dataset.v;render()},
   lnCat(el){LN.cat=el.dataset.v;LN.ref=null;render()},lnRef(el){LN.ref=el.dataset.v;const r=LN.d&&lnCalc().R[LN.ref];if(r)LN.cat=r.cat;render();if(el.tagName==='TR'){const c=document.getElementById('lnProdutos');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})}},
   lnPedido(el){const k=el.dataset.v;if(LN.pedido.has(k))LN.pedido.delete(k);else LN.pedido.add(k);render()},lnExportar(){lnExportar()},lnPdf(){lnPdf()},lnExcel(){lnExcel()},lnBuscaLimpa(){if(ui.route==='reposicao')RP.q='';else LN.q='';const i=document.querySelector('[data-in=lnBusca],[data-in=rpBusca]');if(i)i.value='';lnTopRefaz()},
   menu(){if(window.innerWidth<=900)$('#shell').classList.toggle('open');else{ui.mini=!ui.mini;render()}},
@@ -1694,7 +1717,7 @@ const CH={
   cpForn(t){if(t.checked)CP.fs.add(t.value);else CP.fs.delete(t.value);cpRefaz()},cpCat(t){CP.cat=t.value;cpRefaz()},
   omCat(t){OM.cat=t.value;OM.n=20;render()},
   opvF(t){const k=t.dataset.k;if(k!=='loja'&&!t.value)return;OPV[k]=t.value;if(OPV.de>OPV.ate){if(k==='de')OPV.ate=OPV.de;else OPV.de=OPV.ate}if(k==='de'||k==='ate'){OPV.dia=OPV.ate;opvCarregar()}render()},
-  lnCob(t){LN.cob=+t.value||14;render()},rpCob(t){RP.cob=+t.value||14;render()},rpLoja(t){RP.loja=t.value;RP.d=null;RP.q='';rpCarregar(true);render()},rpPer(t){const k=t.dataset.k;if(!t.value)return;const C=rpCalc();RP.de=RP.de||C.ini;RP.ate=RP.ate||C.hj;RP[k]=t.value;if(RP.de>RP.ate){if(k==='de')RP.ate=RP.de;else RP.de=RP.ate}RP.d=null;rpCarregar(true);render()},lnLoja(t){LN.loja=t.value;LN.cob=14;LN.d=null;LN.cat=null;LN.ref=null;lnCarregar(true);render()},
+  lnCob(t){LN.cob=+t.value||14;render()},rpCob(t){RP.cob=+t.value||14;render()},rcLoja(t){RC.loja=t.value;RC.L=null;rcListaCarregar(true);render()},rcPn(t){const k=t.dataset.k;if(!t.value)return;RC.pn[k]=t.value;if(RC.pn.de>RC.pn.ate){if(k==='de')RC.pn.ate=RC.pn.de;else RC.pn.de=RC.pn.ate}render()},rpLoja(t){RP.loja=t.value;RP.d=null;RP.q='';rpCarregar(true);render()},rpPer(t){const k=t.dataset.k;if(!t.value)return;const C=rpCalc();RP.de=RP.de||C.ini;RP.ate=RP.ate||C.hj;RP[k]=t.value;if(RP.de>RP.ate){if(k==='de')RP.ate=RP.de;else RP.de=RP.ate}RP.d=null;rpCarregar(true);render()},lnLoja(t){LN.loja=t.value;LN.cob=14;LN.d=null;LN.cat=null;LN.ref=null;lnCarregar(true);render()},
   opsModo(t){const m=ui.modal;if(!m)return;m.modo=t.value;renderModal()},
   opsCk(t){const m=ui.modal;if(!m)return;const k=String(t.dataset.v);if(t.checked)m.sel.add(k);else m.sel.delete(k)},
   f(t){const k=t.dataset.k;if(['ini','fim','aIni','aFim','pIni','pFim'].includes(k)&&!t.value)return;ui.f[k]=t.value;
@@ -2208,6 +2231,143 @@ function lnPdf(){if(!(ui.route==='reposicao'?RP.d:LN.d))return;const C=lnCalcX()
   const pronto=Promise.race([d.fonts?d.fonts.ready:Promise.resolve(),new Promise(r=>setTimeout(r,1500))]);
   pronto.then(()=>setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){const w=window.open('','_blank');if(w){w.document.write(html);w.document.close();w.print()}else toast('Não foi possível abrir a impressão.')}},150));
   toast('Na janela de impressão, escolha "Salvar como PDF".')}
+/* ===== Recebimento de mercadorias: conferência cega das NFs emitidas para a loja, por leitura de código de barras ===== */
+const RC={lojas:null,lojasCarr:false,loja:'',L:null,carr:false,erro:null,cur:null,curCarr:false,msg:null,aba:'lista',fila:Promise.resolve(),pend:0,pn:{de:'',ate:'',d:null,carr:false,chave:''},abrindo:false};
+function rcLojasCarregar(){if(RC.lojas!==null||RC.lojasCarr||!window.PAINEL||!PAINEL.sb)return;RC.lojasCarr=true;
+  PAINEL.sb.rpc('painel_receb_lojas').then(({data})=>{RC.lojas=Array.isArray(data)?data:[]}).catch(()=>{RC.lojas=[]}).finally(()=>{RC.lojasCarr=false;render()})}
+const rcPode=()=>!demo&&(ehDiretoria()||(RC.lojas||[]).length>0);
+function rcListaCarregar(forca){if(RC.carr||(!forca&&RC.L&&RC.L.loja===(RC.loja||RC.L.loja)))return;if(!window.PAINEL||!PAINEL.sb){RC.erro='Disponível só com login.';return}
+  RC.carr=true;PAINEL.sb.rpc('painel_receb_lista',{loja:RC.loja||null}).then(({data,error})=>{if(error)throw error;RC.L=data;RC.loja=data.loja;RC.erro=null})
+    .catch(e=>{RC.erro=errMsg(e)}).finally(()=>{RC.carr=false;if(ui.route==='receb')render()})}
+function rcVerCarregar(id,depois){RC.curCarr=true;PAINEL.sb.rpc('painel_receb_ver',{r:id}).then(({data,error})=>{if(error)throw error;RC.cur=data;RC.erro=null;if(depois)depois()})
+  .catch(e=>{toast(errMsg(e))}).finally(()=>{RC.curCarr=false;if(ui.route==='receb')render();rcFoco()})}
+const rcStatus=r=>!r?['A conferir','cz']:r.status==='aberta'?['Em conferência','al']:r.status==='recontagem'?['Em recontagem','al']:(+(r.div!=null?r.div:(r.resultado||{}).div)||0)>0?['Com divergência ('+(r.div!=null?r.div:(r.resultado||{}).div)+')','er']:['Conferida, sem divergência','ok'];
+function rcFoco(){if(!(window.matchMedia&&matchMedia('(pointer:fine)').matches))return;if(ui.route!=='receb'||!RC.cur||RC.cur.status==='conferida'||ui.modal||SC.on)return;setTimeout(()=>{const i=document.getElementById('rcCod');if(i&&document.activeElement!==i&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&document.activeElement.id!=='rcCod'))i.focus({preventScroll:true})},60)}
+/* abrir uma NF (pela lista ou pela chave lida no DANFE) */
+function rcAbrirChave(chave){chave=String(chave||'').replace(/\D/g,'');if(chave.length!==44){toast('A chave da NF-e tem 44 números.');return}if(RC.abrindo)return;RC.abrindo=true;render();
+  PAINEL.fn('totvs-receb',{chave,loja:RC.loja}).then(d=>{if(!d||!d.id)throw new Error((d&&d.erro)||'Não foi possível abrir a NF.');RC.msg=null;rcVerCarregar(d.id);rcListaCarregar(true)})
+    .catch(e=>toast(errMsg(e))).finally(()=>{RC.abrindo=false;render()})}
+/* leitura de código */
+function rcBipar(cod,qt){cod=String(cod||'').trim();if(!cod||!RC.cur)return;
+  if(/^\d{44}$/.test(cod)){RC.msg={t:'er',m:'Isso é a chave de uma NF, não o código de um produto.'};rcRefaz();return}
+  qt=Math.round(+qt||1);if(qt<1||qt>9999){toast('Quantidade inválida.');return}
+  const id=RC.cur.id;RC.pend++;
+  RC.fila=RC.fila.then(()=>PAINEL.sb.rpc('painel_receb_bipar',{r:id,codigo:cod,qtd:qt})).then(({data,error})=>{if(error)throw error;if(!RC.cur||RC.cur.id!==id)return;
+    const it=(RC.cur.itens||[]).find(i=>i.k===data.item);
+    if(it){if(RC.cur.status==='recontagem')it.rc=(+it.rc||0)+qt;it.cont=data.total}else{let x=(RC.cur.extras||[]).find(e=>e.k===data.item);if(!x){x={k:data.item,n:data.nome,cont:0};(RC.cur.extras=RC.cur.extras||[]).push(x)}x.cont=data.total;if(RC.cur.status==='recontagem')x.rc=(+x.rc||0)+qt}
+    RC.cur.pecas=(+RC.cur.pecas||0)+qt;(RC.cur.leituras=RC.cur.leituras||[]).unshift({cod,n:data.nome,q:qt,tipo:'bip',em:new Date().toISOString(),fase:RC.cur.status==='recontagem'?'recontagem':'contagem'});
+    RC.msg=data.fora?{t:'al',m:`Fora da nota: ${data.nome} · contado ${lnInt(data.total)}`}:{t:'ok',m:`${data.nome} · +${qt} · contado ${lnInt(data.total)}`};scSom(data.fora?'al':'ok')})
+  .catch(e=>{RC.msg={t:'er',m:errMsg(e)};scSom('er')}).finally(()=>{RC.pend--;rcRefaz();scMostra()})}
+window.rcForm=ev=>{ev.preventDefault();const c=document.getElementById('rcCod'),q=document.getElementById('rcQt');rcBipar(c.value,q&&q.value);c.value='';RC.buf='';if(q)q.value='1';c.focus();return false};
+window.rcBufSet=v=>{RC.buf=v};window.rcChaveForm=ev=>{ev.preventDefault();rcAbrirChave((document.getElementById('rcChave')||{}).value);return false};
+function rcRefaz(){const a=document.getElementById('rcCorpo'),m=document.getElementById('rcMsg');if(a&&RC.cur)a.innerHTML=rcItensHtml(RC.cur);if(m)m.outerHTML=rcMsgHtml();const p=document.getElementById('rcPecas');if(p&&RC.cur)p.textContent=lnInt(RC.cur.pecas||0)}
+const rcMsgHtml=()=>`<div id="rcMsg" class="rc-msg ${RC.msg?RC.msg.t:''}">${RC.msg?esc(RC.msg.m):(RC.pend?'Registrando…':'Bipe um produto para começar.')}</div>`;
+/* câmera: BarcodeDetector (Android/Chrome) ou ZXing (iPhone e demais) */
+const SC={on:false,modo:'',stream:null,ctrl:null,timer:null,ult:'',ultVisto:0,audio:null};
+function scSom(t){try{SC.audio=SC.audio||new (window.AudioContext||window.webkitAudioContext)();const a=SC.audio,o=a.createOscillator(),g=a.createGain();o.frequency.value=t==='ok'?1250:t==='al'?720:300;g.gain.value=.12;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+(t==='ok'?.09:.28))}catch(e){}
+  try{navigator.vibrate&&navigator.vibrate(t==='ok'?40:[80,60,80])}catch(e){}}
+function scCarregarZX(){return window.ZXingBrowser?Promise.resolve():new Promise((ok,er)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js';s.onload=()=>ok();s.onerror=()=>er(new Error('Não foi possível carregar o leitor de código.'));document.head.appendChild(s)})}
+function scMostra(){const el=document.getElementById('scUlt');if(el)el.outerHTML=`<div id="scUlt" class="rc-msg ${RC.msg?RC.msg.t:''}">${RC.msg?esc(RC.msg.m):(SC.modo==='chave'?'Aponte para o código de barras do DANFE (chave de acesso).':'Aponte para o código de barras da etiqueta.')}</div>`}
+async function scAbrir(modo){if(SC.on)return;SC.on=true;SC.modo=modo;SC.ult='';
+  const ov=document.createElement('div');ov.id='scOv';ov.innerHTML=`<div class="sc-top"><b>${modo==='chave'?'Ler a chave da NF':'Ler produtos'}</b><button class="btn sm" data-act="scFechar">Fechar câmera</button></div>
+    <div class="sc-vid"><video id="scVid" playsinline muted autoplay></video><div class="sc-mira"></div></div><div id="scUlt" class="rc-msg"></div>
+    ${modo==='item'?`<div class="sc-rod"><span>Peças nesta NF: <b id="scPc">${lnInt(RC.cur&&RC.cur.pecas||0)}</b></span><button class="btn sm" data-act="rcDesf">Desfazer último</button></div>`:''}`;
+  document.body.appendChild(ov);scMostra();const v=document.getElementById('scVid');
+  const lido=txt=>{txt=String(txt||'').trim();if(!txt)return;const t=Date.now();if(txt===SC.ult&&t-SC.ultVisto<1300){SC.ultVisto=t;return}SC.ult=txt;SC.ultVisto=t;
+    if(SC.modo==='chave'){const d=txt.replace(/\D/g,'');if(d.length===44){scSom('ok');scFechar();rcAbrirChave(d)}return}
+    rcBipar(txt,1);const p=document.getElementById('scPc');if(p&&RC.cur)setTimeout(()=>{p.textContent=lnInt(RC.cur.pecas||0)},400)};
+  try{
+    if('BarcodeDetector' in window){let fm=['ean_13','ean_8','code_128','itf','upc_a','upc_e','code_39'];try{const s=await BarcodeDetector.getSupportedFormats();fm=fm.filter(f=>s.includes(f))}catch(e){}
+      const det=new BarcodeDetector({formats:fm});SC.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+      v.srcObject=SC.stream;await v.play();
+      const passo=async()=>{if(!SC.on)return;try{const r=await det.detect(v);if(r&&r.length)lido(r[0].rawValue);else if(Date.now()-SC.ultVisto>700)SC.ult=SC.ult&&Date.now()-SC.ultVisto>1300?'':SC.ult}catch(e){}SC.timer=setTimeout(passo,120)};passo();
+    }else{await scCarregarZX();const r=new ZXingBrowser.BrowserMultiFormatReader();SC.ctrl=await r.decodeFromConstraints({video:{facingMode:{ideal:'environment'}}},v,(res)=>{if(res)lido(res.getText())})}
+  }catch(e){scFechar();toast(/Permission|NotAllowed/i.test(String(e&&e.name||e))?'Permita o uso da câmera no navegador para ler os códigos.':errMsg(e))}}
+function scFechar(){SC.on=false;clearTimeout(SC.timer);try{SC.ctrl&&SC.ctrl.stop()}catch(e){}SC.ctrl=null;try{SC.stream&&SC.stream.getTracks().forEach(t=>t.stop())}catch(e){}SC.stream=null;const o=document.getElementById('scOv');if(o)o.remove();if(ui.route==='receb')render();rcFoco()}
+/* telas */
+function rcItensHtml(D){const rec=D.status==='recontagem',set=new Set(D.recontar||[]),cega=D.cega;
+  const its=(D.itens||[]).filter(i=>!rec||set.has(i.k)),ex=(D.extras||[]).filter(e=>!rec||set.has(e.k));
+  const linha=(i,fora)=>{const c=rec?(i.rc==null?null:+i.rc):+i.cont||0,nf=cega||fora?null:+i.q;const st=nf==null?'':c===nf?'ok':c<nf?'er':'al';
+    return`<div class="rc-it ${fora?'fora':''}"><div class="rc-itn"><b>${esc(i.n||'')}</b><span>${fora?'Fora da nota · código '+esc(String(i.k).slice(2)):'Cód. '+esc(i.p||i.c||'')+(i.e?' · EAN '+esc(i.e):'')}</span></div>
+      <div class="rc-itq"><small>${rec?'Recontado':'Contado'}</small><b>${c==null?'—':lnInt(c)}</b>${nf!=null?`<span class="rc-nf-q ${st}">NF ${lnInt(nf)}</span>`:''}</div>
+      <button class="btn sm" data-act="rcAjus" data-v="${esc(i.k)}">Ajustar</button></div>`};
+  return(its.length?its.map(i=>linha(i,false)).join(''):`<div class="muted">${rec?'Nenhum item para recontar.':'A NF não tem itens.'}</div>`)
+    +(ex.length?`<h4 class="rc-h">Fora da nota (${ex.length})</h4>`+ex.map(e=>linha(e,true)).join(''):'')}
+function rcConfHtml(D){const st=rcStatus(D),rec=D.status==='recontagem';
+  const cab=`<div class="card rc-cab"><div><small>NF ${esc(D.num||'')} · série ${esc(D.serie||'')}</small><b>${esc(D.origemNome||D.origem||'')}</b><span>${esc(D.lojaNome||'')} · emitida em ${esc(fmtD(D.em))}${D.nat?' · '+esc(D.nat):''}</span></div>
+    <div class="rc-cabd">${lnSit(st)}<span class="muted sm">Peças contadas: <b id="rcPecas">${lnInt(D.pecas||0)}</b></span></div></div>`;
+  const avisoCega=D.cega?'<div class="muted sm">Conferência cega: as quantidades da NF só aparecem depois de finalizar.</div>':'<div class="muted sm">Você vê as quantidades da NF porque tem acesso de Diretoria. Na loja, a conferência é cega.</div>';
+  const recB=rec?`<div class="card tf-al"><div><b>Recontagem de ${(D.recontar||[]).length} ${(D.recontar||[]).length===1?'item':'itens'}</b><div class="sm">A contagem destes itens não bateu com a NF. Conte de novo só eles (bipe ou use "Ajustar") e finalize. A recontagem substitui a primeira contagem.</div></div></div>`:'';
+  const scan=`<div class="card rc-scan"><button class="btn pri rc-big" data-act="scItem">${svg('search')}<span>Ler com a câmera</span></button>
+    <form class="rc-form" onsubmit="return rcForm(event)" autocomplete="off"><input id="rcCod" class="inp" inputmode="numeric" enterkeyhint="send" placeholder="Código de barras" aria-label="Código de barras" value="${esc(RC.buf||'')}" oninput="rcBufSet(this.value)">
+      <input id="rcQt" class="inp" type="number" min="1" max="9999" value="1" aria-label="Quantidade" title="Quantidade (para caixa fechada)"><button class="btn" type="submit">Lançar</button></form>
+    ${rcMsgHtml()}<div class="row" style="gap:8px;justify-content:space-between;flex-wrap:wrap"><button class="btn sm" data-act="rcDesf">Desfazer último</button><button class="btn pri sm" data-act="rcFim">${rec?'Finalizar recontagem':'Finalizar conferência'}</button></div>${avisoCega}</div>`;
+  const lt=(D.leituras||[]).filter(l=>!l.des).slice(0,8);
+  return cab+recB+scan+`<div class="card"><h3>${rec?'Itens para recontar':'Itens da NF'}</h3><div id="rcCorpo">${rcItensHtml(D)}</div></div>`
+    +(lt.length?`<div class="card"><h3>Últimas leituras</h3>${lt.map(l=>`<div class="rc-lt"><span>${esc(l.n||l.cod||'')}</span><span class="muted sm">${l.tipo==='ajuste'?'ajuste ':''}${+l.q>0?'+':''}${lnInt(l.q)} · ${esc(l.por||'')} ${l.em?nfDH(l.em).slice(-5):''}</span></div>`).join('')}</div>`:'')}
+function rcResHtml(D){const R_=D.resultado||{},its=R_.itens||[],st=rcStatus(D);
+  const sit={ok:['Conforme','ok'],falta:['Falta','er'],sobra:['Sobra','al'],nao:['Não recebido','er'],fora:['Fora da nota','al']};
+  return`<div class="card rc-cab"><div><small>NF ${esc(D.num||'')} · série ${esc(D.serie||'')}</small><b>${esc(D.origemNome||'')}</b><span>${esc(D.lojaNome||'')} · emitida em ${esc(fmtD(D.em))} · conferida por ${esc(D.conferidoPor||'')} em ${nfDH(D.fim)}</span></div><div class="rc-cabd">${lnSit(st)}</div></div>
+   <div class="ln-kp"><div class="ln-k hero"><small>Peças na NF</small><b>${lnInt(R_.qn||0)}</b><em>${lnInt(R_.itensNF||0)} produtos</em></div><div class="ln-k"><small>Peças recebidas</small><b>${lnInt(R_.qr||0)}</b></div>
+    <div class="ln-k"><small>Faltas</small><b>${lnInt(R_.falta||0)}</b><em>${R_.vfalta?brl(R_.vfalta):'—'}</em></div><div class="ln-k"><small>Sobras / fora da nota</small><b>${lnInt((+R_.sobra||0)+(+R_.fora||0))}</b><em>${lnInt(R_.fora||0)} fora da nota</em></div></div>
+   ${D.obs?`<div class="card"><small class="muted">Observação</small><div>${esc(D.obs)}</div></div>`:''}
+   <div class="card"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h3>Produto a produto</h3><div class="row" style="gap:8px"><button class="btn sm" data-act="rcExcel">Exportar Excel</button><button class="btn pri sm" data-act="rcPdf">Baixar PDF</button></div></div>
+    <div class="ln-tw"><table class="ln-t rsp"><tr><th>Produto</th><th>Código</th><th class="r">NF</th><th class="r">Recebido</th><th class="r">Diferença</th><th class="r">Valor da diferença</th><th>Situação</th></tr>
+    ${its.map(i=>`<tr><td>${esc(i.n||'')}</td><td class="muted sm">${esc(i.p||i.c||'')}${i.e?'<br>'+esc(i.e):''}</td><td class="r">${lnInt(i.qn)}</td><td class="r">${lnInt(i.qr)}</td><td class="r">${+i.dif>0?'+':''}${lnInt(i.dif)}</td><td class="r">${+i.vdif?brl(i.vdif):'—'}</td><td>${lnSit(sit[i.sit]||[i.sit,'cz'])}</td></tr>`).join('')}</table></div></div>`}
+function rcListaHtml(){const L=RC.L;if(!L)return'<div class="card muted">Carregando NFs…</div>';const nfs=L.nfs||[];
+  const ls=(L.lojas||[]).length>1?`<select class="inp" data-ch="rcLoja" aria-label="Loja">${L.lojas.map(l=>`<option value="${esc(l.id)}" ${l.id===L.loja?'selected':''}>${esc(l.nome)}</option>`).join('')}</select>`:`<b>${esc(((L.lojas||[])[0]||{}).nome||'')}</b>`;
+  const chave=`<div class="card"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between"><div class="row" style="gap:10px;align-items:center"><span class="muted sm">Loja</span>${ls}</div>
+    <button class="btn pri" data-act="scChave" ${RC.abrindo?'disabled':''}>${svg('search')}<span>${RC.abrindo?'Abrindo NF…':'Ler a chave do DANFE'}</span></button></div>
+    <form class="rc-form" style="margin-top:10px" onsubmit="return rcChaveForm(event)" autocomplete="off"><input id="rcChave" class="inp" inputmode="numeric" placeholder="Ou digite a chave de acesso da NF (44 números)" aria-label="Chave da NF"><button class="btn" type="submit">Abrir</button></form></div>`;
+  const pend=nfs.filter(n=>!n.receb||n.receb.status!=='conferida'),feitas=nfs.filter(n=>n.receb&&n.receb.status==='conferida');
+  const card=n=>{const st=rcStatus(n.receb),bt=!n.receb?'Conferir':n.receb.status==='conferida'?'Ver resultado':'Continuar';
+    return`<div class="rc-nfc"><div><b>NF ${esc(n.num||'')}</b> <span class="muted sm">série ${esc(n.serie||'')}</span><div class="sm">${esc(n.origemNome||n.origem||'')} · ${esc(fmtD(n.em))}</div>${n.receb&&n.receb.por?`<div class="muted sm">${esc(n.receb.por)}${n.receb.fim?' · '+nfDH(n.receb.fim):''}</div>`:''}</div>
+      <div class="rc-nfd">${lnSit(st)}<button class="btn sm ${!n.receb?'pri':''}" data-act="rcNF" data-v="${esc(n.chave)}" data-id="${esc(n.receb?n.receb.id:'')}">${bt}</button></div></div>`};
+  return chave+`<div class="card"><h3>NFs a conferir (${pend.length})</h3>${pend.length?pend.map(card).join(''):'<div class="muted">Nenhuma NF pendente de conferência para esta loja nos últimos 60 dias.</div>'}</div>`
+    +(feitas.length?`<div class="card"><h3>Conferidas</h3>${feitas.map(card).join('')}</div>`:'')
+    +`<div class="muted sm">Aparecem aqui as NFs de transferência emitidas para a loja nos últimos 60 dias. NF de outra origem (por exemplo, de fornecedor) pode ser aberta pela chave do DANFE.</div>`}
+function rcPainelHtml(){const P=RC.pn;if(!P.ate){P.ate=hoje();P.de=lnMais(P.ate,-29)}const k=P.de+'|'+P.ate;
+  if(P.chave!==k&&!P.carr){P.carr=true;PAINEL.sb.rpc('painel_receb_painel',{de:P.de,ate:P.ate}).then(({data,error})=>{if(error)throw error;P.d=data||[];P.chave=k}).catch(e=>{toast(errMsg(e));P.chave=k}).finally(()=>{P.carr=false;if(ui.route==='receb')render()})}
+  const d=P.d||[],sm=f=>d.reduce((s,x)=>s+(+x[f]||0),0),cf=d.filter(x=>x.status==='conferida'),dv=cf.filter(x=>+x.div>0);
+  return`<div class="card"><div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-end"><label class="opv-f"><span>De</span><input type="date" value="${P.de}" max="${P.ate}" data-ch="rcPn" data-k="de"></label><label class="opv-f"><span>Até</span><input type="date" value="${P.ate}" min="${P.de}" max="${hoje()}" data-ch="rcPn" data-k="ate"></label>${P.carr?'<span class="muted sm">Carregando…</span>':''}</div></div>
+   <div class="ln-kp"><div class="ln-k hero"><small>Conferências</small><b>${lnInt(d.length)}</b><em>${lnInt(cf.length)} finalizadas</em></div><div class="ln-k"><small>Com divergência</small><b>${lnInt(dv.length)}</b></div><div class="ln-k"><small>Peças em falta</small><b>${lnInt(sm('falta'))}</b><em>${brl(sm('vfalta'))}</em></div><div class="ln-k"><small>Sobras e fora da nota</small><b>${lnInt(sm('sobra')+sm('fora'))}</b></div></div>
+   <div class="card"><div class="ln-tw"><table class="ln-t rsp"><tr><th>Loja</th><th>NF</th><th>Emitida por</th><th>Início</th><th>Conferente</th><th class="r">NF</th><th class="r">Recebido</th><th class="r">Falta</th><th class="r">Sobra/fora</th><th>Situação</th><th></th></tr>
+   ${d.map(x=>`<tr><td>${esc(x.lojaNome||x.loja)}</td><td><b>${esc(x.num||'')}</b></td><td class="sm">${esc(x.origemNome||'')}</td><td class="sm">${nfDH(x.inicio)}</td><td class="sm">${esc(x.por||'')}</td><td class="r">${x.qn==null?'—':lnInt(x.qn)}</td><td class="r">${x.qr==null?'—':lnInt(x.qr)}</td><td class="r">${x.falta==null?'—':lnInt(x.falta)}</td><td class="r">${x.status==='conferida'?lnInt((+x.sobra||0)+(+x.fora||0)):'—'}</td><td>${lnSit(rcStatus(x))}</td><td><button class="btn sm" data-act="rcAbrirId" data-v="${esc(x.id)}">Abrir</button></td></tr>`).join('')||'<tr><td colspan="11" class="muted">Nenhuma conferência no período.</td></tr>'}</table></div></div>`}
+function vReceb(){if(demo)return vazio('Disponível só com login.');rcLojasCarregar();
+  if(RC.lojas!==null&&!RC.lojas.length&&!ehDiretoria())return vazio('O recebimento de mercadorias ainda não foi liberado para a sua loja.');
+  const cab=`<div class="ph"><div><h1>Recebimento de mercadorias</h1><div class="sub">Conferência das NFs recebidas, produto a produto, pela leitura do código de barras.</div></div>${soLista()?'<button class="btn sm" data-go="lista">Voltar à Lista da vez</button>':''}</div>`;
+  if(RC.cur){const D=RC.cur;return cab+`<div class="row" style="margin-bottom:10px"><button class="btn sm" data-act="rcVoltar">Voltar às NFs</button></div>`+(D.status==='conferida'?rcResHtml(D):rcConfHtml(D))}
+  if(RC.curCarr)return cab+'<div class="card muted">Abrindo a conferência…</div>';
+  if(RC.lojas!==null&&!RC.lojas.length)return cab+vazio('Nenhuma loja liberada para o recebimento ainda.');
+  rcListaCarregar();
+  const abas=ehDiretoria()?`<div class="cp-abas">${[['lista','Conferir NFs'],['painel','Painel de recebimentos']].map(([k,t])=>`<button data-act="rcAba" data-v="${k}" class="${RC.aba===k?'on':''}">${t}</button>`).join('')}</div>`:'';
+  if(RC.erro&&!RC.L)return cab+abas+`<div class="card">${esc(RC.erro)} <button class="btn sm" data-act="rcAtualizar">Tentar de novo</button></div>`;
+  return cab+abas+(RC.aba==='painel'&&ehDiretoria()?rcPainelHtml():rcListaHtml())}
+function rcModalAjuste(k){const D=RC.cur;if(!D)return;const rec=D.status==='recontagem';const it=(D.itens||[]).find(i=>i.k===k)||(D.extras||[]).find(e=>e.k===k);if(!it)return;
+  const atual=rec?(it.rc==null?0:+it.rc):+it.cont||0;
+  abrir({foco:'#rcAjQ',render(){return mHd('Ajustar quantidade')+`<div><b>${esc(it.n||'')}</b><div class="muted sm">${rec?'Quantidade recontada':'Quantidade contada'} até agora: ${lnInt(atual)}</div></div>
+    <label class="f"><span>Quantidade ${rec?'recontada':'contada'}</span><input id="rcAjQ" class="inp" type="number" min="0" max="99999" value="${atual}" inputmode="numeric"></label>
+    <div class="muted sm">Use para corrigir uma leitura ou informar uma quantidade sem bipar peça por peça. Fica registrado quem ajustou.</div>
+    <div class="row" style="gap:8px;justify-content:flex-end"><button class="btn sm" data-act="mFechar">Cancelar</button><button class="btn pri sm" data-act="rcAjOk" data-v="${esc(k)}">Salvar</button></div>`}})}
+function rcModalFim(){const D=RC.cur;if(!D)return;const rec=D.status==='recontagem';
+  abrir({foco:'#rcObs',render(){return mHd(rec?'Finalizar recontagem':'Finalizar conferência')+`<div class="muted sm">${rec?'Depois da recontagem a conferência é encerrada e o resultado fica registrado, mesmo que ainda haja diferença.':'Se alguma quantidade não bater com a NF, o sistema pede a recontagem só desses itens antes de encerrar.'}</div>
+    <div>Peças contadas: <b>${lnInt(D.pecas||0)}</b></div>
+    <label class="f"><span>Observação (opcional)</span><textarea id="rcObs" rows="3" maxlength="400" placeholder="Ex.: caixa 2 chegou avariada">${esc(D.obs||'')}</textarea></label>
+    ${this.erro?`<div class="card" style="color:#B42318">${esc(this.erro)}</div>`:''}
+    <div class="row" style="gap:8px;justify-content:flex-end"><button class="btn sm" data-act="mFechar">Voltar</button><button class="btn pri sm" data-act="rcFimOk" ${this.env?'disabled':''}>${this.env?'Finalizando…':'Finalizar'}</button></div>`}})}
+function rcPdf(){const D=RC.cur;if(!D||D.status!=='conferida')return;const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n');
+  const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Recebimento NF ${esc(D.num)} - ${esc(D.lojaNome||'')}</title><style>${css}
+   @page{size:A4;margin:10mm}body{background:#fff;font:11px/1.4 Inter,system-ui,Arial,sans-serif;color:#1E2433;margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.ln-tw{overflow:visible}.ln-t{font-size:10px}button{display:none!important}
+   .nf-topo{display:flex;justify-content:space-between;align-items:center;background:#17418F;color:#fff;border-radius:8px;padding:10px 14px;margin-bottom:10px}</style></head><body>
+   <div class="nf-topo"><b>BRASILEIRÍSSIMA · UpHub</b><span>Relatório de recebimento de mercadorias</span></div>${rcResHtml(D)}</body></html>`;
+  let f=document.getElementById('nfPrF');if(f)f.remove();f=document.createElement('iframe');f.id='nfPrF';f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);
+  const d=f.contentDocument;d.open();d.write(html);d.close();setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('Não foi possível abrir a impressão.')}},300)}
+function rcExcel(){const D=RC.cur;if(!D||D.status!=='conferida')return;const R_=D.resultado||{},sit={ok:'Conforme',falta:'Falta',sobra:'Sobra',nao:'Não recebido',fora:'Fora da nota'};
+  const l=[['UpHub · Recebimento de mercadorias · '+(D.lojaNome||'')],['NF '+(D.num||'')+' série '+(D.serie||'')+' · '+(D.origemNome||'')+' · emitida em '+fmtD(D.em)],['Conferida por '+(D.conferidoPor||'')+' em '+nfDH(D.fim)+(D.obs?' · Obs.: '+D.obs:'')],[],
+    ['Produto','Código','EAN','Qtd. NF','Recebido','Diferença','Valor unit.','Valor da diferença','Situação']];
+  (R_.itens||[]).forEach(i=>l.push([i.n||'',/^\d+$/.test(i.p||i.c||'')?+(i.p||i.c):(i.p||i.c||''),i.e||'',+i.qn,+i.qr,+i.dif,+i.vu||0,+i.vdif||0,sit[i.sit]||i.sit]));
+  const blob=lnXlsxGerar([{nome:'Recebimento',linhas:l,cab:5,moeda:[6,7],dec:[],larg:[40,10,16,9,9,10,12,16,14]}]);
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='recebimento-nf'+(D.num||'')+'-'+(D.loja||'')+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
 /* baixa manual de NF de transferência (só no painel) */
 function tfModalBaixa(id){const t=(TF.d||[]).find(x=>x.id===id);if(!t)return;
   abrir({t,foco:'#tfObs',render(){const t=this.t;return mHd('Dar baixa manual na NF '+esc(t.num||''))+`<div class="muted sm" style="margin-bottom:10px">NF ${esc(t.num||'')} · série ${esc(t.serie||'')} · emitida por ${esc(t.origemNome||t.origem)} em ${esc(fmtD(t.em))} para <b>${esc(t.lojaNome||t.loja)}</b> · ${lnInt(t.qtd)} peças · ${t.valor?brl(t.valor):'—'}</div>
