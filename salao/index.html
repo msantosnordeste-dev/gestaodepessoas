@@ -735,11 +735,13 @@ const R={
 };
 const GRP={rel:{t:'Relatórios',ic:'rel'},fb:{t:'Feedback',ic:'fb'},cad:{t:'Cadastros',ic:'cad'}};
 const ehDiretoria=()=>demo||!!(window.PAINEL&&PAINEL.eu&&PAINEL.eu.diretoria);
+/* menu Loja nova: Diretoria, ou gerente liberado pelo RH para a própria loja */
+const verLojaNova=()=>ehDiretoria()||!!(window.PAINEL&&PAINEL.eu&&PAINEL.eu.lojaNova);
 const ehRH=()=>isAdmin||ehComercial();
 const ehComercial=()=>!demo&&!!(window.PAINEL&&PAINEL.eu&&PAINEL.eu.papel==='comercial'&&!ui.verComo);
 const podeAdm=k=>!R[k]||!R[k].adm||isAdmin||(R[k].com&&ehComercial());
 const soDiretoria=()=>!demo&&!!(window.PAINEL&&PAINEL.eu&&PAINEL.eu.papel==='diretoria');
-function go(r,extra){if(soDiretoria()&&!['lojanova','reposicao','receb','operacoes','precos','ajuda'].includes(r))r='lojanova';if((r==='lojanova'||r==='reposicao'||r==='operacoes'||r==='precos')&&!ehDiretoria())r='visao';if(r==='estrategia'&&!soRH())r='visao';if(r.startsWith('loja-')){ui.loja=r.slice(5);r='loja'}if(!R[r])r='visao';if(soLista()&&r!=='lista'&&r!=='ajuda'&&r!=='receb')r='lista';
+function go(r,extra){if(soDiretoria()&&!['lojanova','reposicao','receb','operacoes','precos','ajuda'].includes(r))r='lojanova';if((r==='reposicao'||r==='operacoes'||r==='precos')&&!ehDiretoria()||r==='lojanova'&&!verLojaNova())r='visao';if(r==='estrategia'&&!soRH())r='visao';if(r.startsWith('loja-')){ui.loja=r.slice(5);r='loja'}if(!R[r])r='visao';if(soLista()&&r!=='lista'&&r!=='ajuda'&&r!=='receb')r='lista';
   if(r==='lojanova'&&ui.route!=='lojanova'&&typeof LN!=='undefined')LN.cob=14;
   // Raio X abre sempre com o mês completo (do dia 1 ao último dia do mês atual)
   if(r==='raiox'&&ui.route!=='raiox')rxMesCompleto();
@@ -757,7 +759,7 @@ function navHtml(){
   const grp=g=>{const ks=Object.keys(R).filter(k=>R[k].g===g&&podeAdm(k));if(!ks.length)return'';const on=ks.includes(ui.route);
     return`<a data-act="grp" data-v="${g}" class="${on?'on':''}" href="#${ks[0]}" aria-expanded="${!!ui.menu[g]}">${svg(GRP[g].ic)}<span>${GRP[g].t}</span></a>${ui.menu[g]?`<div class="sub">${ks.map(k=>`<a data-go="${k}" class="${ui.route===k?'on':''}" href="#${k}">${esc(R[k].t)}</a>`).join('')}</div>`:''}`};
   rcLojasCarregar();if(soDiretoria())return it('lojanova','ticket','Loja nova')+it('reposicao','rank','Reposição das lojas')+it('receb','val','Recebimento')+it('operacoes','perf','Composição do Faturamento')+it('precos','rank','Preço e reajuste')+'<div class="sep"></div>'+it('ajuda','ajuda','Ajuda');
-  return it('visao','visao','Visão Geral')+(soRH()?it('estrategia','lin','Estratégia'):'')+(ehDiretoria()?it('lojanova','ticket','Loja nova')+it('reposicao','rank','Reposição das lojas')+it('operacoes','perf','Composição do Faturamento')+it('precos','rank','Preço e reajuste'):'')+(rcPode()?it('receb','val','Recebimento'):'')+grp('rel')+it('ranking','rank','Ranking')+it('validacao','val','Validação',isAdmin&&pend?`<span class="badge">${pend}</span>`:'')+grp('fb')+grp('cad')
+  return it('visao','visao','Visão Geral')+(soRH()?it('estrategia','lin','Estratégia'):'')+(verLojaNova()?it('lojanova','ticket','Loja nova'):'')+(ehDiretoria()?it('reposicao','rank','Reposição das lojas')+it('operacoes','perf','Composição do Faturamento')+it('precos','rank','Preço e reajuste'):'')+(rcPode()?it('receb','val','Recebimento'):'')+grp('rel')+it('ranking','rank','Ranking')+it('validacao','val','Validação',isAdmin&&pend?`<span class="badge">${pend}</span>`:'')+grp('fb')+grp('cad')
     +'<div class="sep"></div>'+it('lista','lista','Lista da vez (loja)')+it('ajuda','ajuda','Ajuda')+(demo?'':'<div class="sep"></div><a data-act="demo" href="#visao">'+svg('eye')+'<span>Ver demonstração</span></a>');
 }
 
@@ -2046,9 +2048,9 @@ function vFotos(){const ls=lojasSel(),pode=podeFoto(),d=pode?'':'disabled';
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px">${ids.map(cartao).join('')}</div></div>`).join(''):vazio('Nenhuma pessoa cadastrada nas lojas selecionadas.'))}
 /* ================= Loja nova · acompanhamento (TOTVS por produto) ================= */
 const LN={aba:'acomp',d:null,carr:false,erro:null,loja:null,per:'inaug',cat:null,ref:null,cob:14,mix:'cls',pedido:new Set(),t:null,em:0};
-function lnCarregar(forca){if(LN.carr||(!forca&&LN.d&&Date.now()-LN.em<120000))return;if(!window.PAINEL||!PAINEL.sb){LN.erro='Disponível só com login (não funciona na demonstração).';return}
+function lnCarregar(forca){if(LN.carr||(!forca&&(LN.d||LN.erro)&&Date.now()-LN.em<120000))return;if(!window.PAINEL||!PAINEL.sb){LN.erro='Disponível só com login (não funciona na demonstração).';return}
   LN.carr=true;PAINEL.sb.rpc('painel_loja_detalhe',{loja:LN.loja}).then(({data,error})=>{if(error)throw error;LN.d=data;LN.erro=null;LN.em=Date.now();
-    if(data&&data.loja){LN.loja=data.loja.loja}}).catch(e=>{LN.erro=errMsg(e)}).finally(()=>{LN.carr=false;if(ui.route==='lojanova')render()})}
+    if(data&&data.loja){LN.loja=data.loja.loja}}).catch(e=>{LN.erro=errMsg(e);LN.em=Date.now()}).finally(()=>{LN.carr=false;if(ui.route==='lojanova')render()})}
 setInterval(()=>{if(ui.route==='lojanova'&&!document.hidden)lnCarregar(true)},120000);
 const lnDias=(a,b)=>Math.round((Date.parse(b+'T12:00:00')-Date.parse(a+'T12:00:00'))/864e5);
 const lnMais=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return iso(x)};
@@ -2120,7 +2122,7 @@ function lnCalc(){const D=LN.d,L=D.loja,hj=hoje(),ina=L.inauguracao||hj;
     livres.forEach(a=>{const h=Math.floor(a/60),x=horas[h]||(horas[h]={v:0,n:0,vl:0,nl:0});const p=sem/livres.length;x.v+=p;x.vl+=p;x.n++;x.nl++})});
   return{D,L,ini,fim,hj,ina,diasOp,cob,refs,notas,nv,vN,qN,venQ,venV,venB,venD,venTot,rec,dev,ontem,horas,semH,P,R:Object.fromEntries(refs.map(r=>[r.k,r]))}}
 function lnSit(s){return`<span class="ln-tag ln-${s[1]}">${esc(s[0])}</span>`}
-function vLojaNova(){if(!ehDiretoria())return vazio('Acesso restrito à Diretoria.');lnCarregar();
+function vLojaNova(){if(!verLojaNova())return vazio('Seu acesso não inclui a Loja nova.');lnCarregar();
   const cab=`<div class="ph"><div><h1>Loja nova · acompanhamento</h1><div class="sub">Vendas por produto, reposição, mix e estoque, direto do TOTVS.</div></div></div>`;
   if(LN.erro&&!LN.d)return cab+`<div class="card">${esc(LN.erro)} <button class="btn sm" data-act="lnAtualizar">Tentar de novo</button></div>`;
   if(!LN.d)return cab+`<div class="card muted">Carregando dados da loja…</div>`;
@@ -2665,8 +2667,8 @@ function nfImprimir(){const m=ui.modal;if(!m||!m.N)return;const css=[...document
 const RP={d:null,loja:'',cob:14,q:'',carr:false,erro:null,em:0,aba:'top',de:'',ate:''};
 /* NFs de transferência emitidas para as lojas e ainda não recebidas (sem NF de entrada na loja de destino) */
 const TF={d:null,carr:false,erro:null,em:0,todas:true};
-function tfCarregar(forca){if(TF.carr||(!forca&&TF.d&&Date.now()-TF.em<300000))return;if(!window.PAINEL||!PAINEL.sb)return;
-  TF.carr=true;PAINEL.sb.rpc('painel_transf_pendentes',{loja:null}).then(({data,error})=>{if(error)throw error;TF.d=data||[];TF.erro=null;TF.em=Date.now()}).catch(e=>{TF.erro=errMsg(e)}).finally(()=>{TF.carr=false;if(ui.route==='reposicao')render()})}
+function tfCarregar(forca){if(TF.carr||(!forca&&(TF.d||TF.erro)&&Date.now()-TF.em<300000))return;if(!window.PAINEL||!PAINEL.sb)return;
+  TF.carr=true;PAINEL.sb.rpc('painel_transf_pendentes',{loja:null}).then(({data,error})=>{if(error)throw error;TF.d=data||[];TF.erro=null;TF.em=Date.now()}).catch(e=>{TF.erro=errMsg(e);TF.em=Date.now()}).finally(()=>{TF.carr=false;if(ui.route==='reposicao')render()})}
 const tfDias=n=>n<=0?'hoje':n===1?'há 1 dia':'há '+n+' dias';
 function tfAlerta(l,soLoja){if(!l.length)return'';const v=l.filter(t=>t.dias>=2).length,pc=l.reduce((s,t)=>s+(+t.qtd||0),0);
   return`<div class="card tf-al"><div><b>${l.length} NF${l.length===1?'':'s'} de transferência emitida${l.length===1?'':'s'} e ainda não recebida${l.length===1?'':'s'}${soLoja?' por esta loja':' pelas lojas'}</b>
@@ -2688,9 +2690,9 @@ function tfHtml(){tfCarregar();if(TF.erro&&!TF.d)return`<div class="card">${esc(
      <div class="ln-tw"><table class="ln-t rsp"><tr><th>NF</th><th>Loja</th><th>Emitida por</th><th>Emissão</th><th class="r">Peças</th><th>Baixa</th><th>Observação</th><th></th><th></th></tr>
      ${bxs.map(t=>`<tr><td><b>${esc(t.num||'—')}</b></td><td>${esc(nm(t.loja)||t.lojaNome||t.loja)}</td><td>${esc(t.origemNome||t.origem)}</td><td>${esc(fmtD(t.em))}</td><td class="r">${lnInt(t.qtd)}</td><td class="sm">${esc(t.bx.por||'')}<br><span class="muted">${nfDH(t.bx.em)}</span></td><td class="sm">${esc(t.bx.obs||'—')}</td><td>${t.ch?`<button class="btn sm" data-act="nfVer" data-v="${esc(t.ch)}">Ver NF</button>`:''}</td><td><button class="btn sm" data-act="tfDesfazer" data-v="${esc(t.id)}">Desfazer</button></td></tr>`).join('')}</table></div></div>`:''}
    <div class="muted sm">Conferência pela chave da NF-e: a transferência sai da lista quando aparece como NF de entrada na loja de destino. Atualiza a cada 30 minutos. "Dar baixa" registra no painel quem baixou e quando (não lança nada no TOTVS); a NF passa para "Baixadas manualmente" e deixa de contar no alerta.</div></div>`}
-function rpCarregar(forca){if(RP.carr||(!forca&&RP.d&&Date.now()-RP.em<300000))return;if(!window.PAINEL||!PAINEL.sb){RP.erro='Disponível só com login (não funciona na demonstração).';return}
+function rpCarregar(forca){if(RP.carr||(!forca&&(RP.d||RP.erro)&&Date.now()-RP.em<300000))return;if(!window.PAINEL||!PAINEL.sb){RP.erro='Disponível só com login (não funciona na demonstração).';return}
   RP.carr=true;PAINEL.sb.rpc('painel_reposicao',RP.de&&RP.ate?{loja:RP.loja||null,de:RP.de,ate:RP.ate}:{loja:RP.loja||null}).then(({data,error})=>{if(error)throw error;RP.d=data;if(data&&data.loja)RP.loja=data.loja;RP.erro=null;RP.em=Date.now()})
-    .catch(e=>{RP.erro=errMsg(e)}).finally(()=>{RP.carr=false;if(ui.route==='reposicao')render()})}
+    .catch(e=>{RP.erro=errMsg(e);RP.em=Date.now()}).finally(()=>{RP.carr=false;if(ui.route==='reposicao')render()})}
 function rpCalc(){const D=RP.d||{},st=D.rede||{},per=!!(D.de&&D.ate),hj=per?D.ate:(st.ate||hoje());let dias=Math.max(1,+D.dias||30),ini=per?D.de:(st.de||lnMais(hj,-(dias-1)));const cob=RP.cob||14;
   // loja inaugurada dentro da janela: a média conta só os dias desde a inauguração
   const imp=((S.lojas&&S.lojas[D.loja])||{}).implantacao;let inaug=false;if(imp&&imp>ini&&imp<=hj){ini=imp;dias=Math.max(1,lnDias(imp,hj)+1);inaug=true}
@@ -2782,8 +2784,8 @@ function lnExportar(){const C=lnCalc(),lin=[['Código','Referência','Produto','
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='reposicao-'+(C.L.loja||'loja')+'-'+C.hj+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 /* ---- Loja nova: oportunidades de mix (mais vendidos da rede que a loja não tem) ---- */
 const OM={d:null,carr:false,erro:null,em:0,ord:'v',cat:'',ab:null,n:20,reg:undefined};
-function omCarregar(forca){if(OM.carr||(!forca&&OM.d&&Date.now()-OM.em<300000))return;if(!window.PAINEL||!PAINEL.sb)return;
-  OM.carr=true;PAINEL.sb.rpc('painel_oportunidades_mix',{loja:LN.loja,reg:OM.reg||null}).then(({data,error})=>{if(error)throw error;OM.d=data;OM.erro=null;OM.em=Date.now();if(OM.reg===undefined){OM.reg=data.regional||'';if(OM.reg)setTimeout(()=>omCarregar(true),0)}}).catch(e=>{OM.erro=errMsg(e)}).finally(()=>{OM.carr=false;if(ui.route==='lojanova')render()})}
+function omCarregar(forca){if(OM.carr||(!forca&&(OM.d||OM.erro)&&Date.now()-OM.em<300000))return;if(!window.PAINEL||!PAINEL.sb)return;
+  OM.carr=true;PAINEL.sb.rpc('painel_oportunidades_mix',{loja:LN.loja,reg:OM.reg||null}).then(({data,error})=>{if(error)throw error;OM.d=data;OM.erro=null;OM.em=Date.now();if(OM.reg===undefined){OM.reg=data.regional||'';if(OM.reg)setTimeout(()=>omCarregar(true),0)}}).catch(e=>{OM.erro=errMsg(e);OM.em=Date.now()}).finally(()=>{OM.carr=false;if(ui.route==='lojanova')render()})}
 function omHtml(C){omCarregar();
   const tit=`<div><h3>Oportunidades de mix: o que mais vende na rede e a loja não tem</h3><div class="muted sm">Vendas das demais lojas${OM.reg?' da regional <b>'+esc(OM.reg)+'</b>':''} nos últimos 30 dias, por referência. Só entram referências que esta loja nunca recebeu, vendeu ou teve em estoque.</div></div>`;
   if(OM.erro)return`<div class="card">${tit}<div class="red">${esc(OM.erro)}</div></div>`;
@@ -2831,8 +2833,8 @@ function omExportar(){if(!OM.d)return;const C=lnCalc(),cob=C.cob;const lin=[['Re
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='oportunidades-mix-'+(C.L.loja||'loja')+'-'+C.hj+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 /* ---- Loja nova: conferência do pedido de abertura (planilha × entradas no TOTVS) ---- */
 const CP={d:null,carr:false,erro:null,em:0,F:'pend',fs:new Set(),cat:'',q:'',dd:false};
-function cpCarregar(forca){if(CP.carr||(!forca&&CP.d&&Date.now()-CP.em<120000))return;if(!window.PAINEL||!PAINEL.sb){CP.erro='Disponível só com login.';return}
-  CP.carr=true;PAINEL.sb.rpc('painel_conferencia_pedido',{loja:LN.loja||'tt-44'}).then(({data,error})=>{if(error)throw error;CP.d=data;CP.erro=null;CP.em=Date.now()}).catch(e=>{CP.erro=errMsg(e)}).finally(()=>{CP.carr=false;if(ui.route==='lojanova'&&LN.aba==='pedido')render()})}
+function cpCarregar(forca){if(CP.carr||(!forca&&(CP.d||CP.erro)&&Date.now()-CP.em<120000))return;if(!window.PAINEL||!PAINEL.sb){CP.erro='Disponível só com login.';return}
+  CP.carr=true;PAINEL.sb.rpc('painel_conferencia_pedido',{loja:LN.loja||'tt-44'}).then(({data,error})=>{if(error)throw error;CP.d=data;CP.erro=null;CP.em=Date.now()}).catch(e=>{CP.erro=errMsg(e);CP.em=Date.now()}).finally(()=>{CP.carr=false;if(ui.route==='lojanova'&&LN.aba==='pedido')render()})}
 const CPST={ok:['Completo','ok'],parcial:['Parcial','al'],falta:['Faltante','er']};
 const cpSt=l=>l.r>=l.q?'ok':l.r>0?'parcial':'falta';
 const cpEnt=s=>s?s.split(',').map(e=>{const[d,o]=e.split('/');return d.slice(8,10)+'/'+d.slice(5,7)+' · op '+o}).join('<br>'):'—';
@@ -2885,9 +2887,9 @@ function cpHtml(){cpCarregar();
 const ES={d:null,carr:false,erro:null,em:0,fs:new Set(),cat:'',q:'',nf:'',sal:'com',dd:false};
 function esCarregar(forca){const rp=ui.route==='reposicao',k=rp?'rp:'+(RP.loja||''):'ln:'+(LN.loja||'tt-44');
   if(ES.k!==k){if(ES.carr)return;ES.k=k;ES.d=null;ES.erro=null;ES.nf='';ES.cat='';ES.q='';ES.fs=new Set();forca=true}
-  if(ES.carr||(!forca&&ES.d&&Date.now()-ES.em<120000))return;if(!window.PAINEL||!PAINEL.sb){ES.erro='Disponível só com login.';return}
+  if(ES.carr||(!forca&&(ES.d||ES.erro)&&Date.now()-ES.em<120000))return;if(!window.PAINEL||!PAINEL.sb){ES.erro='Disponível só com login.';return}
   if(rp&&!RP.loja)return;
-  ES.carr=true;(rp?PAINEL.sb.rpc('painel_reposicao_estoque',{loja:RP.loja}):PAINEL.sb.rpc('painel_estoque_loja',{loja:LN.loja||'tt-44'})).then(({data,error})=>{if(error)throw error;if(ES.k===k){ES.d=data;ES.erro=null;ES.em=Date.now()}}).catch(e=>{ES.erro=errMsg(e)}).finally(()=>{ES.carr=false;if(ui.route==='lojanova'&&LN.aba==='estoque'||ui.route==='reposicao'&&RP.aba==='estoque')render()})}
+  ES.carr=true;(rp?PAINEL.sb.rpc('painel_reposicao_estoque',{loja:RP.loja}):PAINEL.sb.rpc('painel_estoque_loja',{loja:LN.loja||'tt-44'})).then(({data,error})=>{if(error)throw error;if(ES.k===k){ES.d=data;ES.erro=null;ES.em=Date.now()}}).catch(e=>{ES.erro=errMsg(e);ES.em=Date.now()}).finally(()=>{ES.carr=false;if(ui.route==='lojanova'&&LN.aba==='estoque'||ui.route==='reposicao'&&RP.aba==='estoque')render()})}
 const esDt=d=>d?d.slice(8,10)+'/'+d.slice(5,7):'—';
 function esPassa(p,semForn){const q=ES.q.trim().toLowerCase();return(!ES.cat||p.cat===ES.cat)&&(semForn||!ES.fs.size||ES.fs.has(p.f))&&(!ES.nf||(p.nfs||[]).some(n=>n.id===ES.nf))&&(!q||(p.c+' '+p.n).toLowerCase().includes(q)||q.split(' ')[0]===p.c)}
 const esRotulo=()=>'Fornecedores: '+(ES.fs.size?(ES.fs.size===1?[...ES.fs][0]:ES.fs.size+' selecionados'):'todos')+' ▾';
