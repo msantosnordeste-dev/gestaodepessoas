@@ -408,6 +408,8 @@ body:has(#pInstalar) #main{padding-bottom:84px}
 .rc-itq{text-align:right;min-width:74px}.rc-itq small{display:block;color:#667085;font-size:11px}.rc-itq b{font-size:20px}.rc-nf-q{display:block;font-size:11px;font-weight:600}.rc-nf-q.ok{color:#067647}.rc-nf-q.er{color:#B42318}.rc-nf-q.al{color:#B54708}
 .rc-h{margin:14px 0 4px;font-size:13px;color:#B54708}.rc-lt{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--bd,#EAECF0);font-size:13px}
 .rc-nfc{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--bd,#EAECF0)}.rc-nfc:last-child{border-bottom:0}.rc-nfd{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.rc-md{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--sunk);border-radius:var(--rb)}.rc-md button{font:inherit;font-size:13.5px;min-height:44px;padding:4px 8px;border:0;border-radius:var(--rb);background:none;color:var(--muted);cursor:pointer}.rc-md button.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line)}
+#rcQtP{position:fixed;inset:0;z-index:2147483001;background:rgba(11,18,32,.6);display:flex;align-items:center;justify-content:center;padding:12px;color:var(--ink)}#rcQtP form{background:var(--surface);border-radius:12px;padding:16px;display:grid;gap:12px;width:100%;max-width:400px;max-height:100%;overflow:auto}#rcQtN{color:var(--ink);font-size:28px;font-weight:700;text-align:center;min-height:58px;width:100%}.rc-qb{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.rc-qf{display:grid;grid-template-columns:1fr 2fr;gap:8px}.rc-qb .btn,.rc-qf .btn{min-height:46px;justify-content:center;font-size:15px}
 #scOv{position:fixed;inset:0;z-index:2147483000;background:#0B1220;color:#fff;display:flex;flex-direction:column;gap:10px;padding:12px}#scOv .sc-top{display:flex;justify-content:space-between;align-items:center}
 #scOv .sc-vid{position:relative;flex:1;min-height:0;border-radius:12px;overflow:hidden;background:#000}#scOv video{width:100%;height:100%;object-fit:cover}#scOv .sc-mira{position:absolute;left:8%;right:8%;top:38%;height:24%;border:3px solid rgba(255,255,255,.85);border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.35)}
 #scOv .sc-rod{display:flex;justify-content:space-between;align-items:center;gap:10px}.svg.rot,svg.rot{transform:rotate(90deg)}
@@ -1568,6 +1570,7 @@ const ACT={
   rpAtualizar(){rpCarregar(true);tfCarregar(true);if(RP.aba==='estoque')esCarregar(true);render()},nfVer(el){nfAbrir(el.dataset.v)},ftVer(el){ftVer(el)},ftExcel(){ftExcel()},
   rcNF(el){const id=el.dataset.id;if(id){RC.msg=null;rcVerCarregar(id)}else rcAbrirChave(el.dataset.v);render()},rcAbrirId(el){RC.msg=null;rcVerCarregar(el.dataset.v);render()},
   rcDaLista(el){RC.loja=el.dataset.v;RC.L=null;RC.cur=null;go('receb')},rcVoltar(){RC.cur=null;RC.msg=null;rcListaCarregar(true);render()},rcAba(el){RC.aba=el.dataset.v;render()},rcAtualizar(){rcListaCarregar(true);render()},
+  rcModo(el){RC.modo=el.dataset.v;try{localStorage.setItem('uphub_rc_modo',RC.modo)}catch(e){}render();rcFoco()},rcQtX(){rcQtFecha()},rcQtMais(el){const n=document.getElementById('rcQtN');if(n)n.value=Math.min(9999,Math.max(1,(parseInt(n.value,10)||0)+ +el.dataset.v))},
   scItem(){scAbrir('item')},rcEnviar(){const i=document.getElementById('rcArq');if(i)i.click()},rcAnexar(){const i=document.getElementById('rcArqA');if(i)i.click()},rcAnexo(){rcAnexoVer()},scChave(){scAbrir('chave')},scFechar(){scFechar()},rcAjus(el){rcModalAjuste(el.dataset.v)},rcFim(){if(RC.pend){toast('Aguarde as leituras serem registradas.');return}rcModalFim()},
   rcDesf(){const D=RC.cur;if(!D)return;PAINEL.sb.rpc('painel_receb_desfazer',{r:D.id}).then(({data,error})=>{if(error)throw error;RC.msg={t:'al',m:'Desfeito: '+(data.nome||'')+' ('+lnInt(data.qtd)+')'};rcVerCarregar(D.id,()=>{scMostra();const p=document.getElementById('scPc');if(p)p.textContent=lnInt(RC.cur.pecas||0)})}).catch(e=>toast(errMsg(e)))},
   rcAjOk(el){const D=RC.cur,k=el.dataset.v,q=+((document.getElementById('rcAjQ')||{}).value);if(!(q>=0)){toast('Quantidade inválida.');return}
@@ -2436,6 +2439,24 @@ function rcAbrirChave(chave){chave=String(chave||'').replace(/\D/g,'');if(chave.
   PAINEL.fn('totvs-receb',{chave,loja:RC.loja}).then(d=>{if(!d||!d.id)throw new Error((d&&d.erro)||'Não foi possível abrir a NF.');RC.msg=null;rcVerCarregar(d.id);rcListaCarregar(true)})
     .catch(e=>toast(errMsg(e))).finally(()=>{RC.abrindo=false;render()})}
 /* leitura de código */
+/* ao ler: uma peça por leitura, ou uma leitura e a quantidade digitada (a escolha fica guardada no aparelho) */
+RC.modo=(()=>{try{return localStorage.getItem('uphub_rc_modo')==='uma'?'uma':'qtd'}catch(e){return'qtd'}})();
+const rcAch=cod=>{const t=v=>String(v||'').replace(/^0+/,''),c=t(cod);return((RC.cur&&RC.cur.itens)||[]).find(i=>c&&[i.e,i.c,i.p].some(v=>t(v)===c))};
+function rcLeu(cod){cod=String(cod||'').trim();if(!cod||!RC.cur)return;if(RC.modo==='qtd'&&!/^\d{44}$/.test(cod))rcPedirQt(cod);else rcBipar(cod,1)}
+function rcPedirQt(cod){if(RC.qt||!RC.cur)return;const D=RC.cur,it=rcAch(cod),rec=D.status==='recontagem';
+  if(it&&rec&&!(D.recontar||[]).includes(it.k)){RC.msg={t:'er',m:'Este item não está na recontagem. Reconte só os itens indicados.'};scSom('er');rcRefaz();scMostra();return}
+  RC.qt=cod;scSom('ok');const ja=it?+(rec?it.rc:it.cont)||0:0,p=document.createElement('div');p.id='rcQtP';
+  p.innerHTML=`<form onsubmit="return rcQtOk(event)" autocomplete="off" role="dialog" aria-modal="true" aria-label="Quantidade de peças"><div class="ft-l">${it?ftMini(rcCod(it),it.n,'g'):''}<div><b>${esc(it?it.n:'Código '+cod)}</b><div class="muted sm">${it?'Código lido: '+esc(cod):'Não está entre os itens desta NF.'}</div></div></div>
+    <label class="f"><span>Quantas peças?</span><input id="rcQtN" class="inp" type="text" inputmode="numeric" pattern="[0-9]*" value="1" enterkeyhint="done"></label>
+    <div class="rc-qb">${[[-1,'−1'],[1,'+1'],[5,'+5'],[10,'+10']].map(([v,t])=>`<button type="button" class="btn" data-act="rcQtMais" data-v="${v}">${t}</button>`).join('')}</div>
+    <div class="muted sm" id="rcQtA" role="status">${ja?`Já contado: ${lnInt(ja)}. Esta quantidade será somada.`:'Conte as peças iguais e informe o total.'}</div>
+    <div class="rc-qf"><button type="button" class="btn" data-act="rcQtX">Cancelar</button><button type="submit" class="btn pri">Lançar</button></div></form>`;
+  (document.getElementById('scOv')||document.body).appendChild(p);const n=document.getElementById('rcQtN');n.focus();n.select()}
+function rcQtFecha(){RC.qt=null;SC.ultVisto=Date.now();const p=document.getElementById('rcQtP');if(p)p.remove();const c=document.getElementById('rcCod');if(c&&!SC.on&&matchMedia('(pointer:fine)').matches)c.focus()}
+window.rcQtOk=ev=>{ev.preventDefault();const n=document.getElementById('rcQtN'),v=n.value.trim(),a=document.getElementById('rcQtA'),q=+v;
+  if(!/^\d{1,4}$/.test(v)||q<1){a.textContent=/^\d{7,}$/.test(v)?'Isso é um código de barras. Informe a quantidade do produto anterior e depois leia o próximo.':'Informe uma quantidade de 1 a 9.999.';a.className='sm eg-n';n.value='';n.focus();scSom('er');return false}
+  const cod=RC.qt;rcQtFecha();rcBipar(cod,q);return false};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&RC.qt)rcQtFecha()});
 function rcBipar(cod,qt){cod=String(cod||'').trim();if(!cod||!RC.cur)return;
   if(/^\d{44}$/.test(cod)){RC.msg={t:'er',m:'Isso é a chave de uma NF, não o código de um produto.'};rcRefaz();return}
   qt=Math.round(+qt||1);if(qt<1||qt>9999){toast('Quantidade inválida.');return}
@@ -2446,9 +2467,9 @@ function rcBipar(cod,qt){cod=String(cod||'').trim();if(!cod||!RC.cur)return;
     RC.cur.pecas=(+RC.cur.pecas||0)+qt;(RC.cur.leituras=RC.cur.leituras||[]).unshift({cod,n:data.nome,q:qt,tipo:'bip',em:new Date().toISOString(),fase:RC.cur.status==='recontagem'?'recontagem':'contagem'});
     RC.msg=data.fora?{t:'al',m:`Fora da nota: ${data.nome} · contado ${lnInt(data.total)}`}:{t:'ok',m:`${data.nome} · +${qt} · contado ${lnInt(data.total)}`};RC.msg.c=rcCod(it||{k:data.item});RC.msg.n=data.nome;scSom(data.fora?'al':'ok')})
   .catch(e=>{RC.msg={t:'er',m:errMsg(e)};scSom('er')}).finally(()=>{RC.pend--;rcRefaz();scMostra()})}
-window.rcForm=ev=>{ev.preventDefault();const c=document.getElementById('rcCod'),q=document.getElementById('rcQt');rcBipar(c.value,q&&q.value);c.value='';RC.buf='';if(q)q.value='1';c.focus();return false};
+window.rcForm=ev=>{ev.preventDefault();const c=document.getElementById('rcCod'),q=document.getElementById('rcQt');const v=c.value;c.value='';RC.buf='';if(RC.modo==='qtd'){rcLeu(v);if(!RC.qt)c.focus()}else{rcBipar(v,q&&q.value);if(q)q.value='1';c.focus()}return false};
 window.rcBufSet=v=>{RC.buf=v};window.rcChaveForm=ev=>{ev.preventDefault();rcAbrirChave((document.getElementById('rcChave')||{}).value);return false};
-function rcRefaz(){const a=document.getElementById('rcCorpo'),m=document.getElementById('rcMsg');if(a&&RC.cur)a.innerHTML=rcItensHtml(RC.cur);if(m)m.outerHTML=rcMsgHtml();const p=document.getElementById('rcPecas');if(p&&RC.cur)p.textContent=lnInt(RC.cur.pecas||0)}
+function rcRefaz(){const a=document.getElementById('rcCorpo'),m=document.getElementById('rcMsg');if(a&&RC.cur)a.innerHTML=rcItensHtml(RC.cur);if(m)m.outerHTML=rcMsgHtml();const p=document.getElementById('rcPecas');if(p&&RC.cur)p.textContent=lnInt(RC.cur.pecas||0);const s=document.getElementById('scPc');if(s&&RC.cur)s.textContent=lnInt(RC.cur.pecas||0)}
 const rcMsgIn=()=>RC.msg.n?`<div class="ft-l">${ftMini(RC.msg.c,RC.msg.n,'g')}<div>${esc(RC.msg.m)}<div class="rc-conf">Confira se a peça é a da foto.</div></div></div>`.replace(ftArq(RC.msg.c)?'':'<div class="rc-conf">Confira se a peça é a da foto.</div>',''):esc(RC.msg.m);
 const rcMsgHtml=()=>`<div id="rcMsg" class="rc-msg ${RC.msg?RC.msg.t:''}">${RC.msg?rcMsgIn():(RC.pend?'Registrando…':'Bipe um produto para começar.')}</div>`;
 /* câmera: BarcodeDetector (Android/Chrome) ou ZXing (iPhone e demais) */
@@ -2462,9 +2483,9 @@ async function scAbrir(modo){if(SC.on)return;SC.on=true;SC.modo=modo;SC.ult='';
     <div class="sc-vid"><video id="scVid" playsinline muted autoplay></video><div class="sc-mira"></div></div><div id="scUlt" class="rc-msg"></div>
     ${modo==='item'?`<div class="sc-rod"><span>Peças nesta NF: <b id="scPc">${lnInt(RC.cur&&RC.cur.pecas||0)}</b></span><button class="btn sm" data-act="rcDesf">Desfazer último</button></div>`:''}`;
   document.body.appendChild(ov);scMostra();const v=document.getElementById('scVid');
-  const lido=txt=>{txt=String(txt||'').trim();if(!txt)return;const t=Date.now();if(txt===SC.ult&&t-SC.ultVisto<1300){SC.ultVisto=t;return}SC.ult=txt;SC.ultVisto=t;
+  const lido=txt=>{txt=String(txt||'').trim();if(!txt)return;const t=Date.now();if(RC.qt){if(txt===SC.ult)SC.ultVisto=t;return}if(txt===SC.ult&&t-SC.ultVisto<1300){SC.ultVisto=t;return}SC.ult=txt;SC.ultVisto=t;
     if(SC.modo==='chave'){const d=txt.replace(/\D/g,'');if(d.length===44){scSom('ok');scFechar();rcAbrirChave(d)}return}
-    rcBipar(txt,1);const p=document.getElementById('scPc');if(p&&RC.cur)setTimeout(()=>{p.textContent=lnInt(RC.cur.pecas||0)},400)};
+    rcLeu(txt)};
   try{
     if('BarcodeDetector' in window){let fm=['ean_13','ean_8','code_128','itf','upc_a','upc_e','code_39'];try{const s=await BarcodeDetector.getSupportedFormats();fm=fm.filter(f=>s.includes(f))}catch(e){}
       const det=new BarcodeDetector({formats:fm});SC.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
@@ -2472,7 +2493,7 @@ async function scAbrir(modo){if(SC.on)return;SC.on=true;SC.modo=modo;SC.ult='';
       const passo=async()=>{if(!SC.on)return;try{const r=await det.detect(v);if(r&&r.length)lido(r[0].rawValue);else if(Date.now()-SC.ultVisto>700)SC.ult=SC.ult&&Date.now()-SC.ultVisto>1300?'':SC.ult}catch(e){}SC.timer=setTimeout(passo,120)};passo();
     }else{await scCarregarZX();const r=new ZXingBrowser.BrowserMultiFormatReader();SC.ctrl=await r.decodeFromConstraints({video:{facingMode:{ideal:'environment'}}},v,(res)=>{if(res)lido(res.getText())})}
   }catch(e){scFechar();toast(/Permission|NotAllowed/i.test(String(e&&e.name||e))?'Permita o uso da câmera no navegador para ler os códigos.':errMsg(e))}}
-function scFechar(){SC.on=false;clearTimeout(SC.timer);try{SC.ctrl&&SC.ctrl.stop()}catch(e){}SC.ctrl=null;try{SC.stream&&SC.stream.getTracks().forEach(t=>t.stop())}catch(e){}SC.stream=null;const o=document.getElementById('scOv');if(o)o.remove();if(ui.route==='receb')render();rcFoco()}
+function scFechar(){SC.on=false;RC.qt=null;clearTimeout(SC.timer);try{SC.ctrl&&SC.ctrl.stop()}catch(e){}SC.ctrl=null;try{SC.stream&&SC.stream.getTracks().forEach(t=>t.stop())}catch(e){}SC.stream=null;const o=document.getElementById('scOv');if(o)o.remove();if(ui.route==='receb')render();rcFoco()}
 /* PDF ou XML da NF: o XML traz os itens direto; do PDF (DANFE) lemos a chave de acesso e buscamos a nota no TOTVS; o arquivo fica anexado à conferência */
 function rcLerArq(f){return new Promise((ok,er)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>er(new Error('Não foi possível ler o arquivo.'));r.readAsArrayBuffer(f)})}
 const rcB64=buf=>{const b=new Uint8Array(buf);let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));return btoa(s)};
@@ -2514,10 +2535,10 @@ function rcConfHtml(D){const st=rcStatus(D),rec=D.status==='recontagem';
   const cab=`<div class="card rc-cab"><div><small>NF ${esc(D.num||'')} · série ${esc(D.serie||'')}</small><b>${esc(D.origemNome||D.origem||'')}</b><span>${esc(D.lojaNome||'')} · emitida em ${esc(fmtD(D.em))}${D.nat?' · '+esc(D.nat):''}</span></div>
     <div class="rc-cabd">${lnSit(st)}<span class="muted sm">Peças contadas: <b id="rcPecas">${lnInt(D.pecas||0)}</b></span>${rcAnexoBt(D)}</div></div>`;
   const avisoCega=D.cega?'<div class="muted sm">Conferência cega: as quantidades da NF só aparecem depois de finalizar.</div>':'<div class="muted sm">Você vê as quantidades da NF porque tem acesso de Diretoria. Na loja, a conferência é cega.</div>';
-  const recB=rec?`<div class="card tf-al"><div><b>Recontagem de ${(D.recontar||[]).length} ${(D.recontar||[]).length===1?'item':'itens'}</b><div class="sm">A contagem destes itens não bateu com a NF. Conte de novo só eles (bipe ou use "Ajustar") e finalize. A recontagem substitui a primeira contagem.</div></div></div>`:'';
-  const scan=`<div class="card rc-scan"><button class="btn pri rc-big" data-act="scItem">${svg('search')}<span>Ler com a câmera</span></button>
+  const recB=rec?`<div class="card tf-al"><div><b>Recontagem de ${(D.recontar||[]).length} ${(D.recontar||[]).length===1?'item':'itens'}</b><div class="sm">A contagem destes itens não bateu com a NF. Conte de novo só eles (leia o código ou use "Ajustar") e finalize. A recontagem substitui a primeira contagem.</div></div></div>`:'';
+  const scan=`<div class="card rc-scan"><div class="rc-md" role="group" aria-label="Ao ler o código">${[['qtd','Ler e informar a quantidade'],['uma','Uma peça por leitura']].map(([k,t])=>`<button type="button" class="${RC.modo===k?'on':''}" aria-pressed="${RC.modo===k}" data-act="rcModo" data-v="${k}">${t}</button>`).join('')}</div><button class="btn pri rc-big" data-act="scItem">${svg('search')}<span>Ler com a câmera</span></button>
     <form class="rc-form" onsubmit="return rcForm(event)" autocomplete="off"><input id="rcCod" class="inp" inputmode="numeric" enterkeyhint="send" placeholder="Código de barras" aria-label="Código de barras" value="${esc(RC.buf||'')}" oninput="rcBufSet(this.value)">
-      <input id="rcQt" class="inp" type="number" min="1" max="9999" value="1" aria-label="Quantidade" title="Quantidade (para caixa fechada)"><button class="btn" type="submit">Lançar</button></form>
+      ${RC.modo==='uma'?'<input id="rcQt" class="inp" type="number" min="1" max="9999" value="1" aria-label="Quantidade" title="Quantidade (para caixa fechada)">':''}<button class="btn" type="submit">Lançar</button></form>
     ${rcMsgHtml()}<div class="row" style="gap:8px;justify-content:space-between;flex-wrap:wrap"><button class="btn sm" data-act="rcDesf">Desfazer último</button><button class="btn pri sm" data-act="rcFim">${rec?'Finalizar recontagem':'Finalizar conferência'}</button></div>${avisoCega}</div>`;
   const lt=(D.leituras||[]).filter(l=>!l.des).slice(0,8);
   return cab+recB+scan+`<div class="card"><h3>${rec?'Itens para recontar':'Itens da NF'}</h3><div id="rcCorpo">${rcItensHtml(D)}</div></div>`
