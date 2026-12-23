@@ -56,6 +56,11 @@
       "source": "/remuneracao",
       "destination": "/remuneracao/",
       "permanent": false
+    },
+    {
+      "source": "/cafe",
+      "destination": "/cafe/",
+      "permanent": false
     }
   ]
 }
