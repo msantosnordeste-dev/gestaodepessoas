@@ -35,7 +35,7 @@ function Impressora {
 }
 function Estado {
   $n = Impressora
-  $r = @{ ok = [bool]$n; impressora = $n; versao = 3; papeis = @(); lista = @(Lista) }
+  $r = @{ ok = [bool]$n; impressora = $n; versao = 4; papeis = @(); lista = @(Lista) }
   if ($n) {
     $s = New-Object System.Drawing.Printing.PrinterSettings
     $s.PrinterName = $n
@@ -45,51 +45,43 @@ function Estado {
   }
   return $r
 }
-function Imprimir([byte[]]$b, [int]$dpi) {
-  if ($dpi -lt 100 -or $dpi -gt 700) { $dpi = 203 }
-  $script:dpi = $dpi
+# envia os bytes prontos (imagem e corte, montados pela tela do bar) para a fila da impressora, sem passar pelo driver
+Add-Type -TypeDefinition @'
+using System;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+public static class CafeFila {
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+  public class Doc { public string Nome; public string Saida; public string Tipo; }
+  [DllImport("winspool.drv", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "OpenPrinterW")] static extern bool OpenPrinter(string nome, out IntPtr h, IntPtr d);
+  [DllImport("winspool.drv", SetLastError = true)] static extern bool ClosePrinter(IntPtr h);
+  [DllImport("winspool.drv", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "StartDocPrinterW")] static extern int StartDocPrinter(IntPtr h, int nivel, [In] Doc d);
+  [DllImport("winspool.drv", SetLastError = true)] static extern bool EndDocPrinter(IntPtr h);
+  [DllImport("winspool.drv", SetLastError = true)] static extern bool StartPagePrinter(IntPtr h);
+  [DllImport("winspool.drv", SetLastError = true)] static extern bool EndPagePrinter(IntPtr h);
+  [DllImport("winspool.drv", SetLastError = true)] static extern bool WritePrinter(IntPtr h, byte[] b, int n, out int feito);
+  public static int Envia(string impressora, byte[] b) {
+    IntPtr h; int t = 0;
+    if (!OpenPrinter(impressora, out h, IntPtr.Zero)) throw new Win32Exception(Marshal.GetLastWin32Error());
+    try {
+      Doc d = new Doc(); d.Nome = "Pedido do cafe"; d.Tipo = "RAW";
+      if (StartDocPrinter(h, 1, d) == 0) throw new Win32Exception(Marshal.GetLastWin32Error());
+      try {
+        if (!StartPagePrinter(h)) throw new Win32Exception(Marshal.GetLastWin32Error());
+        if (!WritePrinter(h, b, b.Length, out t)) throw new Win32Exception(Marshal.GetLastWin32Error());
+        EndPagePrinter(h);
+      } finally { EndDocPrinter(h); }
+    } finally { ClosePrinter(h); }
+    return t;
+  }
+}
+'@
+function Imprimir([byte[]]$b) {
   $n = Impressora
   if (-not $n) { throw 'Impressora nao encontrada' }
-  $script:img = [System.Drawing.Image]::FromStream((New-Object System.IO.MemoryStream(, $b)))
-  try {
-    $d = New-Object System.Drawing.Printing.PrintDocument
-    $d.PrinterSettings.PrinterName = $n
-    $d.DocumentName = 'Pedido do cafe'
-    $d.PrintController = New-Object System.Drawing.Printing.StandardPrintController
-    # a folha tem a altura exata do pedido
-    $alt = [int][Math]::Ceiling($script:img.Height / [double]$dpi * 100) + 4
-    $d.DefaultPageSettings.PaperSize = New-Object System.Drawing.Printing.PaperSize('Pedido', 315, $alt)
-    $d.DefaultPageSettings.Margins = New-Object System.Drawing.Printing.Margins(0, 0, 0, 0)
-    $d.OriginAtMargins = $false
-    $script:feito = 0
-    $script:folha = ''
-    $d.add_PrintPage({
-        param($s, $e)
-        $g = $e.Graphics
-        $g.PageUnit = [System.Drawing.GraphicsUnit]::Pixel
-        $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
-        $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::Half
-        # a imagem ja vem na resolucao da impressora: um ponto = um ponto; se for outra, ajusta
-        $k = 1.0
-        if ([Math]::Abs($g.DpiX - $script:dpi) -gt 3) { $k = $g.DpiX / $script:dpi }
-        $util = $e.PageSettings.PrintableArea
-        $larg = $util.Width / 100 * $g.DpiX
-        $cabe = [int][Math]::Floor($util.Height / 100 * $g.DpiY / $k)
-        $resto = $script:img.Height - $script:feito
-        $h = [Math]::Min($resto, $cabe)
-        if ($h -le 0) { $h = $resto }
-        $x = [int][Math]::Max(0, ($larg - $script:img.Width * $k) / 2)
-        $dst = New-Object System.Drawing.Rectangle($x, 0, [int]($script:img.Width * $k), [int]($h * $k))
-        $src = New-Object System.Drawing.Rectangle(0, $script:feito, $script:img.Width, $h)
-        $g.DrawImage($script:img, $dst, $src, [System.Drawing.GraphicsUnit]::Pixel)
-        $script:feito += $h
-        $script:folha = ('papel {0}x{1} util {2}x{3} dpi {4}' -f $e.PageSettings.PaperSize.Width, $e.PageSettings.PaperSize.Height, $util.Width, $util.Height, $g.DpiX)
-        $e.HasMorePages = ($script:feito -lt $script:img.Height)
-      })
-    $d.Print()
-    return @{ ok = $true; folha = $script:folha }
-  }
-  finally { $script:img.Dispose() }
+  $t = [CafeFila]::Envia($n, $b)
+  if ($t -ne $b.Length) { throw ('A impressora recebeu {0} de {1} bytes' -f $t, $b.Length) }
+  return @{ ok = $true; folha = 'direto na fila' }
 }
 function Responde($c, [int]$st, $o) {
   $b = [Text.Encoding]::UTF8.GetBytes(($o | ConvertTo-Json -Compress -Depth 4))
@@ -109,11 +101,11 @@ function Atende($c) {
     $c.Response.Headers.Add('Access-Control-Allow-Private-Network', 'true')
     if ($q.HttpMethod -eq 'OPTIONS') { Responde $c 200 @{ ok = $true }; return }
     if ($q.HttpMethod -eq 'GET' -and $q.Url.AbsolutePath -eq '/estado') { Responde $c 200 (Estado); return }
-    if ($q.HttpMethod -eq 'POST' -and $q.Url.AbsolutePath -eq '/imprimir') {
+    if ($q.HttpMethod -eq 'POST' -and $q.Url.AbsolutePath -eq '/cru') {
       if ($q.ContentLength64 -le 0 -or $q.ContentLength64 -gt 4MB) { Responde $c 413 @{ ok = $false }; return }
       $m = New-Object System.IO.MemoryStream
       $q.InputStream.CopyTo($m)
-      Responde $c 200 (Imprimir $m.ToArray() ([int]('0' + [string]$q.QueryString['dpi'])))
+      Responde $c 200 (Imprimir $m.ToArray())
       return
     }
     if ($q.HttpMethod -eq 'POST' -and $q.Url.AbsolutePath -eq '/impressora') {
