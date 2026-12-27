@@ -3569,7 +3569,7 @@ window.addEventListener('resize',()=>{if(document.getElementById('cafeBox'))pvcL
 function pvcTela(t){PVC.tl=t;PVC.ach=null;const a=PVT[t][1];if(a){const b=pvcQuadro();try{b.contentWindow.cafeIr&&b.contentWindow.cafeIr(a)}catch(e){}}render()}
 /* recados do quadro: mudou de tela lá dentro, ou pediu para conferir uma conta */
 /* situação da impressora de cupom, sempre visível no topo: no acesso do suporte em todas as telas; no painel, só na pré-venda */
-const PVI={on:'Impressora ligada',sem:'Sem impressão direta',outro:'Imprime em outro computador',off:'Impressora desligada'};
+const PVI={on:'Impressora ligada',sem:'Sem impressão direta',outro:'Imprime em outro computador',off:'Impressora dos pedidos desligada'};
 function pvcImp(){let b=document.getElementById('btnImp');const v=PVC.imp&&(meuSo()||ui.route==='pvcafe');if(!v){if(b)b.remove();return}if(!b){b=document.createElement('button');b.id='btnImp';b.className='btn sm';b.dataset.act='pvcImpAj';b.title='Impressora dos pedidos do café';const t=document.querySelector('.topbar');t.insertBefore(b,t.querySelector('[data-act=sair]'))}b.dataset.s=PVC.imp;b.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-8h16v8h-3M7 14h10v7H7z"/></svg><i></i><span>'+PVI[PVC.imp]+'</span>'}
 ACT.pvMaisE=()=>{PV.mais=!PV.mais;render()};
 ACT.pvcImpAj=async()=>{if(PVC.sujo)await pvcSalva();if(ui.route!=='pvcafe')go('pvcafe');if(!PVT[PVC.tl][1])pvcTela('pedidos');const b=pvcQuadro();try{b.contentWindow.cafeAjustes()}catch(e){}};
