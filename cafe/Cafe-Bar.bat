@@ -34,9 +34,15 @@ function Impressora {
   }
   return $null
 }
+# impressora de etiquetas (Argox): so para as etiquetas de preco pedidas pelo app
+function Etiquetadora {
+  $a = @(Lista | Where-Object { $_ -match 'argox|OS-?214|PPL[ABZ]|zebra|etiqueta|label' })
+  if ($a.Count) { return [string]$a[0] }
+  return $null
+}
 function Estado {
   $n = Impressora
-  $r = @{ ok = [bool]$n; impressora = $n; versao = 5; papeis = @(); lista = @(Lista) }
+  $r = @{ ok = [bool]$n; impressora = $n; versao = 6; etiqueta = (Etiquetadora); papeis = @(); lista = @(Lista) }
   if ($n) {
     $s = New-Object System.Drawing.Printing.PrinterSettings
     $s.PrinterName = $n
@@ -84,6 +90,53 @@ function Imprimir([byte[]]$b) {
   if ($t -ne $b.Length) { throw ('A impressora recebeu {0} de {1} bytes' -f $t, $b.Length) }
   return @{ ok = $true; folha = 'direto na fila' }
 }
+# cada pagina chega como imagem pronta, na medida da etiqueta (8 pontos por mm); aqui so e colocada na folha, pelo driver
+function Etiquetas([string]$txt) {
+  $n = Etiquetadora
+  if (-not $n) { throw 'Impressora de etiquetas nao encontrada' }
+  $o = $txt | ConvertFrom-Json
+  $script:pags = @($o.paginas)
+  if ($script:pags.Count -lt 1 -or $script:pags.Count -gt 60) { throw 'Quantidade de paginas invalida' }
+  $script:k = 0
+  $script:med = ''
+  $d = New-Object System.Drawing.Printing.PrintDocument
+  try {
+    $d.PrinterSettings.PrinterName = $n
+    $d.DocumentName = 'Etiquetas de preco'
+    $d.PrintController = New-Object System.Drawing.Printing.StandardPrintController
+    $d.OriginAtMargins = $false
+    $d.add_QueryPageSettings({
+      param($quem, $e)
+      $p = $script:pags[$script:k]
+      $e.PageSettings.Landscape = $false
+      $e.PageSettings.Margins = New-Object System.Drawing.Printing.Margins(0, 0, 0, 0)
+      $e.PageSettings.PaperSize = New-Object System.Drawing.Printing.PaperSize('Etiqueta', [int][Math]::Round($p.w / 0.254), [int][Math]::Round($p.h / 0.254))
+    })
+    $d.add_PrintPage({
+      param($quem, $e)
+      $p = $script:pags[$script:k]
+      $m = New-Object System.IO.MemoryStream(, [Convert]::FromBase64String($p.png))
+      $im = [System.Drawing.Image]::FromStream($m)
+      $g = $e.Graphics
+      $g.PageUnit = [System.Drawing.GraphicsUnit]::Pixel
+      $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
+      $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::Half
+      $lx = [int][Math]::Round($im.Width * $g.DpiX / 203.2)
+      $ay = [int][Math]::Round($im.Height * $g.DpiY / 203.2)
+      if ([Math]::Abs($lx - $im.Width) -le 3) { $lx = $im.Width; $ay = $im.Height }
+      $x = -[int][Math]::Round($e.PageSettings.HardMarginX * $g.DpiX / 100)
+      $y = [int][Math]::Round(($e.PageBounds.Height - $e.PageSettings.HardMarginY) * $g.DpiY / 100) - $ay
+      $g.DrawImage($im, (New-Object System.Drawing.Rectangle($x, $y, $lx, $ay)))
+      $script:med = ('{0} | folha {1}x{2} | margem {3},{4} | {5} dpi' -f $n, $e.PageBounds.Width, $e.PageBounds.Height, $e.PageSettings.HardMarginX, $e.PageSettings.HardMarginY, $g.DpiX)
+      $im.Dispose(); $m.Dispose()
+      $script:k++
+      $e.HasMorePages = ($script:k -lt $script:pags.Count)
+    })
+    $d.Print()
+  } finally { $d.Dispose() }
+  if ($script:k -ne $script:pags.Count) { throw 'A impressora de etiquetas nao recebeu todas as paginas' }
+  return @{ ok = $true; folha = $script:med }
+}
 function Responde($c, [int]$st, $o) {
   $b = [Text.Encoding]::UTF8.GetBytes(($o | ConvertTo-Json -Compress -Depth 4))
   $c.Response.StatusCode = $st
@@ -107,6 +160,11 @@ function Atende($c) {
       $m = New-Object System.IO.MemoryStream
       $q.InputStream.CopyTo($m)
       Responde $c 200 (Imprimir $m.ToArray())
+      return
+    }
+    if ($q.HttpMethod -eq 'POST' -and $q.Url.AbsolutePath -eq '/etiquetas') {
+      if ($q.ContentLength64 -le 0 -or $q.ContentLength64 -gt 4MB) { Responde $c 413 @{ ok = $false }; return }
+      Responde $c 200 (Etiquetas (New-Object System.IO.StreamReader($q.InputStream, [Text.Encoding]::UTF8)).ReadToEnd())
       return
     }
     if ($q.HttpMethod -eq 'POST' -and $q.Url.AbsolutePath -eq '/impressora') {
