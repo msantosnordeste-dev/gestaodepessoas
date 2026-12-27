@@ -1,4 +1,7 @@
 /* Sempre a versão mais nova da internet; sem internet, abre a última salva. */
-const C='cafe-v20';self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./app.js?v=20','./app.css?v=20','./logo.svg','../config.js'])).catch(()=>{}));self.skipWaiting()});
+const C='cafe-v21';self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./app.js?v=21','./app.css?v=21','./logo.svg','../config.js'])).catch(()=>{}));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('cafe-')&&x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;e.respondWith(fetch(e.request).then(r=>{const c=r.clone();caches.open(C).then(k=>k.put(e.request,c));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('./'))))});
+/* pedido pronto: toca e mostra o aviso mesmo com o celular bloqueado; tocar no aviso abre os pedidos */
+self.addEventListener('push',e=>{let d={};try{d=e.data.json()}catch(x){}e.waitUntil(self.registration.showNotification(d.t||'Pedido pronto para retirada',{body:d.b||'',icon:'icon-192.png',badge:'icon-192.png',tag:'pedido-'+(d.id||''),renotify:true,requireInteraction:true,silent:false,vibrate:[250,120,250,120,400],data:{id:d.id||''}}))});
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{const c=l.find(x=>x.url.includes('/cafe/')&&!x.url.includes('emb=1'));if(c){c.postMessage({pedido:e.notification.data.id});return c.focus()}return self.clients.openWindow('./#pedidos')}))});
