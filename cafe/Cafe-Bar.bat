@@ -36,7 +36,7 @@ function Impressora {
 }
 # impressora de etiquetas (Argox): so para as etiquetas de preco pedidas pelo app
 function Etiquetadora {
-  $a = @(Lista | Where-Object { $_ -match 'argox|OS-?214|PPL[ABZ]|zebra|etiqueta|label' })
+  $a = @(Lista | Where-Object { $_ -match 'argox|OS-?214' })
   if ($a.Count) { return [string]$a[0] }
   return $null
 }
@@ -93,7 +93,7 @@ function Imprimir([byte[]]$b) {
 # cada pagina chega como imagem pronta, na medida da etiqueta (8 pontos por mm); aqui so e colocada na folha, pelo driver
 function Etiquetas([string]$txt) {
   $n = Etiquetadora
-  if (-not $n) { throw 'Impressora de etiquetas nao encontrada' }
+  if (-not $n) { throw 'Argox nao encontrada neste computador' }
   $o = $txt | ConvertFrom-Json
   $script:pags = @($o.paginas)
   if ($script:pags.Count -lt 1 -or $script:pags.Count -gt 60) { throw 'Quantidade de paginas invalida' }
@@ -163,7 +163,7 @@ function Atende($c) {
       return
     }
     if ($q.HttpMethod -eq 'POST' -and $q.Url.AbsolutePath -eq '/etiquetas') {
-      if ($q.ContentLength64 -le 0 -or $q.ContentLength64 -gt 4MB) { Responde $c 413 @{ ok = $false }; return }
+      if ($q.ContentLength64 -le 0 -or $q.ContentLength64 -gt 16MB) { Responde $c 413 @{ ok = $false }; return }
       Responde $c 200 (Etiquetas (New-Object System.IO.StreamReader($q.InputStream, [Text.Encoding]::UTF8)).ReadToEnd())
       return
     }
