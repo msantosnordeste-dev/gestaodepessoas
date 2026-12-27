@@ -40,9 +40,47 @@ function Etiquetadora {
   if ($a.Count) { return [string]$a[0] }
   return $null
 }
+# o que o Windows diz da impressora: desligada, pausada, sem papel, e quantos documentos estao parados na fila
+try { Add-Type -AssemblyName System.Printing } catch { }
+function Situacao([string]$n) {
+  $r = @{ docs = 0; aviso = ''; porta = '' }
+  if (-not $n) { return $r }
+  $a = @()
+  try {
+    $w = Get-CimInstance Win32_Printer | Where-Object { $_.Name -eq $n } | Select-Object -First 1
+    $r.porta = [string]$w.PortName
+    if ($w.WorkOffline) { $a += 'marcada como offline no Windows' }
+  } catch { }
+  try {
+    $s = New-Object System.Printing.LocalPrintServer
+    $f = $s.GetPrintQueue($n)
+    $f.Refresh()
+    $r.docs = [int]$f.NumberOfJobs
+    if ($f.IsPaused) { $a += 'pausada' }
+    if ($f.IsOffline -and -not $a.Count) { $a += 'desligada ou sem cabo' }
+    if ($f.IsOutOfPaper) { $a += 'sem papel' }
+    if ($f.IsDoorOpened) { $a += 'com a tampa aberta' }
+    if ($f.IsPaperJammed) { $a += 'com papel preso' }
+    if ($f.IsInError -and -not $a.Count) { $a += 'com erro' }
+    $s.Dispose()
+  } catch { }
+  $r.aviso = ($a -join ', ')
+  return $r
+}
+# limpa o que ficou parado na fila dos pedidos e religa a impressora
+function Destrava {
+  $n = Impressora
+  if (-not $n) { throw 'Impressora nao encontrada' }
+  $w = Get-CimInstance Win32_Printer | Where-Object { $_.Name -eq $n } | Select-Object -First 1
+  try { [void](Invoke-CimMethod -InputObject $w -MethodName CancelAllJobs) } catch { }
+  try { [void](Invoke-CimMethod -InputObject $w -MethodName Resume) } catch { }
+  if ($w.WorkOffline) { try { Set-CimInstance -InputObject $w -Property @{ WorkOffline = $false } } catch { } }
+  Start-Sleep -Milliseconds 800
+  return (Estado)
+}
 function Estado {
   $n = Impressora
-  $r = @{ ok = [bool]$n; impressora = $n; versao = 6; etiqueta = (Etiquetadora); papeis = @(); lista = @(Lista) }
+  $r = @{ ok = [bool]$n; impressora = $n; versao = 7; etiqueta = (Etiquetadora); fila = (Situacao $n); papeis = @(); lista = @(Lista) }
   if ($n) {
     $s = New-Object System.Drawing.Printing.PrinterSettings
     $s.PrinterName = $n
@@ -88,7 +126,15 @@ function Imprimir([byte[]]$b) {
   if (-not $n) { throw 'Impressora nao encontrada' }
   $t = [CafeFila]::Envia($n, $b)
   if ($t -ne $b.Length) { throw ('A impressora recebeu {0} de {1} bytes' -f $t, $b.Length) }
-  return @{ ok = $true; folha = 'direto na fila' }
+  # o Windows aceita o pedido mesmo com a impressora desligada; so esta impresso quando sai da fila
+  $f = @{ docs = 0 }
+  for ($i = 0; $i -lt 12; $i++) {
+    try { $s = New-Object System.Printing.LocalPrintServer; $k = $s.GetPrintQueue($n); $k.Refresh(); $f.docs = [int]$k.NumberOfJobs; $s.Dispose() } catch { $f.docs = 0 }
+    if ($f.docs -eq 0) { break }
+    Start-Sleep -Milliseconds 350
+  }
+  if ($f.docs -gt 0) { $f = Situacao $n }
+  return @{ ok = $true; folha = 'direto na fila'; fila = $f }
 }
 # cada pagina chega como imagem pronta, na medida da etiqueta (8 pontos por mm); aqui so e colocada na folha, pelo driver
 function Etiquetas([string]$txt) {
@@ -167,6 +213,7 @@ function Atende($c) {
       Responde $c 200 (Etiquetas (New-Object System.IO.StreamReader($q.InputStream, [Text.Encoding]::UTF8)).ReadToEnd())
       return
     }
+    if ($q.HttpMethod -eq 'POST' -and $q.Url.AbsolutePath -eq '/destrava') { Responde $c 200 (Destrava); return }
     if ($q.HttpMethod -eq 'POST' -and $q.Url.AbsolutePath -eq '/impressora') {
       $n = (New-Object System.IO.StreamReader($q.InputStream, [Text.Encoding]::UTF8)).ReadToEnd().Trim()
       if (@(Lista) -notcontains $n) { Responde $c 400 @{ ok = $false }; return }
