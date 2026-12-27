@@ -1,16 +1,17 @@
 @echo off
-rem Pedidos do Cafe: cria o icone Cafe - Bar, que abre a tela do bar e imprime direto na impressora de pedidos.
+rem Pedidos do Cafe: liga a impressao direta na impressora de pedidos, agora e sempre que o Windows iniciar, e cria o icone Cafe - Bar.
 rem Nao instala programas e nao precisa de administrador. O script de impressao esta no fim deste arquivo, em texto.
 setlocal
 set "ARQ=%~f0"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$t=[IO.File]::ReadAllText($env:ARQ); $m='#### IMPRIME'+' ####'; $ps=$t.Substring($t.IndexOf($m)+$m.Length); $dir=Join-Path $env:LOCALAPPDATA 'CafeBar'; New-Item -ItemType Directory -Force $dir | Out-Null; $f=Join-Path $dir 'imprime.ps1'; [IO.File]::WriteAllText($f,$ps); Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*CafeBar*' -and $_.Name -match '^(powershell|chrome|msedge)\.exe$' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; $q=[char]34; $w=New-Object -ComObject WScript.Shell; $s=$w.CreateShortcut([Environment]::GetFolderPath('Desktop')+'\Cafe - Bar.lnk'); $s.TargetPath=Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'; $s.Arguments='-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File '+$q+$f+$q; $s.WindowStyle=7; $s.WorkingDirectory=$dir; $s.IconLocation=(Join-Path $env:SystemRoot 'System32\shell32.dll')+',16'; $s.Save(); $l=@(Get-CimInstance Win32_Printer); $p=$l | Where-Object { $_.Name -match 'elgin|\bi[789]\b' -and $_.Name -notmatch 'L42' } | Sort-Object Default -Descending | Select-Object -First 1; if($p){ Write-Host ('Impressora de pedidos: '+$p.Name) } else { Write-Host 'Nao achei a Elgin. Escolha a impressora nos ajustes da tela do bar.' }; Write-Host 'Pronto: abra o icone Cafe - Bar na area de trabalho.'"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$t=[IO.File]::ReadAllText($env:ARQ); $m='#### IMPRIME'+' ####'; $ps=$t.Substring($t.IndexOf($m)+$m.Length); $dir=Join-Path $env:LOCALAPPDATA 'CafeBar'; New-Item -ItemType Directory -Force $dir | Out-Null; $f=Join-Path $dir 'imprime.ps1'; [IO.File]::WriteAllText($f,$ps); Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*CafeBar*' -and $_.Name -match '^(powershell|chrome|msedge)\.exe$' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; $q=[char]34; $w=New-Object -ComObject WScript.Shell; $s=$w.CreateShortcut([Environment]::GetFolderPath('Desktop')+'\Cafe - Bar.lnk'); $s.TargetPath=Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'; $s.Arguments='-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File '+$q+$f+$q; $s.WindowStyle=7; $s.WorkingDirectory=$dir; $s.IconLocation=(Join-Path $env:SystemRoot 'System32\shell32.dll')+',16'; $s.Save(); $b=$w.CreateShortcut([Environment]::GetFolderPath('Startup')+'\Cafe - Impressao.lnk'); $b.TargetPath=$s.TargetPath; $b.Arguments=$s.Arguments+' -Fundo'; $b.WindowStyle=7; $b.WorkingDirectory=$dir; $b.Save(); Start-Process -FilePath $s.TargetPath -ArgumentList $b.Arguments -WindowStyle Hidden; $l=@(Get-CimInstance Win32_Printer); $p=$l | Where-Object { $_.Name -match 'elgin|\bi[789]\b' -and $_.Name -notmatch 'L42' } | Sort-Object Default -Descending | Select-Object -First 1; if($p){ Write-Host ('Impressora de pedidos: '+$p.Name) } else { Write-Host 'Nao achei a Elgin. Escolha a impressora nos ajustes da tela do bar.' }; Write-Host 'Pronto: a impressao esta ligada e vai ligar sozinha com o Windows. Volte para a tela do cafe.'"
 echo.
 pause
 exit /b
 
 #### IMPRIME ####
 # Cafe - Bar: abre a tela do bar e imprime os pedidos direto na impressora termica, sem a janela e sem o rodape do Chrome.
-# Atende so neste computador (localhost) e so pedidos vindos do site abaixo. Fecha sozinho quando a tela do bar e fechada.
+# Atende so neste computador (localhost) e so pedidos vindos do site abaixo. Liga junto com o Windows e fica rodando em segundo plano, com ou sem a tela aberta.
+param([switch]$Fundo)
 $ErrorActionPreference = 'Stop'
 $site = 'https://www.soubrasileirissima.app.br'
 $porta = 47832
@@ -35,7 +36,7 @@ function Impressora {
 }
 function Estado {
   $n = Impressora
-  $r = @{ ok = [bool]$n; impressora = $n; versao = 4; papeis = @(); lista = @(Lista) }
+  $r = @{ ok = [bool]$n; impressora = $n; versao = 5; papeis = @(); lista = @(Lista) }
   if ($n) {
     $s = New-Object System.Drawing.Printing.PrinterSettings
     $s.PrinterName = $n
@@ -125,18 +126,12 @@ $l = New-Object System.Net.HttpListener
 $l.Prefixes.Add("http://localhost:$porta/")
 $serve = $true
 try { $l.Start() } catch { $serve = $false }
-if (-not $env:CAFE_TESTE) { Start-Process -FilePath $nav -ArgumentList $abre }
+# pelo icone abre a tela; ao ligar o Windows (-Fundo) so deixa a impressao pronta
+if (-not $Fundo -and -not $env:CAFE_TESTE) { Start-Process -FilePath $nav -ArgumentList $abre }
 if (-not $serve) { exit }
-$vista = Get-Date
-$conf = Get-Date
-$t = $l.GetContextAsync()
 while ($true) {
-  if ($t.Wait(1000)) { $c = $t.Result; $t = $l.GetContextAsync(); Atende $c }
-  if (-not $env:CAFE_TESTE -and ((Get-Date) - $conf).TotalSeconds -gt 15) {
-    $conf = Get-Date
-    # a tela do bar continua aberta?
-    if (Get-CimInstance Win32_Process -Filter "Name='chrome.exe' OR Name='msedge.exe'" | Where-Object { $_.CommandLine -like '*CafeBar*' } | Select-Object -First 1) { $vista = $conf }
-    elseif (($conf - $vista).TotalSeconds -gt 60) { break }
+  try { Atende ($l.GetContext()) }
+  catch {
+    if (-not $l.IsListening) { Start-Sleep -Seconds 2; try { $l = New-Object System.Net.HttpListener; $l.Prefixes.Add("http://localhost:$porta/"); $l.Start() } catch { } }
   }
 }
-$l.Stop()
