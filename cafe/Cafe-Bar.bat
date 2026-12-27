@@ -80,7 +80,7 @@ function Destrava {
 }
 function Estado {
   $n = Impressora
-  $r = @{ ok = [bool]$n; impressora = $n; versao = 7; etiqueta = (Etiquetadora); fila = (Situacao $n); papeis = @(); lista = @(Lista) }
+  $r = @{ ok = [bool]$n; impressora = $n; versao = 8; etiqueta = (Etiquetadora); fila = (Situacao $n); papeis = @(); lista = @(Lista) }
   if ($n) {
     $s = New-Object System.Drawing.Printing.PrinterSettings
     $s.PrinterName = $n
@@ -121,11 +121,7 @@ public static class CafeFila {
   }
 }
 '@
-function Imprimir([byte[]]$b) {
-  $n = Impressora
-  if (-not $n) { throw 'Impressora nao encontrada' }
-  $t = [CafeFila]::Envia($n, $b)
-  if ($t -ne $b.Length) { throw ('A impressora recebeu {0} de {1} bytes' -f $t, $b.Length) }
+function Espera([string]$n) {
   # o Windows aceita o pedido mesmo com a impressora desligada; so esta impresso quando sai da fila
   $f = @{ docs = 0 }
   for ($i = 0; $i -lt 12; $i++) {
@@ -134,7 +130,55 @@ function Imprimir([byte[]]$b) {
     Start-Sleep -Milliseconds 350
   }
   if ($f.docs -gt 0) { $f = Situacao $n }
-  return @{ ok = $true; folha = 'direto na fila'; fila = $f }
+  return $f
+}
+# pelo driver do Windows, o mesmo caminho da pagina de teste, para impressora que ignora os comandos diretos
+function PeloDriver([byte[]]$b) {
+  $n = Impressora
+  if (-not $n) { throw 'Impressora nao encontrada' }
+  $script:img = [System.Drawing.Image]::FromStream((New-Object System.IO.MemoryStream(, $b)))
+  $script:feito = 0
+  $script:folha = ''
+  $d = New-Object System.Drawing.Printing.PrintDocument
+  try {
+    $d.PrinterSettings.PrinterName = $n
+    $d.DocumentName = 'Pedido do cafe'
+    $d.PrintController = New-Object System.Drawing.Printing.StandardPrintController
+    $alt = [int][Math]::Ceiling($script:img.Height / 203.0 * 100) + 4
+    $d.DefaultPageSettings.PaperSize = New-Object System.Drawing.Printing.PaperSize('Pedido', 283, $alt)
+    $d.DefaultPageSettings.Margins = New-Object System.Drawing.Printing.Margins(0, 0, 0, 0)
+    $d.OriginAtMargins = $false
+    $d.add_PrintPage({
+      param($quem, $e)
+      $g = $e.Graphics
+      $g.PageUnit = [System.Drawing.GraphicsUnit]::Pixel
+      $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
+      $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::Half
+      $util = $e.PageSettings.PrintableArea
+      $larg = $util.Width / 100 * $g.DpiX
+      $k = [Math]::Min(1.0, $larg / $script:img.Width)
+      if ($k -gt 0.97) { $k = 1.0 }
+      $cabe = [int][Math]::Floor($util.Height / 100 * $g.DpiY / $k)
+      $h = $script:img.Height - $script:feito
+      if ($cabe -gt 0 -and $h -gt $cabe) { $h = $cabe }
+      $x = [int][Math]::Max(0, ($larg - $script:img.Width * $k) / 2)
+      $dst = New-Object System.Drawing.Rectangle($x, 0, [int]($script:img.Width * $k), [int]($h * $k))
+      $src = New-Object System.Drawing.Rectangle(0, $script:feito, $script:img.Width, $h)
+      $g.DrawImage($script:img, $dst, $src, [System.Drawing.GraphicsUnit]::Pixel)
+      $script:feito += $h
+      $script:folha = ('pelo driver: papel {0}x{1} util {2}x{3} dpi {4}' -f $e.PageSettings.PaperSize.Width, $e.PageSettings.PaperSize.Height, $util.Width, $util.Height, $g.DpiX)
+      $e.HasMorePages = ($script:feito -lt $script:img.Height)
+    })
+    $d.Print()
+  } finally { $script:img.Dispose(); $d.Dispose() }
+  return @{ ok = $true; folha = $script:folha; fila = (Espera $n) }
+}
+function Imprimir([byte[]]$b) {
+  $n = Impressora
+  if (-not $n) { throw 'Impressora nao encontrada' }
+  $t = [CafeFila]::Envia($n, $b)
+  if ($t -ne $b.Length) { throw ('A impressora recebeu {0} de {1} bytes' -f $t, $b.Length) }
+  return @{ ok = $true; folha = 'direto na fila'; fila = (Espera $n) }
 }
 # cada pagina chega como imagem pronta, na medida da etiqueta (8 pontos por mm); aqui so e colocada na folha, pelo driver
 function Etiquetas([string]$txt) {
@@ -205,7 +249,7 @@ function Atende($c) {
       if ($q.ContentLength64 -le 0 -or $q.ContentLength64 -gt 4MB) { Responde $c 413 @{ ok = $false }; return }
       $m = New-Object System.IO.MemoryStream
       $q.InputStream.CopyTo($m)
-      Responde $c 200 (Imprimir $m.ToArray())
+      if ($q.QueryString['modo'] -eq 'driver') { Responde $c 200 (PeloDriver $m.ToArray()) } else { Responde $c 200 (Imprimir $m.ToArray()) }
       return
     }
     if ($q.HttpMethod -eq 'POST' -and $q.Url.AbsolutePath -eq '/etiquetas') {
