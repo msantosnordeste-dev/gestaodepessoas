@@ -1818,6 +1818,7 @@ function mostrarTela(k,extra){
         <div class="field full"><label for="l-user">Usuário, CPF ou e-mail</label><input class="input" id="l-user" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
         <div class="field full"><label for="l-pass">Senha</label><input class="input" id="l-pass" type="password" autocomplete="current-password"></div>
       </form>${erro}<button class="btn btn-primary" data-act="entrar" id="btn-entrar" style="width:100%;justify-content:center">Entrar</button><button class="btn btn-ghost" data-colabprimeiro="1" style="width:100%;justify-content:center;margin-top:8px">Sou colaborador · primeiro acesso</button><p class="small muted">Esqueceu a senha? Peça ao RH para redefinir.</p>`],
+    manutencao:(function(){var m=window.__MNT||{};var dt=m.retorno?new Date(m.retorno+"T00:00:00").toLocaleDateString("pt-BR",{day:"2-digit",month:"long",year:"numeric"}):"";return ["Sistema em atualização",(m.mensagem||("O ConectaGP está em atualização e retorna em "+(dt||"breve")+".")),""];})(),
     inicioRH:["Bem-vindo ao ConectaGP","O banco de dados está vazio. Para trazer os dados do portal no Claude, use o botão Importar backup do portal (.json).",
       `<div class="gate-acts"><button class="btn btn-primary" data-act="iniciarExemplo">Começar com dados de exemplo</button><button class="btn" data-act="iniciarZero">Começar do zero</button><label class="btn" style="cursor:pointer">Importar backup do portal (.json)<input type="file" id="bk-file" accept=".json,application/json" hidden></label></div>`]
   }[k];
@@ -1856,6 +1857,8 @@ async function iniciarSessao(novoLogin){
   const {data:p}=await SB.from("perfis").select("*").eq("user_id",user.id).maybeSingle();
   if(!p||!p.ativo){await SB.auth.signOut();mostrarTela("login","Este usuário não tem acesso ativo ao portal. Fale com o RH.");return}
   PERFIL=p;ROLE=perfilGestor(p.perfil);window.__MEDALHAS=undefined;if(typeof PREM!=="undefined"){PREM=null;PREM_ERRO="";window.__PREM_COMP=undefined;window.__PREM_DATA=undefined}$(".app").classList.toggle("consulta",p.perfil==="comercial"||p.perfil==="supervisor");SESSION={login:p.login,nome:p.nome,perfil:p.perfil};
+  if(ROLE!=="rh"){let __mnt=null;try{const __r=await SB.rpc("gp_manutencao");__mnt=__r&&__r.data}catch(e){}
+    if(__mnt&&__mnt.ligado){window.__MNT=__mnt;try{logEvento("Acesso bloqueado","Sistema em manutenção")}catch(e){}await SB.auth.signOut();SESSION=null;PERFIL=null;ROLE=null;mostrarTela("manutencao");return}}
   if(novoLogin){SB.rpc("registrar_acesso").then(()=>{},()=>{});logEvento("Login","Acesso ao portal")}
   mostrarTela("carregando");
   try{
